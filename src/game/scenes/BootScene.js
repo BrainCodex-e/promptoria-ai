@@ -50,6 +50,12 @@ export default class BootScene extends Phaser.Scene {
   }
 
   create() {
+    // Register a single cropped frame from the worldTiles source atlas.
+    // Crop rect: x=0, y=0, width=80, height=48 — the grass-and-rock platform.
+    const tiles = this.textures.get('worldTiles');
+    if (tiles && !tiles.has('grass-platform')) {
+      tiles.add('grass-platform', 0, 0, 0, 80, 48);
+    }
     const data = this.registry.get('initData') || { avatar: {}, progress: {} };
     this.scene.start('Town', data);
   }

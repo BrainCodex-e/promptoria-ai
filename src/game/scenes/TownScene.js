@@ -75,28 +75,27 @@ export default class TownScene extends Phaser.Scene {
   // ─── World building ───────────────────────────────────────────────────────
 
   _buildBackground() {
-    // Far background — tiled across world width, scroll factor 0.1
+    // Far background only — scaled proportionally to cover the viewport and
+    // repeated horizontally. No atlas is stretched to fill the screen.
     const bgW = 480, bgH = 272;
-    for (let i = 0; i <= Math.ceil(WORLD_W / bgW); i++) {
-      this.add.image(i * bgW, WORLD_H - bgH, 'worldBackground')
-        .setOrigin(0, 0).setScrollFactor(0.1).setDepth(0);
-    }
-    // Mid-ground tree silhouette — tiled, scroll factor 0.35
-    const tbW = 896, tbH = 256;
-    for (let i = 0; i <= Math.ceil(WORLD_W / tbW); i++) {
-      this.add.image(i * tbW, WORLD_H - tbH, 'treesBackground')
-        .setOrigin(0, 0).setScrollFactor(0.35).setDepth(1);
+    const scale = 2; // 272*2 = 544 ≈ viewport height at zoom 1.3
+    const step = bgW * scale;
+    for (let i = 0; i <= Math.ceil(WORLD_W / step); i++) {
+      this.add.image(i * step, WORLD_H - bgH * scale, 'worldBackground')
+        .setOrigin(0, 0).setScale(scale).setScrollFactor(0.1).setDepth(0);
     }
   }
 
   _buildGround() {
     this.platforms = this.physics.add.staticGroup();
 
-    // Draw ground strip using world-tiles atlas (crop top-left 16×16 grass tile, tile it)
-    // Use a tileSprite with the full worldTiles image, cropped by setFrame approach.
-    // We'll just render the worldTiles image repeating as a tileSprite.
-    const groundStrip = this.add.tileSprite(0, GROUND_Y, WORLD_W, 128, 'worldTiles')
-      .setOrigin(0, 0).setDepth(3);
+    // Tile the 'grass-platform' frame (80×48) across the ground — no stretching,
+    // integer-scale repetition only.
+    const frameW = 80;
+    for (let x = 0; x < WORLD_W; x += frameW) {
+      this.add.image(x, GROUND_Y, 'worldTiles', 'grass-platform')
+        .setOrigin(0, 0).setDepth(3);
+    }
 
     // Invisible physics body for ground collision
     const g = this.physics.add.staticImage(WORLD_W / 2, GROUND_Y + 64, 'pixel')
@@ -105,40 +104,25 @@ export default class TownScene extends Phaser.Scene {
   }
 
   _addPlatform(x, y, w) {
-    // Platform shelf using world-tiles
-    this.add.tileSprite(x, y, w, 32, 'worldTiles').setOrigin(0, 0).setDepth(4);
-    const body = this.physics.add.staticImage(x + w / 2, y + 16, 'pixel')
-      .setDisplaySize(w, 32).refreshBody();
+    // Floating platform built from repeated 'grass-platform' frames (80×48 each).
+    const frameW = 80;
+    const count = Math.max(1, Math.ceil(w / frameW));
+    for (let i = 0; i < count; i++) {
+      this.add.image(x + i * frameW, y, 'worldTiles', 'grass-platform')
+        .setOrigin(0, 0).setDepth(4);
+    }
+    const body = this.physics.add.staticImage(x + (count * frameW) / 2, y + 16, 'pixel')
+      .setDisplaySize(count * frameW, 32).refreshBody();
     this.platforms.add(body);
   }
 
   _buildDecor() {
-    // Buildings (world-buildings atlas) — place at fixed X positions
-    const bldgXs = [120, 880, 1860, 2760, 3560];
-    bldgXs.forEach(x => {
-      this.add.image(x, GROUND_Y, 'worldBuildings')
-        .setOrigin(0.5, 1).setScale(2).setDepth(5);
-    });
-
-    // Trees (world-tree-assets atlas)
-    [60, 360, 640, 1180, 1660, 2140, 2620, 3100, 3300, 3660].forEach(x => {
-      this.add.image(x, GROUND_Y, 'worldTreeAssets')
-        .setOrigin(0.5, 1).setScale(1.8).setDepth(6);
-    });
-
-    // Rock props (world-rock-props atlas)
-    [200, 760, 1340, 2080, 2560, 3220].forEach(x => {
-      this.add.image(x, GROUND_Y, 'worldRockProps')
-        .setOrigin(0.5, 1).setScale(1.4).setDepth(6);
-    });
-
-    // Signs
+    // Buildings, tree atlas and rock atlas artwork hidden until individual crop
+    // rectangles are selected. Only standalone prop signs remain.
     [300, 980, 1740, 2480, 3180].forEach(x => {
       this.add.image(x, GROUND_Y - 20, 'propSign')
         .setOrigin(0.5, 1).setScale(3).setDepth(6);
     });
-
-    // Region lanterns replaced by signs
     regions.forEach(r => {
       this.add.image(r.x + 20,  GROUND_Y - 20, 'propSign').setOrigin(0.5, 1).setScale(2.5).setDepth(7);
       this.add.image(r.x + 120, GROUND_Y - 20, 'propSign').setOrigin(0.5, 1).setScale(2.5).setDepth(7);
@@ -167,13 +151,11 @@ export default class TownScene extends Phaser.Scene {
     const allRegions = [...regions, finalRegion];
     allRegions.forEach(r => {
       const x = r.x + 70, y = GROUND_Y - 64;
-      // Portal door from atlas
-      const door = this.add.image(x, y, 'portalAtlas')
-        .setOrigin(0.5, 1).setScale(2.5).setDepth(7).setTint(0x64748b);
-      // Shine overlay
+      // Portal atlas artwork hidden until a crop rectangle is selected.
+      // Only the shine FX marker remains to indicate an open portal.
       const shine = this.add.sprite(x, y - 30, 'fx_shine')
         .setScale(3).setDepth(8).setAlpha(0);
-      this.portalList.push({ id: r.id, x, y, door, shine, open: false });
+      this.portalList.push({ id: r.id, x, y, shine, open: false });
     });
   }
 
@@ -256,14 +238,12 @@ export default class TownScene extends Phaser.Scene {
     this.playerName.x = this.player.x;
     this.playerName.y = this.player.y - 140;
 
-    // Portal tint updates
+    // Portal shine updates (door atlas hidden)
     this.portalList.forEach(p => {
       if (p.open) {
-        p.door.setTint(p.id === 'final' ? 0xfacc15 : 0xa855f7);
         if (!p.shine.anims.isPlaying) p.shine.play('shine');
         p.shine.setAlpha(0.9);
       } else {
-        p.door.setTint(0x64748b);
         p.shine.setAlpha(0);
       }
     });
