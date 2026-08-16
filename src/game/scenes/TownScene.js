@@ -5,13 +5,6 @@ import { gameEvents } from '../gameEvents';
 
 const WORLD_W = 3900, WORLD_H = 720, GROUND_Y = 620;
 
-function drawRing(g, color) {
-  g.clear();
-  g.fillStyle(color, 0.18); g.fillCircle(0, 0, 26);
-  g.lineStyle(4, color, 1); g.strokeCircle(0, 0, 24);
-  g.lineStyle(2, 0xffffff, 0.7); g.strokeCircle(0, 0, 15);
-}
-
 export default class TownScene extends Phaser.Scene {
   constructor() { super('Town'); }
   init(data) {
@@ -23,7 +16,8 @@ export default class TownScene extends Phaser.Scene {
   create() {
     this.cameras.main.setBounds(0, 0, WORLD_W, WORLD_H);
     this.physics.world.setBounds(0, 0, WORLD_W, WORLD_H);
-    this.cameras.main.setBackgroundColor('#7dd3fc');
+    this.cameras.main.setBackgroundColor('#2dd4bf');
+    this.cameras.main.setZoom(1.3);
     this.unlocked = this.progress.completed || [];
     this.facing = 1;
 
@@ -47,32 +41,40 @@ export default class TownScene extends Phaser.Scene {
     this.input.keyboard.on('keydown-I', () => gameEvents.emit('openInventory'));
     this.input.keyboard.on('keydown-M', () => gameEvents.emit('openMap'));
 
-    this.cameras.main.startFollow(this.player, true, 0.1, 0.1, 0, 100);
+    this.cameras.main.startFollow(this.player, true, 0.1, 0.1, 0, 40);
     this.updatePortalStates();
     this.events.on('resume', () => { input.left = input.right = input.jump = false; });
   }
 
   addPlatform(x, y, w) {
-    this.add.tileSprite(x, y, w, 36, 'platformTile').setOrigin(0, 0).setDepth(4);
-    const body = this.physics.add.staticImage(x + w / 2, y + 18, 'pixel').setDisplaySize(w, 36).refreshBody();
+    this.add.tileSprite(x, y, w, 32, 'platformTile').setOrigin(0, 0).setDepth(4);
+    const body = this.physics.add.staticImage(x + w / 2, y + 16, 'pixel').setDisplaySize(w, 32).refreshBody();
     this.platforms.add(body);
   }
 
   buildBackground() {
     this.add.image(0, 0, 'sky').setOrigin(0, 0).setDisplaySize(WORLD_W, WORLD_H).setScrollFactor(0).setDepth(0);
-    for (let i = 0; i < 8; i++) this.add.image(i * 560 + 200, 470, 'mountain').setScrollFactor(0.25).setScale(2.2).setAlpha(0.8).setDepth(1);
-    for (let i = 0; i < 12; i++) this.add.image(i * 380 + 120, 70 + (i % 3) * 35, 'cloud').setScrollFactor(0.45).setScale(2).setAlpha(0.85).setDepth(1);
+    for (let i = 0; i < 9; i++) this.add.image(i * 520 + 120, 470, 'mountain').setScrollFactor(0.2).setScale(1.6).setAlpha(0.85).setDepth(1);
+    for (let i = 0; i < 10; i++) this.add.image(i * 420 - 60, 560, 'hill').setScrollFactor(0.4).setScale(1.4).setAlpha(0.9).setDepth(1);
+    for (let i = 0; i < 7; i++) this.add.image(i * 600 + 200, 560, 'house').setScrollFactor(0.55).setScale(0.9).setAlpha(0.8).setDepth(2);
+    for (let i = 0; i < 14; i++) this.add.image(i * 320 + 80, 60 + (i % 3) * 40, 'cloud').setScrollFactor(0.5).setScale(1.4).setAlpha(0.9).setDepth(1);
   }
   buildGround() {
     this.platforms = this.physics.add.staticGroup();
-    this.add.tileSprite(0, GROUND_Y, WORLD_W, 120, 'groundTile').setOrigin(0, 0).setDepth(2);
+    this.add.tileSprite(0, GROUND_Y, WORLD_W, 120, 'groundTile').setOrigin(0, 0).setDepth(3);
     const g = this.physics.add.staticImage(WORLD_W / 2, GROUND_Y + 60, 'pixel').setDisplaySize(WORLD_W, 120).refreshBody();
     this.platforms.add(g);
   }
   buildDecor() {
-    [120, 880, 1860, 2760, 3560].forEach(x => this.add.image(x, GROUND_Y, 'house').setOrigin(0.5, 1).setScale(3).setDepth(3));
-    [60, 360, 640, 1180, 1660, 2140, 2620, 3100, 3300, 3660].forEach(x => this.add.image(x, GROUND_Y, 'tree').setOrigin(0.5, 1).setScale(3).setDepth(4));
-    [200, 760, 1340, 2080, 2560, 3220].forEach(x => this.add.image(x, GROUND_Y, 'bush').setOrigin(0.5, 1).setScale(3).setDepth(4));
+    [120, 880, 1860, 2760, 3560].forEach(x => this.add.image(x, GROUND_Y, 'house').setOrigin(0.5, 1).setScale(2.2).setDepth(5));
+    [60, 360, 640, 1180, 1660, 2140, 2620, 3100, 3300, 3660].forEach(x => this.add.image(x, GROUND_Y, 'tree').setOrigin(0.5, 1).setScale(2).setDepth(6));
+    [200, 760, 1340, 2080, 2560, 3220].forEach(x => this.add.image(x, GROUND_Y, 'bush').setOrigin(0.5, 1).setScale(2).setDepth(6));
+    [300, 980, 1740, 2480, 3180].forEach(x => this.add.image(x, GROUND_Y, 'fence').setOrigin(0.5, 1).setScale(2).setDepth(6));
+    regions.forEach(r => {
+      this.add.image(r.x + 20, GROUND_Y, 'lantern').setOrigin(0.5, 1).setScale(2.2).setDepth(7);
+      this.add.image(r.x + 120, GROUND_Y, 'lantern').setOrigin(0.5, 1).setScale(2.2).setDepth(7);
+    });
+    [40, 160, 260, 420, 560, 700, 820, 960, 1100, 1280, 1420, 1600, 1760, 1900, 2060, 2200, 2360, 2500, 2660, 2800, 2960, 3120, 3260, 3400, 3520, 3680, 3780].forEach(x => this.add.image(x + ((x * 7) % 20), GROUND_Y, 'flower').setOrigin(0.5, 1).setScale(2).setDepth(8));
   }
   buildScrolls() {
     this.scrollGroup = this.physics.add.group();
@@ -81,51 +83,62 @@ export default class TownScene extends Phaser.Scene {
       if (collected.includes(s.id)) return;
       const py = 470 + (i % 2) * 40;
       this.addPlatform(s.x - 50, py + 40, 120);
-      const sp = this.physics.add.sprite(s.x, py, 'scroll').setScale(2).setDepth(6);
+      const sp = this.physics.add.sprite(s.x, py, 'scroll').setScale(2.2).setDepth(9);
       sp.body.setAllowGravity(false); sp.body.setImmovable(true);
       sp.setData('id', s.id); sp.setData('text', s.text);
       this.scrollGroup.add(sp);
-      if (!this.reducedMotion) this.tweens.add({ targets: sp, y: py - 5, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+      if (!this.reducedMotion) this.tweens.add({ targets: sp, y: py - 6, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     });
   }
   buildPortals() {
     this.portalList = [];
     regions.forEach(r => {
       const x = r.x + 70, y = GROUND_Y - 34;
-      const c = this.add.container(x, y).setDepth(5);
-      const ring = this.add.graphics(); c.add(ring);
-      drawRing(ring, 0x64748b);
-      if (!this.reducedMotion) { this.tweens.add({ targets: c, y: y - 5, duration: 1300, yoyo: true, repeat: -1, ease: 'Sine.inOut' }); this.tweens.add({ targets: ring, alpha: 0.55, duration: 700, yoyo: true, repeat: -1 }); }
-      this.portalList.push({ id: r.id, x, y, ring, open: false });
+      const c = this.add.container(x, y).setDepth(7);
+      const frame = this.add.image(0, 34, 'portalFrame').setOrigin(0.5, 1).setScale(1.3);
+      const vortex = this.add.graphics(); vortex.x = 0; vortex.y = -9; c.add(frame); c.add(vortex);
+      this.drawVortex(vortex, 0x64748b, 0);
+      if (!this.reducedMotion) this.tweens.add({ targets: c, y: y - 4, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+      this.portalList.push({ id: r.id, x, y, vortex, open: false });
     });
     const fx = finalRegion.x + 60, fy = GROUND_Y - 40;
-    const fr = this.add.graphics(); const fc = this.add.container(fx, fy).setDepth(5); fc.add(fr);
-    drawRing(fr, 0x64748b);
-    if (!this.reducedMotion) this.tweens.add({ targets: fc, y: fy - 6, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
-    this.portalList.push({ id: 'final', x: fx, y: fy, ring: fr, open: false });
+    const fc = this.add.container(fx, fy).setDepth(7);
+    const fframe = this.add.image(0, 40, 'portalFrame').setOrigin(0.5, 1).setScale(1.5);
+    const fvortex = this.add.graphics(); fvortex.x = 0; fvortex.y = -10; fc.add(fframe); fc.add(fvortex);
+    this.drawVortex(fvortex, 0x64748b, 0);
+    if (!this.reducedMotion) this.tweens.add({ targets: fc, y: fy - 5, duration: 1200, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    this.portalList.push({ id: 'final', x: fx, y: fy, vortex: fvortex, open: false });
+  }
+  drawVortex(g, color, t) {
+    g.clear();
+    g.fillStyle(color, 0.45); g.fillCircle(0, 0, 22);
+    g.fillStyle(0x0e0a2e, 0.85); g.fillCircle(0, 0, 15);
+    for (let i = 0; i < 4; i++) { const a = t + i * Math.PI / 2; g.lineStyle(3, color, 0.9); g.beginPath(); g.arc(0, 0, 17, a, a + 1.2); g.strokePath(); }
+    g.fillStyle(0xffffff, 0.85); g.fillCircle(0, 0, 4);
   }
   buildNPCs() {
     this.npcList = [];
     const all = [...regions, finalRegion];
     all.forEach(r => {
-      const sp = this.add.image(r.x, GROUND_Y, 'npc_' + r.npcKey).setOrigin(0.5, 1).setScale(3).setDepth(8);
-      const icon = this.add.text(r.x, GROUND_Y - 96, '❗', { fontSize: '22px' }).setOrigin(0.5).setDepth(12);
-      this.add.text(r.x, GROUND_Y - 120, r.npc, { fontSize: '13px', fontFamily: 'Arial', color: '#ffffff', stroke: '#2d1b4e', strokeThickness: 3 }).setOrigin(0.5).setDepth(12);
+      const sp = this.add.image(r.x, GROUND_Y, 'npc_' + r.npcKey).setOrigin(0.5, 1).setScale(3).setDepth(10);
+      const icon = this.add.text(r.x, GROUND_Y - 100, '❗', { fontSize: '22px' }).setOrigin(0.5).setDepth(14);
+      this.add.text(r.x, GROUND_Y - 124, r.npc, { fontSize: '14px', fontFamily: 'Arial', color: '#fde68a', stroke: '#2d1b4e', strokeThickness: 4 }).setOrigin(0.5).setDepth(14);
       if (!this.reducedMotion) this.tweens.add({ targets: sp, y: GROUND_Y - 4, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
       this.npcList.push({ id: r.id, npcKey: r.npcKey, x: r.x, y: GROUND_Y, icon });
     });
   }
   buildPlayer() {
-    this.player = this.physics.add.sprite(220, GROUND_Y - 27, 'player_idle').setOrigin(0.5, 0.5).setScale(3).setCollideWorldBounds(true).setBounce(0.05).setDepth(10);
+    this.player = this.physics.add.sprite(220, GROUND_Y - 36, 'player_idle').setOrigin(0.5, 0.5).setScale(4).setCollideWorldBounds(true).setBounce(0.05).setDepth(12);
     this.player.body.setSize(10, 16).setOffset(1, 2);
     this.anims.create({ key: 'idle', frames: [{ key: 'player_idle' }], repeat: -1 });
     this.anims.create({ key: 'walk', frames: [{ key: 'player_walk1' }, { key: 'player_walk2' }], frameRate: 8, repeat: -1 });
     this.anims.create({ key: 'jump', frames: [{ key: 'player_jump' }], repeat: -1 });
     this.player.play('idle');
-    this.playerName = this.add.text(this.player.x, this.player.y - 64, this.progress.nickname || 'הרפתקן/ית', { fontSize: '16px', fontFamily: 'Arial', color: '#ffffff', stroke: '#2d1b4e', strokeThickness: 4 }).setOrigin(0.5).setDepth(20);
+    this.playerName = this.add.text(this.player.x, this.player.y - 52, this.progress.nickname || 'הרפתקן/ית', { fontSize: '16px', fontFamily: 'Arial', color: '#ffffff', stroke: '#2d1b4e', strokeThickness: 4 }).setOrigin(0.5).setDepth(20);
   }
   buildBetty() {
-    this.betty = this.add.image(this.player.x + 24, this.player.y - 50, 'betty').setOrigin(0.5).setScale(2.5).setDepth(15);
+    this.betty = this.add.image(this.player.x + 28, this.player.y - 56, 'betty').setOrigin(0.5).setScale(3).setDepth(15);
+    if (!this.reducedMotion) this.tweens.add({ targets: this.betty, scale: 3.25, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
   }
 
   update() {
@@ -143,10 +156,12 @@ export default class TownScene extends Phaser.Scene {
     else if (left !== right) this.player.anims.play('walk', true);
     else this.player.anims.play('idle', true);
 
-    this.playerName.x = this.player.x; this.playerName.y = this.player.y - 64;
-    this.betty.x = Phaser.Math.Linear(this.betty.x, this.player.x + 24 * this.facing, 0.06);
-    this.betty.y = Phaser.Math.Linear(this.betty.y, this.player.y - 50 + (this.reducedMotion ? 0 : Math.sin(this.time.now / 400) * 5), 0.1);
+    this.playerName.x = this.player.x; this.playerName.y = this.player.y - 52;
+    this.betty.x = Phaser.Math.Linear(this.betty.x, this.player.x + 28 * this.facing, 0.06);
+    this.betty.y = Phaser.Math.Linear(this.betty.y, this.player.y - 56 + (this.reducedMotion ? 0 : Math.sin(this.time.now / 400) * 5), 0.1);
     this.betty.flipX = this.facing < 0;
+
+    if (!this.reducedMotion) { const t = this.time.now / 600; this.portalList.forEach(p => this.drawVortex(p.vortex, p.open ? (p.id === 'final' ? 0xfacc15 : 0xa855f7) : 0x64748b, t)); }
 
     let nearNPC = null, nearPortal = null, bestN = 80, bestP = 80;
     this.npcList.forEach(n => { const d = Math.abs(n.x - this.player.x); if (d < bestN && Math.abs(n.y - this.player.y) < 150) { bestN = d; nearNPC = n; } });
@@ -173,12 +188,8 @@ export default class TownScene extends Phaser.Scene {
 
   updatePortalStates() {
     this.unlocked = (this.progress && this.progress.completed) || [];
-    this.portalList.forEach(p => {
-      const open = p.id === 'final' ? this.unlocked.length === regions.length : this.unlocked.includes(p.id);
-      drawRing(p.ring, open ? (p.id === 'final' ? 0xfacc15 : 0xa855f7) : 0x64748b);
-      p.open = open;
-    });
-    this.npcList.forEach(n => { const done = this.unlocked.includes(n.id); if (n.icon) { n.icon.setText(done ? '✓' : '❗'); n.icon.setColor(done ? '#16a34a' : '#b45309'); } });
+    this.portalList.forEach(p => { p.open = p.id === 'final' ? this.unlocked.length === regions.length : this.unlocked.includes(p.id); });
+    this.npcList.forEach(n => { const done = this.unlocked.includes(n.id); if (n.icon) { n.icon.setText(done ? '✓' : '❗'); n.icon.setColor(done ? '#86efac' : '#fbbf24'); } });
   }
 
   playBlip(freq) {

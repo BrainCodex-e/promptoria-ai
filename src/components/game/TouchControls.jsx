@@ -3,7 +3,7 @@ import { input } from '../../game/inputState';
 
 export default function TouchControls() {
   const [show, setShow] = useState(false);
-  useEffect(() => { setShow(navigator.maxTouchPoints > 0 || 'ontouchstart' in window); }, []);
+  useEffect(() => { setShow(typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches && (navigator.maxTouchPoints > 0)); }, []);
   if (!show) return null;
   const hold = k => ({
     onPointerDown: e => { e.preventDefault(); input[k] = true; },

@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;900&display=swap');
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -25,7 +26,7 @@
     --ring: 265 84% 57%;
     --radius: 0.5rem;
     --font-heading: "Frank Ruhl CLT", Arial, sans-serif;
-    --font-body: Arial, sans-serif;
+    --font-body: "Rubik", Arial, sans-serif;
     --font-display: Arial, sans-serif;
     --font-mono: ui-monospace, monospace;
   }
@@ -63,7 +64,7 @@
 @layer components {
   .game-root { position: fixed; inset: 0; background: #7dd3fc; overflow: hidden; }
   .phaser-root { position: absolute; inset: 0; }
-  .phaser-root canvas { display: block; }
+  .phaser-root canvas { display: block; image-rendering: pixelated; }
 
   /* Onboarding */
   .onboarding { min-height: 100vh; display: grid; place-items: center; padding: 1rem;
@@ -89,30 +90,31 @@
   legend { font-weight: 800; padding: 0 .4rem; }
 
   /* HUD */
-  .hud { position: absolute; inset: 0; pointer-events: none; z-index: 20; color: #1e1b4b; font-family: var(--font-body); }
+  .hud { position: absolute; inset: 0; pointer-events: none; z-index: 20; color: #f5e6c8; font-family: var(--font-body); }
   .hud button { pointer-events: auto; }
-  .hud-top { position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: flex-start; padding: .5rem .6rem; gap: .5rem; }
-  .hud-tl, .hud-tc, .hud-tr { background: rgba(255,248,220,.92); border: 3px solid #4c1d95; box-shadow: 3px 3px 0 #30264d; border-radius: 8px; padding: .4rem .6rem; }
-  .hud-tl { display: flex; align-items: center; gap: .5rem; }
-  .hud-avatar { font-size: 1.8rem; }
-  .xp-wrap { display: flex; align-items: center; gap: .4rem; font-size: .8rem; font-weight: 800; }
-  .xp-track { width: 110px; height: 14px; background: #ddd; border: 2px solid #4c1d95; }
-  .xp-track i { display: block; height: 100%; background: linear-gradient(#fbbf24,#f59e0b); }
-  .hud-tc { text-align: center; min-width: 150px; }
-  .hud-tc b { font-size: .85rem; }
-  .minimap { position: relative; height: 10px; margin-top: .35rem; background: #c4b5fd55; border-radius: 5px; }
-  .minimap .dot { position: absolute; width: 8px; height: 8px; background: #94a3b8; border-radius: 50%; top: 1px; }
-  .minimap .dot.done { background: #16a34a; }
-  .minimap .player-dot { position: absolute; width: 4px; height: 14px; background: #facc15; border: 1px solid #4c1d95; top: -3px; }
-  .hud-tr { max-width: 220px; text-align: right; }
-  .hud-tr small { display: block; font-size: .7rem; color: #6d28d9; }
-  .hud-tr b { font-size: .82rem; line-height: 1.3; display: block; }
+  .hud-top { position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: flex-start; padding: .35rem .4rem; gap: .4rem; }
+  .hud-tl, .hud-tc, .hud-tr { background: rgba(40,24,16,.86); border: 2px solid #14b8a6; box-shadow: 0 0 0 2px #0f766e inset, 2px 2px 0 rgba(0,0,0,.4); border-radius: 6px; padding: .3rem .5rem; color: #f5e6c8; text-shadow: 0 1px 2px #000, 0 0 2px #1a0f08; }
+  .hud-tl { display: flex; align-items: center; gap: .4rem; }
+  .hud-avatar { font-size: 1.5rem; filter: drop-shadow(0 1px 1px #000); }
+  .hud-tl b { font-size: .82rem; color: #fde047; }
+  .xp-wrap { display: flex; align-items: center; gap: .35rem; font-size: .72rem; font-weight: 700; color: #f5e6c8; }
+  .xp-track { width: 96px; height: 10px; background: #1a0f08; border: 1px solid #f59e0b; border-radius: 3px; overflow: hidden; }
+  .xp-track i { display: block; height: 100%; background: linear-gradient(#fde047,#f59e0b); }
+  .hud-tc { text-align: center; min-width: 130px; }
+  .hud-tc b { font-size: .78rem; color: #fde047; }
+  .minimap { position: relative; height: 8px; margin-top: .3rem; background: #1a0f08; border: 1px solid #14b8a6; border-radius: 4px; }
+  .minimap .dot { position: absolute; width: 7px; height: 7px; background: #64748b; border-radius: 50%; top: 0; }
+  .minimap .dot.done { background: #22c55e; }
+  .minimap .player-dot { position: absolute; width: 3px; height: 10px; background: #fde047; border: 1px solid #1a0f08; top: -2px; }
+  .hud-tr { max-width: 200px; text-align: right; }
+  .hud-tr small { display: block; font-size: .66rem; color: #5eead4; }
+  .hud-tr b { font-size: .76rem; line-height: 1.25; display: block; color: #f5e6c8; }
 
-  .action-bar { position: absolute; bottom: .6rem; left: 50%; transform: translateX(-50%); display: flex; gap: .35rem; background: rgba(255,248,220,.92); border: 3px solid #4c1d95; box-shadow: 3px 3px 0 #30264d; border-radius: 10px; padding: .35rem; }
-  .slot { display: flex; flex-direction: column; align-items: center; gap: .1rem; width: 64px; padding: .3rem; border: 2px solid #c4b5fd; border-radius: 6px; background: #fff; cursor: pointer; }
-  .slot.on { border-color: #facc15; background: #fef3c7; box-shadow: 0 0 0 2px #facc15; }
-  .slot .key { font-size: .95rem; font-weight: 900; color: #4c1d95; background: #e0e7ff; border: 1px solid #4c1d95; border-radius: 4px; padding: 0 .35rem; min-width: 22px; text-align: center; }
-  .slot .lbl { font-size: .68rem; font-weight: 700; }
+  .action-bar { position: absolute; bottom: .4rem; left: 50%; transform: translateX(-50%); display: flex; gap: .25rem; background: rgba(40,24,16,.88); border: 2px solid #f59e0b; box-shadow: 0 0 0 2px #0f766e inset, 2px 2px 0 rgba(0,0,0,.4); border-radius: 8px; padding: .25rem; }
+  .slot { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .05rem; width: 46px; height: 46px; padding: .15rem; border: 2px solid #14b8a6; border-radius: 5px; background: #1a0f08; cursor: pointer; color: #f5e6c8; text-shadow: 0 1px 1px #000; }
+  .slot.on { border-color: #fde047; background: #3b2410; box-shadow: 0 0 0 2px #f59e0b; }
+  .slot .key { font-size: .85rem; font-weight: 900; color: #fde047; background: #3b2410; border: 1px solid #f59e0b; border-radius: 3px; padding: 0 .25rem; min-width: 18px; text-align: center; }
+  .slot .lbl { font-size: .6rem; font-weight: 700; }
 
   /* Touch controls */
   .touch-controls { position: absolute; inset: 0; z-index: 25; pointer-events: none; }
