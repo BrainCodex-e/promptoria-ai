@@ -214,14 +214,16 @@ export default class TownScene extends Phaser.Scene {
     if (!this.player) return;
     const left  = input.left  || this.cursors.left.isDown  || this.keys.A.isDown;
     const right = input.right || this.cursors.right.isDown || this.keys.D.isDown;
-    const jump  = input.jump  || this.cursors.space.isDown  || this.keys.SPACE.isDown;
+    const jumpHeld = input.jump || this.cursors.space.isDown || this.keys.SPACE.isDown;
+    const jumpPressed = jumpHeld && !this._jumpHeld;
+    this._jumpHeld = jumpHeld;
     const onGround = this.player.body.blocked.down;
 
     if (left && !right)       { this.player.setVelocityX(-180); this.player.flipX = true;  this.facing = -1; }
     else if (right && !left)  { this.player.setVelocityX(180);  this.player.flipX = false; this.facing = 1; }
     else                      { this.player.setVelocityX(0); }
 
-    if (jump && onGround) { this.player.setVelocityY(-540); this._playBlip(520); }
+    if (jumpPressed && onGround) { this.player.setVelocityY(-540); this._playBlip(520); }
 
     // Single animation-state controller — only switch anim when the key changes,
     // so non-repeating anims (player-jump) are never restarted mid-flight (flicker fix).
