@@ -6,6 +6,10 @@ import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import ScrollToTop from './components/ScrollToTop';
+import Home from '@/pages/Home';
+import Quest from '@/pages/Quest';
+import Collection from '@/pages/Collection';
+import { GameProvider } from '@/components/game/GameProvider';
 // Add page imports here
 
 const AuthenticatedApp = () => {
@@ -33,10 +37,14 @@ const AuthenticatedApp = () => {
 
   // Render the main app
   return (
-    <Routes>
-      {/* Add your page Route elements here */}
-      <Route path="*" element={<PageNotFound />} />
-    </Routes>
+    <GameProvider>
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/quest/:id" element={<Quest />} />
+        <Route path="/collection" element={<Collection />} />
+        <Route path="*" element={<PageNotFound />} />
+      </Routes>
+    </GameProvider>
   );
 };
 

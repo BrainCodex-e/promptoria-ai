@@ -1,0 +1,6 @@
+import React from 'react';
+import {Link} from 'react-router-dom';
+import {X,Lock,CheckCircle2} from 'lucide-react';
+import {regions} from '@/lib/gameData';
+import {useGame} from './GameProvider';
+export default function WorldMap({close}){const {player}=useGame();return <div className="modal-bg" role="dialog" aria-modal="true" aria-label="מפת העולם"><section className="pixel-panel max-w-3xl w-full"><button onClick={close} className="icon-btn float-left" aria-label="סגירה"><X/></button><h2 className="pixel-title">מפת ממלכת ה־AI</h2><div className="map-grid">{regions.map((r,i)=>{const open=i===0||player.completed.includes(regions[i-1].id),done=player.completed.includes(r.id);return open&&i<3?<Link onClick={close} to={`/quest/${r.id}`} className="map-node" key={r.id}><b>{r.icon} {r.name}</b><span>{done?<><CheckCircle2/> הושלם — אפשר לשחק שוב</>:r.npc}</span></Link>:<div className="map-node locked" key={r.id}><b>{r.icon} {r.name}</b><span><Lock/> {i<3?'יש להשלים את האזור הקודם':'ייפתח בהמשך המסע'}</span></div>})}</div></section></div>}

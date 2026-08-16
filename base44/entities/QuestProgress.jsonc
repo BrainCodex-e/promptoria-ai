@@ -1,0 +1,30 @@
+{
+  "name": "QuestProgress",
+  "type": "object",
+  "properties": {
+    "quest_id": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "locked",
+        "available",
+        "completed"
+      ],
+      "default": "locked"
+    },
+    "score": {
+      "type": "number",
+      "default": 0
+    },
+    "attempts": {
+      "type": "number",
+      "default": 0
+    }
+  },
+  "required": [
+    "quest_id",
+    "status"
+  ]
+}

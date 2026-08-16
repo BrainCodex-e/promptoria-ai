@@ -1,0 +1,37 @@
+{
+  "name": "PlayerProgress",
+  "type": "object",
+  "properties": {
+    "nickname": {
+      "type": "string"
+    },
+    "avatar": {
+      "type": "string"
+    },
+    "current_region": {
+      "type": "string"
+    },
+    "xp": {
+      "type": "number",
+      "default": 0
+    },
+    "completed_quests": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
+    "inventory": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    }
+  },
+  "required": [
+    "nickname",
+    "avatar"
+  ]
+}

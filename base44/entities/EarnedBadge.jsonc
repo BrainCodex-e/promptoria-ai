@@ -1,0 +1,24 @@
+{
+  "name": "EarnedBadge",
+  "type": "object",
+  "properties": {
+    "badge_id": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "region": {
+      "type": "string"
+    },
+    "earned_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "badge_id",
+    "title",
+    "region"
+  ]
+}
