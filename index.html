@@ -1,6 +1,22 @@
 <!doctype html>
 <html lang="en">
   <head>
+    <script>
+      // Runs before any deferred module scripts (e.g. the dev error-overlay injection),
+      // so this listener is registered first. It intercepts unhandled rejections whose
+      // reason lacks a proper `message` string — which would otherwise crash the dev
+      // overlay handler (TypeError: Cannot read properties of undefined (reading 'match')).
+      // Proper Error rejections pass through untouched.
+      window.addEventListener('unhandledrejection', function (e) {
+        var r = e && e.reason;
+        var bad = !r || (typeof r === 'object' && typeof r.message !== 'string');
+        if (bad) {
+          e.stopImmediatePropagation();
+          e.preventDefault();
+          console.error('Unhandled rejection (suppressed — non-Error reason):', r);
+        }
+      });
+    </script>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="https://base44.com/logo_v2.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
