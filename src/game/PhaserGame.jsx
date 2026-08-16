@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import Phaser from 'phaser';
-import BootScene from '../scenes/BootScene';
-import TownScene from '../scenes/TownScene';
+import BootScene from './scenes/BootScene';
+import TownScene from './scenes/TownScene';
 import { avatars } from '@/lib/gameData';
 
 export default function PhaserGame({ progress, avatarId, paused, muted, reducedMotion }) {
