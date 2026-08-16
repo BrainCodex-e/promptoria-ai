@@ -53,10 +53,10 @@ export default class TownScene extends Phaser.Scene {
   // ─── Animation definitions ───────────────────────────────────────────────
 
   _defineAnims() {
-    // Player
-    this.anims.create({ key: 'idle', frames: this.anims.generateFrameNumbers('player_idle', { start: 0, end: 3 }), frameRate: 8,  repeat: -1 });
-    this.anims.create({ key: 'walk', frames: this.anims.generateFrameNumbers('player_run',  { start: 0, end: 7 }), frameRate: 10, repeat: -1 });
-    this.anims.create({ key: 'jump', frames: this.anims.generateFrameNumbers('player_jump', { start: 0, end: 14 }), frameRate: 20, repeat: 0 });
+    // Player — created once in create(); keys are player-idle / player-run / player-jump
+    this.anims.create({ key: 'player-idle', frames: this.anims.generateFrameNumbers('player_idle', { start: 0, end: 3 }),  frameRate: 8,  repeat: -1 });
+    this.anims.create({ key: 'player-run',  frames: this.anims.generateFrameNumbers('player_run',  { start: 0, end: 7 }),  frameRate: 10, repeat: -1 });
+    this.anims.create({ key: 'player-jump', frames: this.anims.generateFrameNumbers('player_jump', { start: 0, end: 14 }), frameRate: 20, repeat: 0 });
 
     // NPC creatures
     this.anims.create({ key: 'snail_walk', frames: this.anims.generateFrameNumbers('creature_snail', { start: 0, end: 7 }), frameRate: 8, repeat: -1 });
@@ -195,7 +195,7 @@ export default class TownScene extends Phaser.Scene {
       .setOrigin(0.5, 1).setScale(2).setCollideWorldBounds(true).setBounce(0.05).setDepth(12);
     // Physics body — slim torso/feet rectangle
     this.player.body.setSize(28, 64).setOffset(18, 16);
-    this.player.play('idle');
+    this.player.play('player-idle');
 
     this.playerName = this.add.text(this.player.x, this.player.y - 140,
       this.progress.nickname || 'הרפתקן/ית',
@@ -222,15 +222,21 @@ export default class TownScene extends Phaser.Scene {
 
     if (jump && onGround) { this.player.setVelocityY(-540); this._playBlip(520); }
 
-    if (!onGround) {
-      this.player.anims.play('jump', true);
-    } else if (left !== right) {
-      this.player.anims.play('walk', true);
-      // Walk dust
+    // Single animation-state controller — only switch anim when the key changes,
+    // so non-repeating anims (player-jump) are never restarted mid-flight (flicker fix).
+    let nextAnimation;
+    if (!onGround) nextAnimation = 'player-jump';
+    else if (Math.abs(this.player.body.velocity.x) > 5) nextAnimation = 'player-run';
+    else nextAnimation = 'player-idle';
+    if (this.player.anims.currentAnim?.key !== nextAnimation) {
+      this.player.anims.play(nextAnimation, true);
+    }
+
+    // Walk-dust effect only while running on the ground
+    if (onGround && left !== right) {
       this.dustSprite.setPosition(this.player.x, this.player.y);
       this.dustSprite.setAlpha(0.8).play('dust', true);
     } else {
-      this.player.anims.play('idle', true);
       this.dustSprite.setAlpha(0);
     }
 
