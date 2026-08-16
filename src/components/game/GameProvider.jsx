@@ -1,13 +1,45 @@
-import React,{createContext,useContext,useState} from 'react';
-import {base44} from '@/api/base44Client';
-import {regions} from '@/lib/gameData';
-const GameContext=createContext(null);
-const initial={nickname:'',avatar:'🧙',xp:0,completed:[],inventory:[],recordId:null};
-export function GameProvider({children}){
- const [player,setPlayer]=useState(()=>JSON.parse(localStorage.getItem('promptoria-player')||'null')||initial);
- const save=(next)=>{setPlayer(next);localStorage.setItem('promptoria-player',JSON.stringify(next));if(next.recordId) base44.entities.PlayerProgress.update(next.recordId,{nickname:next.nickname,avatar:next.avatar,xp:next.xp,current_region:next.completed.at(-1)||'town',completed_quests:next.completed,inventory:next.inventory});};
- const start=async(nickname,avatar)=>{const data={nickname,avatar,xp:0,current_region:'town',completed_quests:[],inventory:[]};const row=await base44.entities.PlayerProgress.create(data);save({...initial,nickname,avatar,recordId:row.id});};
- const complete=async(id)=>{if(player.completed.includes(id))return;const r=regions.find(x=>x.id===id);const next={...player,xp:player.xp+120,completed:[...player.completed,id],inventory:[...player.inventory,r.item]};save(next);await base44.entities.QuestProgress.create({quest_id:id,status:'completed',score:100,attempts:1});await base44.entities.EarnedBadge.create({badge_id:id,title:r.badge,region:r.name,earned_at:new Date().toISOString()});};
- return <GameContext.Provider value={{player,start,complete}}>{children}</GameContext.Provider>;
+import React, { createContext, useContext, useState, useEffect } from 'react';
+import { xpPerLevel, questXp, scrollXp, finalXp, regions } from '@/lib/gameData';
+
+const GameContext = createContext(null);
+const KEY = 'promptoria-v2';
+const defaultState = {
+  nickname: '', avatarId: 'wizard', xp: 0, completed: [], inventory: [],
+  scrolls: [], finalDone: false, settings: { muted: false, reducedMotion: false },
+};
+
+function load() {
+  try { return { ...defaultState, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; }
+  catch { return { ...defaultState }; }
 }
-export const useGame=()=>useContext(GameContext);
+function levelOf(xp) { return Math.min(8, Math.floor(xp / xpPerLevel) + 1); }
+
+export function GameProvider({ children }) {
+  const [player, setPlayer] = useState(load);
+  useEffect(() => { localStorage.setItem(KEY, JSON.stringify(player)); }, [player]);
+
+  const start = (nickname, avatarId) => setPlayer(p => ({ ...p, nickname, avatarId }));
+  const completeQuest = (id) => setPlayer(p => {
+    if (p.completed.includes(id)) return p;
+    const r = regions.find(x => x.id === id);
+    return { ...p, xp: p.xp + questXp, completed: [...p.completed, id], inventory: [...p.inventory, r.item] };
+  });
+  const collectScroll = (id) => setPlayer(p => p.scrolls.includes(id) ? p : { ...p, xp: p.xp + scrollXp, scrolls: [...p.scrolls, id] });
+  const completeFinal = () => setPlayer(p => p.finalDone ? p : { ...p, xp: p.xp + finalXp, finalDone: true, inventory: [...p.inventory, 'אבן החוכמה'] });
+  const updateSettings = (s) => setPlayer(p => ({ ...p, settings: { ...p.settings, ...s } }));
+  const reset = () => { localStorage.removeItem(KEY); setPlayer({ ...defaultState }); };
+
+  const isUnlocked = (regionId) => {
+    if (regionId === 'final') return player.completed.length === regions.length;
+    const i = regions.findIndex(r => r.id === regionId);
+    return i === 0 || player.completed.includes(regions[i - 1].id);
+  };
+
+  const value = {
+    player, start, completeQuest, collectScroll, completeFinal, updateSettings, reset, isUnlocked,
+    level: levelOf(player.xp),
+    xpPct: (player.xp % xpPerLevel) / xpPerLevel * 100,
+  };
+  return <GameContext.Provider value={value}>{children}</GameContext.Provider>;
+}
+export const useGame = () => useContext(GameContext);

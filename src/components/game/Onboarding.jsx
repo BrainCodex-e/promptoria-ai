@@ -1,8 +1,35 @@
-import React,{useState} from 'react';
-import {avatars} from '@/lib/gameData';
-import {useGame} from './GameProvider';
-export default function Onboarding(){
- const {start}=useGame(),[name,setName]=useState(''),[avatar,setAvatar]=useState(avatars[0]),[saving,setSaving]=useState(false);
- const submit=async(e)=>{e.preventDefault();if(!name.trim())return;setSaving(true);await start(name.trim().slice(0,18),avatar);};
- return <main className="min-h-screen grid place-items-center p-5 pixel-sky" dir="rtl"><form onSubmit={submit} className="pixel-panel w-full max-w-xl text-center"><div className="text-6xl mb-3">🏰</div><h1 className="pixel-title">פרומפטוריה – ממלכת ה־AI</h1><p className="mt-3">הרפתקה קסומה ללימוד בינה מלאכותית</p><label className="block text-right mt-7 font-bold" htmlFor="nickname">איך נקרא לך בהרפתקה? (רק כינוי)</label><input id="nickname" maxLength="18" value={name} onChange={e=>setName(e.target.value)} className="pixel-input" placeholder="למשל: כוכב/ת"/><fieldset className="mt-5"><legend className="font-bold mb-3">בחרו דמות מקורית</legend><div className="flex justify-center gap-3">{avatars.map(a=><button type="button" aria-label={'בחירת דמות '+a} key={a} onClick={()=>setAvatar(a)} className={`avatar ${avatar===a?'selected':''}`}>{a}</button>)}</div></fieldset><button disabled={!name.trim()||saving} className="pixel-button mt-7">{saving?'פותחים שער…':'יוצאים להרפתקה'}</button><p className="text-sm mt-4">לא נבקש שם אמיתי או מידע אישי.</p></form></main>;
+import React, { useState } from 'react';
+import { avatars } from '@/lib/gameData';
+import { useGame } from './GameProvider';
+
+export default function Onboarding() {
+  const { start } = useGame();
+  const [name, setName] = useState('');
+  const [avatarId, setAvatarId] = useState('wizard');
+  const [saving, setSaving] = useState(false);
+  const submit = e => { e.preventDefault(); if (!name.trim()) return; setSaving(true); start(name.trim().slice(0, 18), avatarId); };
+  return (
+    <main className="onboarding" dir="rtl">
+      <form className="pixel-panel" onSubmit={submit}>
+        <div className="logo">🏰</div>
+        <h1 className="pixel-title">פרומפטוריה</h1>
+        <p className="subtitle">מסע בעולם הבינה המלאכותית</p>
+        <p className="story">ערפל הבלבול כיסה את הממלכה. אספו את שבע אבני החוכמה והפכו לשומר/ת הבינה!</p>
+        <label htmlFor="nick">בחרו כינוי (לא שם אמיתי)</label>
+        <input id="nick" maxLength={18} value={name} onChange={e => setName(e.target.value)} className="pixel-input" placeholder="כינוי הרפתקני" />
+        <fieldset>
+          <legend>בחרו דמות</legend>
+          <div className="avatar-row">
+            {avatars.map(a => (
+              <button type="button" key={a.id} onClick={() => setAvatarId(a.id)} className={avatarId === a.id ? 'avatar selected' : 'avatar'} aria-label={a.label}>
+                <span style={{ fontSize: '2.5rem' }}>{a.emoji}</span><b>{a.label}</b>
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        <button className="pixel-button" disabled={!name.trim() || saving}>{saving ? 'פותחים שער…' : 'יוצאים להרפתקה'}</button>
+        <p className="note">לא נבקש שם אמיתי, בית ספר או פרטים אישיים.</p>
+      </form>
+    </main>
+  );
 }

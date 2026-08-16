@@ -1,5 +1,0 @@
-import React from 'react';
-import {Link} from 'react-router-dom';
-import {Volume2,VolumeX,Map,Backpack} from 'lucide-react';
-import {useGame} from './GameProvider';
-export default function GameHeader({muted,setMuted,onMap}){const {player}=useGame();const level=Math.min(8,Math.floor(player.xp/120)+1),pct=player.xp%120/1.2;return <header className="game-header"><Link to="/" className="font-black text-lg">🏰 פרומפטוריה</Link><div className="xp-wrap"><span>דרגה {level}</span><div className="xp-track"><i style={{width:`${pct}%`}}/></div><span>{player.xp} XP</span></div><nav className="flex gap-2"><button onClick={onMap} className="icon-btn" aria-label="מפת העולם"><Map/></button><Link className="icon-btn" to="/collection" aria-label="אוסף ותרמיל"><Backpack/></Link><button onClick={()=>setMuted(!muted)} className="icon-btn" aria-label={muted?'הפעלת צלילים':'השתקת צלילים'}>{muted?<VolumeX/>:<Volume2/>}</button></nav></header>}

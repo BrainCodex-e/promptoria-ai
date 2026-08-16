@@ -1,9 +1,69 @@
-import React,{useState} from 'react';
-import {Link} from 'react-router-dom';
-import {Lock,Check} from 'lucide-react';
-import {regions} from '@/lib/gameData';
-import {useGame} from '@/components/game/GameProvider';
+import React, { useState, useEffect, useMemo } from 'react';
+import { useGame } from '@/components/game/GameProvider';
 import Onboarding from '@/components/game/Onboarding';
-import GameHeader from '@/components/game/GameHeader';
+import PhaserGame from '@/game/PhaserGame';
+import GameHUD from '@/components/game/GameHUD';
+import DialogueWindow from '@/components/game/DialogueWindow';
+import QuestLog from '@/components/game/QuestLog';
+import InventoryPanel from '@/components/game/InventoryPanel';
 import WorldMap from '@/components/game/WorldMap';
-export default function Home(){const {player}=useGame(),[muted,setMuted]=useState(true),[map,setMap]=useState(false),[target,setTarget]=useState(null);if(!player.nickname)return <Onboarding/>;return <main className="min-h-screen town" dir="rtl"><GameHeader muted={muted} setMuted={setMuted} onMap={()=>setMap(true)}/><section className="town-title"><span>📍</span><div><h1>כפר פרומפטוריה</h1><p>דברו עם דמות כדי להתחיל משימה</p></div></section><div className="world-strip"><div className="cloud c1">☁️</div><div className="cloud c2">☁️</div>{regions.map((r,i)=>{const open=i===0||player.completed.includes(regions[i-1].id),ready=open&&i<3,done=player.completed.includes(r.id);return <div key={r.id} className={`portal ${!ready?'locked':''}`} style={{right:`${r.x}%`}}><button disabled={!ready} onClick={()=>setTarget(r.id)} aria-label={r.name} className="npc">{!ready?<Lock/>:<span>{r.icon}</span>}<b>{r.npc}</b><small>{r.name}</small>{done&&<i><Check/> הושלם</i>}</button></div>})}<div className="player" style={{right:target?`${regions.find(r=>r.id===target).x}%`:'3%'}}><span>{player.avatar}</span><b>{player.nickname}</b></div><div className="ground"/></div>{target&&<div className="dialogue"><div className="portrait">{regions.find(r=>r.id===target).icon}</div><div><b>{regions.find(r=>r.id===target).npc}</b><p>{target==='machines'?'ברוכים הבאים! נגלה אילו כלים באמת חושבים בעזרת דוגמאות.':target==='training'?'הדוגמאות שמלמדות AI קובעות מה הוא יידע. בואו נאמן יצור קסום!':'במכרה הזה מילים הופכות לגבישים. נלמד איך AI מנבא את ההמשך.'}</p><Link className="pixel-button inline-block" to={`/quest/${target}`}>מתחילים במשימה</Link><button className="text-btn" onClick={()=>setTarget(null)}>אולי אחר כך</button></div></div>}{map&&<WorldMap close={()=>setMap(false)}/>}</main>}
+import SettingsPanel from '@/components/game/SettingsPanel';
+import TouchControls from '@/components/game/TouchControls';
+import QuestRouter from '@/components/game/quests';
+import { gameEvents } from '@/game/gameEvents';
+
+export default function Home() {
+  const game = useGame();
+  const [overlay, setOverlay] = useState(null);
+  const [npcKey, setNpcKey] = useState(null);
+  const [questId, setQuestId] = useState(null);
+  const [nearby, setNearby] = useState(null);
+  const [playerX, setPlayerX] = useState(220);
+  const [toast, setToast] = useState(null);
+  const [subtitle, setSubtitle] = useState(null);
+
+  useEffect(() => {
+    const offs = [
+      gameEvents.on('interact', d => { setNpcKey(d.npcKey); setOverlay('dialogue'); }),
+      gameEvents.on('portal', d => { if (d.id === 'final') { setOverlay('final'); } else { setQuestId(d.id); setOverlay('quest'); } }),
+      gameEvents.on('locked', d => setToast({ text: d.id === 'final' ? 'מגדל האשליות נעול — אספו את כל שבע אבני החוכמה.' : 'השער נעול — השלימו את המשימה אצל הדמות.', t: Date.now() })),
+      gameEvents.on('collect', d => { game.collectScroll(d.id); setToast({ text: '📜 ' + d.text, t: Date.now() }); }),
+      gameEvents.on('nearby', setNearby),
+      gameEvents.on('player', d => setPlayerX(d.x)),
+      gameEvents.on('openInventory', () => setOverlay('inventory')),
+      gameEvents.on('openQuestLog', () => setOverlay('questlog')),
+      gameEvents.on('openMap', () => setOverlay('map')),
+      gameEvents.on('subtitle', s => setSubtitle({ text: s, t: Date.now() })),
+    ];
+    return () => offs.forEach(o => o());
+  }, []);
+
+  useEffect(() => { if (toast) { const id = setTimeout(() => setToast(null), 3500); return () => clearTimeout(id); } }, [toast]);
+  useEffect(() => { if (subtitle) { const id = setTimeout(() => setSubtitle(null), 1200); return () => clearTimeout(id); } }, [subtitle]);
+
+  const progress = useMemo(() => ({ completed: game.player.completed, scrolls: game.player.scrolls, nickname: game.player.nickname }), [game.player.completed, game.player.scrolls, game.player.nickname]);
+
+  if (!game.player.nickname) return <Onboarding />;
+
+  const paused = overlay !== null;
+  const closeOverlay = () => { setOverlay(null); setNpcKey(null); setQuestId(null); };
+  const startQuest = id => { setQuestId(id); setOverlay(id === 'final' ? 'final' : 'quest'); };
+  const onQuestComplete = id => { if (id === 'final') game.completeFinal(); else game.completeQuest(id); };
+
+  return (
+    <div className="game-root" dir="rtl">
+      <PhaserGame progress={progress} avatarId={game.player.avatarId} paused={paused} muted={game.player.settings.muted} reducedMotion={game.player.settings.reducedMotion} />
+      <GameHUD nearby={nearby} playerX={playerX} onOpen={setOverlay} />
+      <TouchControls />
+      {subtitle && <div className="subtitle" role="status" aria-live="polite">{subtitle.text}</div>}
+      {toast && <div className="toast" role="status" aria-live="polite">{toast.text}</div>}
+      {overlay === 'dialogue' && npcKey && <DialogueWindow npcKey={npcKey} onClose={closeOverlay} onStartQuest={startQuest} />}
+      {overlay === 'quest' && questId && <QuestRouter id={questId} onClose={closeOverlay} onComplete={onQuestComplete} />}
+      {overlay === 'final' && <QuestRouter id="final" onClose={closeOverlay} onComplete={onQuestComplete} />}
+      {overlay === 'questlog' && <QuestLog onClose={() => setOverlay(null)} />}
+      {overlay === 'inventory' && <InventoryPanel onClose={() => setOverlay(null)} />}
+      {overlay === 'map' && <WorldMap onClose={() => setOverlay(null)} />}
+      {overlay === 'settings' && <SettingsPanel onClose={() => setOverlay(null)} />}
+    </div>
+  );
+}
