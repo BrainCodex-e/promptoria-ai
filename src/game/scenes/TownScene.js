@@ -233,6 +233,7 @@ export default class TownScene extends Phaser.Scene {
     else nextAnimation = 'player-idle';
     if (this.player.anims.currentAnim?.key !== nextAnimation) {
       this.player.anims.play(nextAnimation, true);
+      this._syncBodyOffset();
     }
 
     // Walk-dust effect only while running on the ground
@@ -283,6 +284,16 @@ export default class TownScene extends Phaser.Scene {
 
     this._pt = (this._pt || 0) + 1;
     if (this._pt % 15 === 0) gameEvents.emit('player', { x: this.player.x });
+  }
+
+  // Keep the physics body bottom-aligned & horizontally centered regardless of
+  // the current animation frame size (idle/run = 80px tall, jump = 64px). Without
+  // this, the shorter jump frame shifts the body downward, the collision resolver
+  // shoves the player up, and the anim flips back to idle — an infinite idle hop.
+  _syncBodyOffset() {
+    const f = this.player.frame;
+    if (!f) return;
+    this.player.body.setOffset((f.realWidth - 28) / 2, f.realHeight - 64);
   }
 
   // ─── Interaction helpers ──────────────────────────────────────────────────
