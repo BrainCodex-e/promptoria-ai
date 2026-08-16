@@ -22,6 +22,7 @@ export default class TownScene extends Phaser.Scene {
     this.cameras.main.setBounds(0, 0, WORLD_W, WORLD_H);
     this.physics.world.setBounds(0, 0, WORLD_W, WORLD_H);
     this.cameras.main.setZoom(1.3);
+    this.cameras.main.setRoundPixels(true);
     this.unlocked = this.progress.completed || [];
     this.facing = 1;
 
@@ -192,7 +193,7 @@ export default class TownScene extends Phaser.Scene {
   _buildPlayer() {
     // Player spawn — origin (0.5, 1) so feet sit on ground
     this.player = this.physics.add.sprite(220, GROUND_Y, 'player_idle')
-      .setOrigin(0.5, 1).setScale(2).setCollideWorldBounds(true).setBounce(0.05).setDepth(12);
+      .setOrigin(0.5, 1).setScale(2).setCollideWorldBounds(true).setBounce(0).setDepth(12);
     // Physics body — slim torso/feet rectangle
     this.player.body.setSize(28, 64).setOffset(18, 16);
     this.player.play('player-idle');
