@@ -133,8 +133,8 @@ export default class TownScene extends Phaser.Scene {
     this._jumpHeld = jumpHeld;
     const onGround = this.player.body.blocked.down;
 
-    if (left && !right) { this.player.setVelocityX(-180); this.player.flipX = true; this.facing = -1; }
-    else if (right && !left) { this.player.setVelocityX(180); this.player.flipX = false; this.facing = 1; }
+    if (left && !right) { this.player.setVelocityX(-180); this.player.flipX = false; this.facing = -1; }
+    else if (right && !left) { this.player.setVelocityX(180); this.player.flipX = true; this.facing = 1; }
     else { this.player.setVelocityX(0); }
 
     if (jumpPressed && onGround) { this.player.setVelocityY(-540); this._playBlip(520); }

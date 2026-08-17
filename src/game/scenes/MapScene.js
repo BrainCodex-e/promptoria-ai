@@ -134,8 +134,8 @@ export default class MapScene extends Phaser.Scene {
 
     // Horizontal
     const speed = this.climbing ? 90 : 180;
-    if (left && !right) { this.player.setVelocityX(-speed); this.player.flipX = true; this.facing = -1; }
-    else if (right && !left) { this.player.setVelocityX(speed); this.player.flipX = false; this.facing = 1; }
+    if (left && !right) { this.player.setVelocityX(-speed); this.player.flipX = false; this.facing = -1; }
+    else if (right && !left) { this.player.setVelocityX(speed); this.player.flipX = true; this.facing = 1; }
     else if (!this.climbing) { this.player.setVelocityX(0); }
 
     // Jump (also pops off a vine/rope)

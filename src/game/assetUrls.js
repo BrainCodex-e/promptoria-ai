@@ -35,4 +35,5 @@ export const ASSETS = {
   townTreeOak:      '/assets/world/tree-oak.png',
   townTreeWillow:   '/assets/world/tree-willow.png',
   townTent:         '/assets/world/tent.png',
+  stage1Bg:         '/assets/world/stage1-workshop-v2.png',
 };
