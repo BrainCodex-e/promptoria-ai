@@ -46,6 +46,10 @@ export default class BootScene extends Phaser.Scene {
   }
 
   create() {
+    // Animations are global in Phaser — define them once here so every scene
+    // (Town + Region) can use them without re-creating.
+    this._defineAnims();
+
     // Register a single cropped frame from the worldTiles source atlas.
     // Crop rect: x=0, y=0, width=80, height=48 — the grass-and-rock platform.
     const tiles = this.textures.get('worldTiles');
@@ -54,5 +58,21 @@ export default class BootScene extends Phaser.Scene {
     }
     const data = this.registry.get('initData') || { avatar: {}, progress: {} };
     this.scene.start('Town', data);
+  }
+
+  _defineAnims() {
+    if (this.anims.exists('player-idle')) return;
+    this.anims.create({ key: 'player-idle', frames: this.anims.generateFrameNumbers('player_idle', { start: 0, end: 3 }),  frameRate: 8,  repeat: -1 });
+    this.anims.create({ key: 'player-run',  frames: this.anims.generateFrameNumbers('player_run',  { start: 0, end: 7 }),  frameRate: 10, repeat: -1 });
+    this.anims.create({ key: 'player-jump', frames: this.anims.generateFrameNumbers('player_jump', { start: 0, end: 14 }), frameRate: 20, repeat: 0 });
+    this.anims.create({ key: 'snail_walk', frames: this.anims.generateFrameNumbers('creature_snail', { start: 0, end: 7 }), frameRate: 8, repeat: -1 });
+    this.anims.create({ key: 'bee_fly',    frames: this.anims.generateFrameNumbers('creature_bee',   { start: 0, end: 3 }), frameRate: 8, repeat: -1 });
+    this.anims.create({ key: 'boar_idle',  frames: this.anims.generateFrameNumbers('npc_boar',       { start: 0, end: 5 }), frameRate: 6, repeat: -1 });
+    this.anims.create({ key: 'shine',      frames: this.anims.generateFrameNumbers('fx_shine',       { start: 0, end: 4 }), frameRate: 10, repeat: -1 });
+    this.anims.create({ key: 'exclaim',    frames: this.anims.generateFrameNumbers('fx_exclamation', { start: 0, end: 6 }), frameRate: 10, repeat: -1 });
+    this.anims.create({ key: 'dust',       frames: this.anims.generateFrameNumbers('fx_walk_dust',   { start: 0, end: 7 }), frameRate: 12, repeat: -1 });
+    this.anims.create({ key: 'gem_spin',   frames: this.anims.generateFrameNumbers('item_gem',       { start: 0, end: 4 }), frameRate: 8,  repeat: -1 });
+    this.anims.create({ key: 'key_spin',   frames: this.anims.generateFrameNumbers('item_key',       { start: 0, end: 4 }), frameRate: 8,  repeat: -1 });
+    this.anims.create({ key: 'chest_open', frames: this.anims.generateFrameNumbers('item_chest',     { start: 0, end: 3 }), frameRate: 6,  repeat: 0 });
   }
 }

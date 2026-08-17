@@ -14,6 +14,7 @@ export default class TownScene extends Phaser.Scene {
   init(data) {
     this.avatar = data.avatar;
     this.progress = data.progress || {};
+    this.fromRegion = data.fromRegion;
     this.muted = false;
     this.reducedMotion = false;
   }
@@ -25,8 +26,8 @@ export default class TownScene extends Phaser.Scene {
     this.cameras.main.setRoundPixels(true);
     this.unlocked = this.progress.completed || [];
     this.facing = 1;
+    this.registry.set('activeScene', 'Town');
 
-    this._defineAnims();
     this._buildBackground();
     this._buildGround();
     this._buildDecor();
@@ -50,28 +51,6 @@ export default class TownScene extends Phaser.Scene {
     this.cameras.main.startFollow(this.player, true, 0.1, 0.1, 0, 40);
     this._updatePortalStates();
     this.events.on('resume', () => { input.left = input.right = input.jump = false; });
-  }
-
-  // ─── Animation definitions ───────────────────────────────────────────────
-
-  _defineAnims() {
-    // Player — created once in create(); keys are player-idle / player-run / player-jump
-    this.anims.create({ key: 'player-idle', frames: this.anims.generateFrameNumbers('player_idle', { start: 0, end: 3 }),  frameRate: 8,  repeat: -1 });
-    this.anims.create({ key: 'player-run',  frames: this.anims.generateFrameNumbers('player_run',  { start: 0, end: 7 }),  frameRate: 10, repeat: -1 });
-    this.anims.create({ key: 'player-jump', frames: this.anims.generateFrameNumbers('player_jump', { start: 0, end: 14 }), frameRate: 20, repeat: 0 });
-
-    // NPC creatures
-    this.anims.create({ key: 'snail_walk', frames: this.anims.generateFrameNumbers('creature_snail', { start: 0, end: 7 }), frameRate: 8, repeat: -1 });
-    this.anims.create({ key: 'bee_fly',    frames: this.anims.generateFrameNumbers('creature_bee',   { start: 0, end: 3 }), frameRate: 8, repeat: -1 });
-    this.anims.create({ key: 'boar_idle',  frames: this.anims.generateFrameNumbers('npc_boar',       { start: 0, end: 5 }), frameRate: 6, repeat: -1 });
-
-    // FX
-    this.anims.create({ key: 'shine',      frames: this.anims.generateFrameNumbers('fx_shine',       { start: 0, end: 4 }), frameRate: 10, repeat: -1 });
-    this.anims.create({ key: 'exclaim',    frames: this.anims.generateFrameNumbers('fx_exclamation', { start: 0, end: 6 }), frameRate: 10, repeat: -1 });
-    this.anims.create({ key: 'dust',       frames: this.anims.generateFrameNumbers('fx_walk_dust',   { start: 0, end: 7 }), frameRate: 12, repeat: -1 });
-    this.anims.create({ key: 'gem_spin',   frames: this.anims.generateFrameNumbers('item_gem',       { start: 0, end: 4 }), frameRate: 8,  repeat: -1 });
-    this.anims.create({ key: 'key_spin',   frames: this.anims.generateFrameNumbers('item_key',       { start: 0, end: 4 }), frameRate: 8,  repeat: -1 });
-    this.anims.create({ key: 'chest_open', frames: this.anims.generateFrameNumbers('item_chest',     { start: 0, end: 3 }), frameRate: 6,  repeat: 0 });
   }
 
   // ─── World building ───────────────────────────────────────────────────────
@@ -186,9 +165,9 @@ export default class TownScene extends Phaser.Scene {
     g.fillStyle(0x1a1030, 1);
     g.fillRoundedRect(x - w / 2 + 8, y - h + 8, w - 16, h - 16, 10);
     g.fillStyle(0x7c3aed, 0.9);
-    g.fillEllipse(x, y - h / 2, w - 24, h - 28);
+    g.fillCircle(x, y - h / 2, 26);
     g.fillStyle(0x06b6d4, 0.85);
-    g.fillEllipse(x, y - h / 2, (w - 24) * 0.5, (h - 28) * 0.5);
+    g.fillCircle(x, y - h / 2, 14);
     g.lineStyle(3, 0xfde68a, 1);
     g.strokeRoundedRect(x - w / 2, y - h, w, h, 14);
     return g;
@@ -225,8 +204,11 @@ export default class TownScene extends Phaser.Scene {
   }
 
   _buildPlayer() {
-    // Player spawn — origin (0.5, 1) so feet sit on ground
-    this.player = this.physics.add.sprite(220, GROUND_Y, 'player_idle')
+    // Spawn near the portal you returned from (if any), else the town entrance.
+    const spawnX = this.fromRegion
+      ? (([...regions, finalRegion].find(r => r.id === this.fromRegion)?.x || 220) - 140)
+      : 220;
+    this.player = this.physics.add.sprite(spawnX, GROUND_Y, 'player_idle')
       .setOrigin(0.5, 1).setScale(2).setCollideWorldBounds(true).setBounce(0).setDepth(12);
     // Physics body — slim torso/feet rectangle
     this.player.body.setSize(28, 64).setOffset(18, 16);
@@ -364,12 +346,14 @@ export default class TownScene extends Phaser.Scene {
   _tryPortal() {
     const p = this._lastPortal;
     if (!p) return;
-    // Region portals are always enterable (they launch the quest); only the
+    // Region portals teleport you to that character's own unique map; only the
     // final tower stays locked until all seven stones are collected.
     const isFinal = p.id === 'final';
     const open = isFinal ? this.unlocked.length === regions.length : true;
-    if (open) { this._playBlip(440); gameEvents.emit('portal', { id: p.id }); }
-    else gameEvents.emit('locked', { id: p.id });
+    if (open) {
+      this._playBlip(440);
+      this.scene.start('Region', { regionId: p.id, avatar: this.avatar, progress: this.progress });
+    } else gameEvents.emit('locked', { id: p.id });
   }
 
   _collectScroll(player, scroll) {

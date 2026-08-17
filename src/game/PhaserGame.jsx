@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import Phaser from 'phaser';
 import BootScene from './scenes/BootScene';
 import TownScene from './scenes/TownScene';
+import RegionScene from './scenes/RegionScene';
 import { avatars } from '@/lib/gameData';
 
 export default function PhaserGame({ progress, avatarId, paused, muted, reducedMotion }) {
@@ -21,14 +22,31 @@ export default function PhaserGame({ progress, avatarId, paused, muted, reducedM
     });
     game.scene.add('Boot', BootScene, false);
     game.scene.add('Town', TownScene, false);
+    game.scene.add('Region', RegionScene, false);
     game.registry.set('initData', { avatar, progress });
     game.scene.start('Boot');
     gameRef.current = game;
     return () => { game.destroy(true); gameRef.current = null; };
   }, []);
-  useEffect(() => { const s = gameRef.current?.scene.getScene('Town'); if (s) { s.progress = progress; s.updatePortalStates(); } }, [progress]);
-  useEffect(() => { const s = gameRef.current?.scene.getScene('Town'); if (!s) return; if (paused) s.scene.pause(); else s.scene.resume(); }, [paused]);
-  useEffect(() => { const s = gameRef.current?.scene.getScene('Town'); if (s) s.muted = muted; }, [muted]);
-  useEffect(() => { const s = gameRef.current?.scene.getScene('Town'); if (s) s.reducedMotion = reducedMotion; }, [reducedMotion]);
+  useEffect(() => {
+    const game = gameRef.current; if (!game) return;
+    const name = game.registry.get('activeScene') || 'Town';
+    const s = game.scene.getScene(name);
+    if (s) { s.progress = progress; if (s.updatePortalStates) s.updatePortalStates(); }
+  }, [progress]);
+  useEffect(() => {
+    const game = gameRef.current; if (!game) return;
+    const name = game.registry.get('activeScene') || 'Town';
+    const s = game.scene.getScene(name);
+    if (s && s.scene.isActive()) { if (paused) s.scene.pause(); else s.scene.resume(); }
+  }, [paused]);
+  useEffect(() => {
+    const game = gameRef.current; if (!game) return;
+    ['Town', 'Region'].forEach(n => { const s = game.scene.getScene(n); if (s) s.muted = muted; });
+  }, [muted]);
+  useEffect(() => {
+    const game = gameRef.current; if (!game) return;
+    ['Town', 'Region'].forEach(n => { const s = game.scene.getScene(n); if (s) s.reducedMotion = reducedMotion; });
+  }, [reducedMotion]);
   return <div ref={ref} className="phaser-root" aria-hidden="true" />;
 }
