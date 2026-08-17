@@ -205,6 +205,7 @@ export default class MapScene extends Phaser.Scene {
         this._playBlip(700);
         this.tweens.add({ targets: m, alpha: 0, scaleX: 0.2, scaleY: 0.2, duration: 300, onComplete: () => m.destroy() });
         gameEvents.emit('subtitle', '✨ הבסת יצור יער!');
+        this._floatText(m.x, m.y - 40, '12', '#fde047');
       }
     });
 
@@ -212,6 +213,11 @@ export default class MapScene extends Phaser.Scene {
       targets: this.player, angle: { from: 0, to: this.facing * -15 }, duration: 90, yoyo: true, ease: 'Quad.out',
       onComplete: () => { this.player.setAngle(0); this._swinging = false; }
     });
+  }
+
+  _floatText(x, y, text, color) {
+    const t = this.add.text(x, y, text, { fontSize: '20px', fontFamily: 'Arial', color, stroke: '#000000', strokeThickness: 4, fontStyle: 'bold' }).setOrigin(0.5).setDepth(50);
+    this.tweens.add({ targets: t, y: y - 50, alpha: 0, duration: 800, ease: 'Sine.out', onComplete: () => t.destroy() });
   }
 
   _playBlip(freq) {

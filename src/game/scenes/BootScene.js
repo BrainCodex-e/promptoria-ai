@@ -57,6 +57,25 @@ export default class BootScene extends Phaser.Scene {
     this.load.image(WG_KEYS.propFlower, WG_ASSETS.props.flower);
     this.load.image(WG_KEYS.propCrystal, WG_ASSETS.props.crystal);
 
+    // Whispering Grove — trees, extra props, monsters, fx, near-foreground layer
+    this.load.image(WG_KEYS.bgNearForeground, WG_ASSETS.backgrounds.nearForeground);
+    this.load.image(WG_KEYS.treeHollow, WG_ASSETS.trees.hollow);
+    this.load.image(WG_KEYS.treeLeafy, WG_ASSETS.trees.leafy);
+    this.load.image(WG_KEYS.treeStump, WG_ASSETS.trees.stump);
+    this.load.image(WG_KEYS.propLog, WG_ASSETS.props.log);
+    this.load.image(WG_KEYS.propBush, WG_ASSETS.props.bush);
+    this.load.image(WG_KEYS.propFern, WG_ASSETS.props.fern);
+    this.load.image(WG_KEYS.propRock, WG_ASSETS.props.rock);
+    this.load.image(WG_KEYS.propLantern, WG_ASSETS.props.lantern);
+    this.load.image(WG_KEYS.propSign, WG_ASSETS.props.sign);
+    this.load.image(WG_KEYS.monSlime, WG_ASSETS.monsters.slime);
+    this.load.image(WG_KEYS.monMushroom, WG_ASSETS.monsters.mushroom);
+    this.load.image(WG_KEYS.monBoar, WG_ASSETS.monsters.boar);
+    this.load.image(WG_KEYS.monWisp, WG_ASSETS.monsters.wisp);
+    this.load.image(WG_KEYS.monGolem, WG_ASSETS.monsters.golem);
+    this.load.image(WG_KEYS.fxButterfly, WG_ASSETS.fx.butterfly);
+    this.load.image(WG_KEYS.fxLeaf, WG_ASSETS.fx.leaf);
+
     // 1-pixel helper for physics bodies
     const pix = this.textures.createCanvas('pixel', 1, 1);
     pix.getContext().fillStyle = '#ffffff';
