@@ -37,6 +37,7 @@ export default class RegionScene extends Phaser.Scene {
     const idx = all.indexOf(this.region);
     this.theme = THEMES[this.regionId] || THEMES.machines;
     this.facing = 1;
+    this.isStage = !!(this.regionId && this.regionId.startsWith('stage'));
     this.registry.set('activeScene', 'Region');
 
     this.cameras.main.setBounds(0, 0, WORLD_W, WORLD_H);
@@ -44,8 +45,10 @@ export default class RegionScene extends Phaser.Scene {
     this.cameras.main.setZoom(1.3);
     this.cameras.main.setRoundPixels(true);
 
-    if (this.regionId === 'machines') {
+    if (this.regionId === 'stage1') {
       this._buildMachineWorld();
+    } else if (this.isStage) {
+      this._buildStageWorld();
     } else {
       this._buildBackground();
       this._buildGround();
@@ -64,7 +67,7 @@ export default class RegionScene extends Phaser.Scene {
     this.input.keyboard.on('keydown-S', () => this._attack());
     this.input.keyboard.on('keydown-J', () => this._attack());
 
-    if (this.regionId === 'machines') {
+    if (this.isStage) {
       this._machineListeners = [
         // Continue after the debrief → leave the mission and return to the hub.
         // This stops the Region scene (triggering shutdown → machineExit) and
@@ -76,7 +79,7 @@ export default class RegionScene extends Phaser.Scene {
       this.events.on('shutdown', () => { (this._machineListeners || []).forEach(o => o()); gameEvents.emit('machineExit'); });
     }
 
-    if (this.regionId === 'machines') { this.cameras.main.setZoom(1.0); }
+    if (this.isStage) { this.cameras.main.setZoom(1.0); }
     else { this.cameras.main.startFollow(this.player, true, 0.1, 0.1, 0, 40); }
     this.events.on('resume', () => { input.left = input.right = input.jump = false; });
   }
@@ -269,6 +272,48 @@ export default class RegionScene extends Phaser.Scene {
     gameEvents.emit('machineReady');
   }
 
+  // ── Stage 2/3/4 world — machine backdrop + a single interactive console ────
+  // The player walks to the console and presses E to open the stage puzzle
+  // (handled by the React StageQuest overlay). No combat; the freeze-safe
+  // machineContinue → Town flow is reused to return to the hub.
+  _buildStageWorld() {
+    buildMachineBackground(this);
+    this.platforms = this.physics.add.staticGroup();
+    buildMachineGround(this, this.platforms);
+    this._buildReturnPortal();
+    this._buildPlayer();
+    this.physics.add.collider(this.player, this.platforms);
+    this.player.y = 600; // align feet with the machine ground collider
+    this._buildConsole();
+    this.questState = 'active';
+    this.locked = false;
+    this.attacking = false;
+    this.attackCooldown = 0;
+    gameEvents.emit('machineReady');
+  }
+
+  _stageAccent() {
+    const map = { stage2: 0xfacc15, stage3: 0x22c55e, stage4: 0xa855f7 };
+    return map[this.regionId] || 0x00f2ff;
+  }
+
+  _buildConsole() {
+    const x = 1000, y = GROUND_Y;
+    const accent = this._stageAccent();
+    const g = this.add.graphics().setDepth(8);
+    g.fillStyle(0x2a3a4a, 1); g.fillRect(x - 32, y - 84, 64, 84);
+    g.fillStyle(0x16202c, 1); g.fillRect(x - 26, y - 78, 52, 54);
+    g.fillStyle(accent, 0.85); g.fillRect(x - 22, y - 74, 44, 34);
+    g.fillStyle(0x0b1026, 0.6); g.fillRect(x - 18, y - 70, 36, 26);
+    g.fillStyle(0xffffff, 0.9); g.fillRect(x - 14, y - 66, 4, 4);
+    // base legs
+    g.fillStyle(0x4a5e72, 1); g.fillRect(x - 26, y - 6, 12, 6); g.fillRect(x + 14, y - 6, 12, 6);
+    this.console = { x, y };
+    this.add.text(x, y - 104, 'קונסולה', { fontSize: '14px', fontFamily: 'Arial', color: '#7fefff', stroke: '#0b1026', strokeThickness: 3 }).setOrigin(0.5).setDepth(10);
+    this.add.text(x, y - 122, 'לחצו E', { fontSize: '12px', fontFamily: 'Arial', color: '#fde68a', stroke: '#0b1026', strokeThickness: 3 }).setOrigin(0.5).setDepth(10).setAlpha(0.8);
+    if (!this.reducedMotion) this.tweens.add({ targets: g, alpha: { from: 1, to: 0.82 }, duration: 1100, yoyo: true, repeat: -1 });
+  }
+
   _updateMachineCamera() {
     const cam = this.cameras.main;
     const vw = cam.width / cam.zoom;
@@ -330,11 +375,19 @@ export default class RegionScene extends Phaser.Scene {
     if (input.interact) { this._tryInteract(); input.interact = false; }
     if (input.up) { this._tryReturn(); input.up = false; }
     if (input.swing) { this._attack(); input.swing = false; }
-    if (this.regionId === 'machines') {
+    if (this.regionId === 'stage1') {
       if (this.attackCooldown > 0) this.attackCooldown--;
       updateMachineEnemies(this.enemies);
     }
-    if (this.regionId === 'machines') this._updateMachineCamera();
+    // Stages 2-4: track console proximity so the HUD/E prompt reflects it.
+    if (this.isStage && this.regionId !== 'stage1') {
+      const nearConsole = this.console && Math.abs(this.console.x - this.player.x) < 70;
+      if (nearConsole !== this._lastConsole) {
+        this._lastConsole = nearConsole;
+        gameEvents.emit('nearby', { npc: null, portal: null, questObject: nearConsole ? 'console' : null, region: this.regionId });
+      }
+    }
+    if (this.isStage) this._updateMachineCamera();
   }
 
   _syncBodyOffset() {
@@ -346,7 +399,9 @@ export default class RegionScene extends Phaser.Scene {
   // ─── Interaction helpers ──────────────────────────────────────────────────
 
   _tryInteract() {
-    if (this._lastNPC) { this._playBlip(330); gameEvents.emit('interact', { npcKey: this._lastNPC.npcKey, id: this._lastNPC.id }); }
+    if (this._lastNPC) { this._playBlip(330); gameEvents.emit('interact', { npcKey: this._lastNPC.npcKey, id: this._lastNPC.id }); return; }
+    // Stages 2-4: E near the console opens the stage puzzle (React overlay).
+    if (this._lastConsole) { this._playBlip(440); gameEvents.emit('stageConsole', { stageId: this.regionId }); }
   }
 
   _tryReturn() {
@@ -375,7 +430,7 @@ export default class RegionScene extends Phaser.Scene {
 
   // ── Machine World combat (J / S = slash) ───────────────────────────────────
   _attack() {
-    if (this.regionId !== 'machines') { this._swing(); return; }
+    if (this.regionId !== 'stage1') { this._swing(); return; }
     if (this.locked || this.attacking || this.attackCooldown > 0) return;
     this.attacking = true;
     this.attackCooldown = 18; // ~300 ms cooldown

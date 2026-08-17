@@ -12,7 +12,7 @@ import TouchControls from '@/components/game/TouchControls';
 import QuestRouter from '@/components/game/quests';
 import WhisperingGroveQuestTracker from '@/components/game/WhisperingGroveQuestTracker';
 import KnowledgeJournal from '@/components/game/KnowledgeJournal';
-import MachineQuest from '@/components/game/MachineQuest';
+import StageQuest from '@/components/game/StageQuest';
 import { gameEvents } from '@/game/gameEvents';
 import { currentGameplayObjective } from '@/lib/curriculum';
 
@@ -38,7 +38,7 @@ export default function Home() {
 
   useEffect(() => {
     const offs = [
-      gameEvents.on('locked', d => setToast({ text: d.id === 'final' ? 'מגדל האשליות נעול — אספו את כל שבע אבני החוכמה.' : 'השער נעול — השלימו את המשימה אצל הדמות.', t: Date.now() })),
+      gameEvents.on('locked', d => setToast({ text: (d && d.id && d.id.startsWith('stage')) ? '🔒 השלב נעול — השלימו את השלב הקודם כדי לפתוח.' : (d.id === 'final' ? 'מגדל האשליות נעול — אספו את כל שבע אבני החוכמה.' : 'השער נעול — השלימו את המשימה אצל הדמות.'), t: Date.now() })),
       gameEvents.on('collect', d => { game.collectScroll(d.id); setToast({ text: '📜 ' + d.text, t: Date.now() }); }),
       gameEvents.on('nearby', setNearby),
       gameEvents.on('player', d => setPlayerX(d.x)),
@@ -71,9 +71,12 @@ export default function Home() {
       gameEvents.on('missionBriefing', () => setGameState('briefing')),
       gameEvents.on('missionStart', () => setGameState('transition')),
       gameEvents.on('machineReady', () => setGameState('playing')),
-      gameEvents.on('machineComplete', () => { game.completeQuest('machines'); setGameState('completed'); }),
+      gameEvents.on('machineComplete', d => { game.completeStage((d && d.stageId) || 'stage1'); setGameState('completed'); }),
       gameEvents.on('machineContinue', () => setGameState('playing')),
       gameEvents.on('machineExit', () => setGameState('playing')),
+      // Stages 2-4: opening the console puzzle pauses the world; closing it resumes.
+      gameEvents.on('stageConsole', () => setGameState('paused')),
+      gameEvents.on('stageConsoleClose', () => setGameState('playing')),
       // Menu modals pause the game. Closing them (closeOverlay) restores "playing".
       gameEvents.on('interact', d => { setNpcKey(d.npcKey); setOverlay('dialogue'); setGameState('paused'); }),
       gameEvents.on('portal', d => { if (d.id === 'final') { setOverlay('final'); } else { setQuestId(d.id); setOverlay('quest'); } setGameState('paused'); }),
@@ -119,7 +122,7 @@ export default function Home() {
       <PhaserGame progress={progress} avatarId={game.player.avatarId} paused={paused} muted={game.player.settings.muted} reducedMotion={game.player.settings.reducedMotion} />
       <GameHUD nearby={nearby} playerX={playerX} onOpen={setOverlay} />
       <WhisperingGroveQuestTracker />
-      <MachineQuest />
+      <StageQuest />
       <TouchControls />
       {subtitle && <div className="subtitle" role="status" aria-live="polite">{subtitle.text}</div>}
       {toast && <div className="toast" role="status" aria-live="polite">{toast.text}</div>}

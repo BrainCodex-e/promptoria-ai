@@ -35,6 +35,12 @@ export function GameProvider({ children }) {
     const r = regions.find(x => x.id === id);
     return { ...p, xp: p.xp + questXp, completed: [...p.completed, id], inventory: [...p.inventory, r.item] };
   });
+  // Stage progression (stage1..stage4). Stages aren't regions, so this only
+  // records completion + XP — no region item lookup.
+  const completeStage = (id) => setPlayer(p => {
+    if (!id || p.completed.includes(id)) return p;
+    return { ...p, xp: p.xp + questXp, completed: [...p.completed, id] };
+  });
   const collectScroll = (id) => setPlayer(p => p.scrolls.includes(id) ? p : { ...p, xp: p.xp + scrollXp, scrolls: [...p.scrolls, id] });
   const completeFinal = () => setPlayer(p => p.finalDone ? p : { ...p, xp: p.xp + finalXp, finalDone: true, inventory: [...p.inventory, 'אבן החוכמה'] });
   const updateSettings = (s) => setPlayer(p => ({ ...p, settings: { ...p.settings, ...s } }));
@@ -131,7 +137,7 @@ export function GameProvider({ children }) {
   };
 
   const value = {
-    player, start, completeQuest, collectScroll, completeFinal, updateSettings, reset, isUnlocked,
+    player, start, completeQuest, completeStage, collectScroll, completeFinal, updateSettings, reset, isUnlocked,
     eduStart, eduSetKnowledge, eduAdvance, eduCompleteQuest,
     eduGameplayKill, eduGameplayCollect, eduGameplayVisit, eduGameplayInteract, eduGameplayDefeatElite,
     level: levelOf(player.xp),

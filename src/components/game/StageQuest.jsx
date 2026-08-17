@@ -1,0 +1,114 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { gameEvents } from '@/game/gameEvents';
+import { STAGES, hexFromInt } from '@/lib/stages';
+import Stage2Automation from './stages/Stage2Automation';
+import Stage3Search from './stages/Stage3Search';
+import Stage4Reasoning from './stages/Stage4Reasoning';
+
+// Unified mission controller for all 4 stages. Reuses the freeze-safe
+// mission flow already wired in Home (missionBriefing → missionStart →
+// machineReady → machineComplete → machineContinue → machineExit).
+// Stage 1 is combat (kill tracker); stages 2-4 open a puzzle at a console.
+const overlay = { position: 'absolute', inset: 0, zIndex: 50, display: 'grid', placeItems: 'center', background: 'rgba(8,16,26,0.72)', fontFamily: 'Rubik, Arial, sans-serif', padding: '1rem' };
+const card = (accent) => ({ width: 'min(560px, 92vw)', maxHeight: '90vh', overflow: 'auto', background: 'linear-gradient(#0e1a2a,#14203a)', border: `2px solid ${accent}`, borderRadius: 12, boxShadow: `0 0 24px ${accent}55, 6px 6px 0 #06121f`, padding: '1.2rem 1.4rem', color: '#eaf6ff', textAlign: 'right' });
+const btn = (accent) => ({ background: `linear-gradient(${accent},${accent}aa)`, color: '#06121f', border: '2px solid #eaf6ff', borderRadius: 8, padding: '.6rem 1.6rem', fontWeight: 800, fontSize: '1rem', cursor: 'pointer' });
+const h = { color: '#7fefff', fontWeight: 800, margin: '.5rem 0 .2rem', fontSize: '1rem' };
+const p = { margin: '.3rem 0', lineHeight: 1.5, fontSize: '.95rem' };
+const tag = (accent) => ({ display: 'inline-block', background: accent, color: '#1a1208', fontWeight: 800, borderRadius: 4, padding: '0 .4rem', fontSize: '.78rem', marginLeft: '.3rem' });
+
+const trackerBase = (accent) => ({ position: 'absolute', top: 64, left: '.5rem', zIndex: 22, pointerEvents: 'none', background: 'linear-gradient(#0e1a2a,#14203a)', border: `2px solid ${accent}`, borderRadius: 10, boxShadow: `0 0 14px ${accent}55`, padding: '.5rem .8rem', color: '#eaf6ff', fontFamily: 'Rubik, Arial', minWidth: 210 });
+
+export default function StageQuest() {
+  const [active, setActive] = useState(false);
+  const [phase, setPhase] = useState('idle'); // idle | briefing | active | complete
+  const [stageId, setStageId] = useState(null);
+  const [kills, setKills] = useState(0);
+  const [puzzleOpen, setPuzzleOpen] = useState(false);
+  const phaseRef = useRef('idle');
+  useEffect(() => { phaseRef.current = phase; }, [phase]);
+
+  useEffect(() => {
+    const offs = [
+      gameEvents.on('missionBriefing', d => { setActive(true); setStageId(d.stageId); setPhase('briefing'); setKills(0); setPuzzleOpen(false); }),
+      gameEvents.on('machineReady', () => setPhase('active')),
+      gameEvents.on('machineKill', d => setKills(d.kills)),
+      gameEvents.on('stageConsole', () => { if (phaseRef.current === 'active') setPuzzleOpen(true); }),
+      gameEvents.on('stageConsoleClose', () => setPuzzleOpen(false)),
+      gameEvents.on('machineComplete', () => { setPuzzleOpen(false); setPhase('complete'); }),
+      gameEvents.on('machineExit', () => { setActive(false); setPhase('idle'); setStageId(null); setKills(0); setPuzzleOpen(false); }),
+    ];
+    return () => offs.forEach(o => o());
+  }, []);
+
+  if (!active || !stageId) return null;
+  const stage = STAGES.find(s => s.id === stageId);
+  if (!stage) return null;
+  const accent = hexFromInt(stage.color);
+
+  if (phase === 'briefing') return (
+    <div style={overlay} dir="rtl">
+      <div style={card(accent)}>
+        <div style={{ fontSize: '1.4rem', fontWeight: 900, color: accent }}>{stage.emoji} {stage.title}</div>
+        <div style={{ color: '#7fefff', fontWeight: 700, marginBottom: '.5rem' }}>{stage.subtitle}</div>
+        {stage.brief.map((b, i) => (
+          <div key={i}>
+            <div style={h}><span style={tag(accent)}>{b.tag}</span></div>
+            <p style={p}>{b.text}</p>
+          </div>
+        ))}
+        <div style={{ textAlign: 'center', marginTop: '.9rem' }}>
+          <button style={btn(accent)} onClick={() => { setPhase('idle'); gameEvents.emit('missionStart', { stageId }); }}>התחילו משימה ←</button>
+        </div>
+      </div>
+    </div>
+  );
+
+  if (phase === 'complete') return (
+    <div style={overlay} dir="rtl">
+      <div style={card(accent)}>
+        <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#22c55e' }}>✓ המשימה הושלמה</div>
+        <div style={h}>מה למדנו?</div>
+        {stage.recap.map((r, i) => <p key={i} style={{ ...p, fontWeight: i === stage.recap.length - 1 ? 700 : 400, color: i === stage.recap.length - 1 ? '#fde68a' : '#eaf6ff' }}>{r}</p>)}
+        <div style={{ textAlign: 'center', marginTop: '.9rem' }}>
+          <button style={btn(accent)} onClick={() => { setPhase('active'); gameEvents.emit('machineContinue'); }}>המשך ←</button>
+        </div>
+      </div>
+    </div>
+  );
+
+  if (phase === 'active') {
+    // Stage 1 — combat tracker.
+    if (stageId === 'stage1') return (
+      <div dir="rtl" style={trackerBase(accent)}>
+        <div style={{ color: accent, fontWeight: 800, fontSize: '.85rem' }}>{stage.emoji} {stage.title}</div>
+        <div style={{ color: '#7fefff', fontSize: '.76rem', fontWeight: 700 }}>{stage.hint}</div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '.4rem', marginTop: '.35rem' }}>
+          <div style={{ flex: 1, height: 10, background: '#06121f', border: `1px solid ${accent}`, borderRadius: 4, overflow: 'hidden' }}>
+            <div style={{ height: '100%', width: `${(kills / 3) * 100}%`, background: `linear-gradient(${accent},${accent}aa)` }} />
+          </div>
+          <span style={{ fontWeight: 800, color: '#fde68a', fontSize: '.8rem' }}>{kills}/3</span>
+        </div>
+      </div>
+    );
+    // Stages 2-4 — puzzle open at the console.
+    if (puzzleOpen) {
+      const Puzzle = stageId === 'stage2' ? Stage2Automation : stageId === 'stage3' ? Stage3Search : Stage4Reasoning;
+      return (
+        <div style={overlay} dir="rtl">
+          <div style={{ ...card(accent), width: 'min(640px, 94vw)' }}>
+            <Puzzle accent={accent} onSolved={() => gameEvents.emit('machineComplete', { stageId })} onClose={() => { setPuzzleOpen(false); gameEvents.emit('stageConsoleClose'); }} />
+          </div>
+        </div>
+      );
+    }
+    // Hint: walk to the console and press E.
+    return (
+      <div dir="rtl" style={trackerBase(accent)}>
+        <div style={{ color: accent, fontWeight: 800, fontSize: '.85rem' }}>{stage.emoji} {stage.title}</div>
+        <div style={{ color: '#7fefff', fontSize: '.76rem', fontWeight: 700 }}>{stage.hint}</div>
+      </div>
+    );
+  }
+
+  return null;
+}

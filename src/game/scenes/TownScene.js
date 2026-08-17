@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { input } from '../inputState';
 import { gameEvents } from '../gameEvents';
 import { buildMachineHub, buildMachinePortal } from '../machineHub';
+import { STAGES, stageStatus } from '@/lib/stages';
 
 // Central HUB — a clean Machine World screen where the player stands before
 // entering Mission 1. The uploaded 16:9 artwork is the entire environment; only
@@ -30,9 +31,7 @@ export default class TownScene extends Phaser.Scene {
     this._buildBackground();
     buildMachineHub(this);
     this._buildGround();
-    const portal = buildMachinePortal(this);
-    this.prompt = portal.prompt;
-    this.mission = { x: portal.x, y: portal.y };
+    this._buildPortals();
     this._buildPlayer();
 
     this.physics.add.collider(this.player, this.platforms);
@@ -49,10 +48,11 @@ export default class TownScene extends Phaser.Scene {
     this.input.keyboard.on('keydown-I', () => gameEvents.emit('openInventory'));
     this.input.keyboard.on('keydown-M', () => gameEvents.emit('openMap'));
 
-    // START MISSION (from the hub briefing modal) → swap to the Region scene.
-    this._missionStart = gameEvents.on('missionStart', () => {
+    // START MISSION (from the hub briefing modal) → swap to the Region scene
+    // for the chosen stage. The stageId is carried on the missionStart event.
+    this._missionStart = gameEvents.on('missionStart', (d) => {
       this._playBlip(440);
-      this.scene.start('Region', { regionId: 'machines', avatar: this.avatar, progress: this.progress });
+      this.scene.start('Region', { regionId: d.stageId, avatar: this.avatar, progress: this.progress });
     });
     this.events.on('shutdown', () => { if (this._missionStart) this._missionStart(); });
 
@@ -81,6 +81,17 @@ export default class TownScene extends Phaser.Scene {
     const body = this.physics.add.staticImage(WORLD_W / 2, GROUND_Y + 64, 'pixel')
       .setDisplaySize(WORLD_W, 128).refreshBody();
     this.platforms.add(body);
+  }
+
+  // Four stage portals in a row. Each renders in the state derived from the
+  // player's completed stages; updatePortalStates() refreshes them when
+  // progress changes (called by PhaserGame on progress prop change).
+  _buildPortals() {
+    const completed = (this.progress && this.progress.completed) || [];
+    this.portals = STAGES.map(st => {
+      const state = stageStatus(completed, st.id);
+      return buildMachinePortal(this, st.portalX, GROUND_Y, st, state, st.color);
+    });
   }
 
   _buildPlayer() {
@@ -123,12 +134,21 @@ export default class TownScene extends Phaser.Scene {
       this.dustSprite.setAlpha(0.8).play('dust', true);
     } else this.dustSprite.setAlpha(0);
 
-    // Mission-entrance proximity → show the E prompt + notify the HUD.
-    const nearMission = this.mission && Math.abs(this.mission.x - this.player.x) < 90;
-    if (nearMission !== this._lastMission) {
-      this._lastMission = nearMission;
-      if (this.prompt) this.prompt.setAlpha(nearMission ? 1 : 0);
-      gameEvents.emit('nearby', { npc: nearMission ? 'pixel' : null, portal: null, locked: false });
+    // Stage-portal proximity → show the E prompt (or "locked") for the nearest
+    // portal and notify the HUD. Only one portal is "near" at a time.
+    let nearPortal = null;
+    for (const p of (this.portals || [])) {
+      if (Math.abs(p.x - this.player.x) < 90) { nearPortal = p; break; }
+    }
+    if (nearPortal !== this._lastPortal) {
+      this._lastPortal = nearPortal;
+      (this.portals || []).forEach(p => { p.prompt.setAlpha(0); p.prompt._kept = false; });
+      if (nearPortal) {
+        const st = stageStatus((this.progress && this.progress.completed) || [], nearPortal.stage.id);
+        if (st === 'locked') { nearPortal.lockNote.setAlpha(1); }
+        else { nearPortal.prompt.setAlpha(1); nearPortal.prompt._kept = true; }
+      }
+      gameEvents.emit('nearby', { npc: nearPortal ? nearPortal.stage.id : null, portal: null, locked: false });
     }
 
     if (input.interact) { this._tryEnterMission(); input.interact = false; }
@@ -144,13 +164,15 @@ export default class TownScene extends Phaser.Scene {
     this.player.body.setOffset((f.realWidth - 28) / 2, f.realHeight - 64);
   }
 
-  // E near the mission entrance → open the pre-mission briefing modal (React).
-  // The actual scene swap happens only after the player confirms START, via the
-  // missionStart event. This keeps the hub fully responsive until the player opts in.
+  // E near a stage portal → open the pre-mission briefing modal (React) for
+  // that stage. Locked portals show a toast instead. The actual scene swap
+  // happens only after the player confirms START (missionStart event).
   _tryEnterMission() {
-    if (!this._lastMission) return;
+    if (!this._lastPortal) return;
+    const st = stageStatus((this.progress && this.progress.completed) || [], this._lastPortal.stage.id);
+    if (st === 'locked') { this._playBlip(180); gameEvents.emit('locked', { id: this._lastPortal.stage.id }); return; }
     this._playBlip(440);
-    gameEvents.emit('missionBriefing');
+    gameEvents.emit('missionBriefing', { stageId: this._lastPortal.stage.id });
   }
 
   // J/S slash — a short, non-blocking sword swing. The swing lock is always
@@ -171,8 +193,12 @@ export default class TownScene extends Phaser.Scene {
     this.time.delayedCall(300, () => { if (this.player) this.player.setAngle(0); this._swinging = false; });
   }
 
-  // No-op — the hub has no region portals to update; kept for PhaserGame compat.
-  updatePortalStates() {}
+  // Refresh portal visuals when progress changes (PhaserGame calls this).
+  updatePortalStates() {
+    if (!this.portals) return;
+    const completed = (this.progress && this.progress.completed) || [];
+    this.portals.forEach(p => p.setState(stageStatus(completed, p.stage.id)));
+  }
 
   _playBlip(freq) {
     if (this.muted) return;

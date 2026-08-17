@@ -187,45 +187,100 @@ export function buildMachineHub(scene) {
   }
 }
 
-// ── Mission portal — a circular machine gateway with gears + cyan core ──────
+// ── Mission portal — a circular machine gateway with gears + core ──────────
 // Compact (fits the background), interactive only via the proximity trigger
-// handled in TownScene. Visual: ring of small gears around a glowing core,
-// with cables dropping into the ground.
-export function buildMachinePortal(scene) {
-  const x = 1200, y = 600, cy = y - 70;
-  const g = scene.add.graphics().setDepth(20);
-
-  // Outer dark ring
-  g.fillStyle(C.steelDark, 1); g.fillCircle(x, cy, 46);
-  g.fillStyle(0x0a1a2a, 1); g.fillCircle(x, cy, 40);
-  // Cyan glowing core
-  g.fillStyle(C.cyanDim, 0.8); g.fillCircle(x, cy, 30);
-  g.fillStyle(C.cyan, 0.9); g.fillCircle(x, cy, 20);
-  g.fillStyle(0xeaf6ff, 0.95); g.fillCircle(x, cy, 9);
-  // Ring of small gears around the frame
+// handled in TownScene. Supports three states:
+//   locked    — dark, no glow, no gears rotation
+//   available — colored glow + animated gears + ground light
+//   completed — green check ring + soft glow
+// `accent` is a hex int (e.g. 0x00f2ff). Returns { x, y, stage, state, prompt,
+// setState } so TownScene can refresh visuals when progress changes.
+export function buildMachinePortal(scene, x, y, stage, state, accent) {
+  const cy = y - 70;
+  const accentCol = accent || C.cyan;
+  const frame = scene.add.graphics().setDepth(20);
+  const core = scene.add.graphics().setDepth(21);
   const ring = scene.add.graphics().setDepth(21);
-  for (let i = 0; i < 6; i++) {
-    const a = i * Math.PI / 3;
-    drawGear(ring, x + Math.cos(a) * 48, cy + Math.sin(a) * 48, 9, 8, C.steel, C.steelLight);
-  }
-  // Cables dropping from the portal into the ground
   const cables = scene.add.graphics().setDepth(19);
+  const glow = scene.add.graphics().setDepth(18);
+  const check = scene.add.graphics().setDepth(22);
+
   cables.lineStyle(4, C.steel, 1);
   [x - 30, x + 30].forEach(cx => {
     cables.beginPath(); cables.moveTo(cx, cy + 30); cables.lineTo(cx, y); cables.strokePath();
   });
-  // Ground glow
-  const glow = scene.add.graphics().setDepth(18);
-  glow.fillStyle(C.cyan, 0.25); glow.fillEllipse(x, y - 4, 110, 16);
 
-  if (!scene.reducedMotion) {
-    scene.tweens.add({ targets: g, alpha: { from: 1, to: 0.7 }, duration: 900, yoyo: true, repeat: -1 });
-    scene.tweens.add({ targets: ring, rotation: Math.PI * 2, duration: 9000, repeat: -1 });
-    scene.tweens.add({ targets: glow, alpha: { from: 0.25, to: 0.5 }, duration: 900, yoyo: true, repeat: -1 });
+  const labelTitle = scene.add.text(x, y - 130, stage ? stage.emoji + ' ' + stage.title : '', { fontSize: '15px', fontFamily: 'Arial', color: '#ff9d00', stroke: '#0b1026', strokeThickness: 4 }).setOrigin(0.5).setDepth(22);
+  const labelSub = scene.add.text(x, y - 110, stage ? stage.subtitle : '', { fontSize: '12px', fontFamily: 'Arial', color: '#7fefff', stroke: '#0b1026', strokeThickness: 3 }).setOrigin(0.5).setDepth(22);
+  const prompt = scene.add.text(x, y - 160, 'לחצו E לכניסה', { fontSize: '13px', fontFamily: 'Arial', color: '#fde68a', stroke: '#0b1026', strokeThickness: 3 }).setOrigin(0.5).setDepth(23).setAlpha(0);
+  const lockNote = scene.add.text(x, y - 160, '🔒 נעול', { fontSize: '13px', fontFamily: 'Arial', color: '#94a3b8', stroke: '#0b1026', strokeThickness: 3 }).setOrigin(0.5).setDepth(23).setAlpha(0);
+
+  let ringTween, glowTween, frameTween;
+
+  function render(st) {
+    frame.clear(); core.clear(); ring.clear(); glow.clear(); check.clear();
+    lockNote.setAlpha(0);
+    prompt.setAlpha(prompt._kept ? 1 : 0);
+    if (st === 'locked') {
+      // Dark, inactive, no glow.
+      frame.fillStyle(C.steelDark, 1); frame.fillCircle(x, cy, 46);
+      frame.fillStyle(0x0a1a2a, 1); frame.fillCircle(x, cy, 40);
+      core.fillStyle(0x1a2a3a, 1); core.fillCircle(x, cy, 20);
+      for (let i = 0; i < 6; i++) {
+        const a = i * Math.PI / 3;
+        drawGear(ring, x + Math.cos(a) * 48, cy + Math.sin(a) * 48, 9, 8, C.steelDark, C.steel);
+      }
+      labelTitle.setColor('#64748b', '#0b1026');
+      labelSub.setColor('#475569', '#0b1026');
+      lockNote.setAlpha(1);
+    } else if (st === 'available') {
+      frame.fillStyle(C.steelDark, 1); frame.fillCircle(x, cy, 46);
+      frame.fillStyle(0x0a1a2a, 1); frame.fillCircle(x, cy, 40);
+      const a16 = '0x' + accentCol.toString(16).padStart(6, '0');
+      core.fillStyle(0x0a3a4a, 0.8); core.fillCircle(x, cy, 30);
+      core.fillStyle(accentCol, 0.9); core.fillCircle(x, cy, 20);
+      core.fillStyle(0xeaf6ff, 0.95); core.fillCircle(x, cy, 9);
+      for (let i = 0; i < 6; i++) {
+        const a = i * Math.PI / 3;
+        drawGear(ring, x + Math.cos(a) * 48, cy + Math.sin(a) * 48, 9, 8, C.steel, C.steelLight);
+      }
+      glow.fillStyle(accentCol, 0.25); glow.fillEllipse(x, y - 4, 110, 16);
+      labelTitle.setColor('#ff9d00', '#0b1026');
+      labelSub.setColor('#7fefff', '#0b1026');
+    } else if (st === 'completed') {
+      frame.fillStyle(C.steelDark, 1); frame.fillCircle(x, cy, 46);
+      frame.fillStyle(0x0a2a1a, 1); frame.fillCircle(x, cy, 40);
+      core.fillStyle(0x0a4a2a, 0.8); core.fillCircle(x, cy, 30);
+      core.fillStyle(0x22c55e, 0.9); core.fillCircle(x, cy, 20);
+      core.fillStyle(0xbbf7d0, 0.95); core.fillCircle(x, cy, 9);
+      for (let i = 0; i < 6; i++) {
+        const a = i * Math.PI / 3;
+        drawGear(ring, x + Math.cos(a) * 48, cy + Math.sin(a) * 48, 9, 8, C.steel, C.steelLight);
+      }
+      glow.fillStyle(0x22c55e, 0.2); glow.fillEllipse(x, y - 4, 110, 16);
+      // check mark
+      check.lineStyle(5, 0x22c55e, 1); check.beginPath();
+      check.moveTo(x - 14, cy); check.lineTo(x - 4, cy + 12); check.lineTo(x + 18, cy - 14); check.strokePath();
+      labelTitle.setColor('#86efac', '#0b1026');
+      labelSub.setColor('#bbf7d0', '#0b1026');
+    }
   }
 
-  scene.add.text(x, y - 130, 'משימה 1', { fontSize: '15px', fontFamily: 'Arial', color: '#ff9d00', stroke: '#0b1026', strokeThickness: 4 }).setOrigin(0.5).setDepth(22);
-  scene.add.text(x, y - 110, 'נגיעות המערכת', { fontSize: '13px', fontFamily: 'Arial', color: '#7fefff', stroke: '#0b1026', strokeThickness: 3 }).setOrigin(0.5).setDepth(22);
-  const prompt = scene.add.text(x, y - 160, 'לחצו E לכניסה', { fontSize: '13px', fontFamily: 'Arial', color: '#fde68a', stroke: '#0b1026', strokeThickness: 3 }).setOrigin(0.5).setDepth(23).setAlpha(0);
-  return { x, y, prompt };
+  render(state || 'locked');
+
+  if (!scene.reducedMotion) {
+    ringTween = scene.tweens.add({ targets: ring, rotation: Math.PI * 2, duration: 9000, repeat: -1 });
+    frameTween = scene.tweens.add({ targets: frame, alpha: { from: 1, to: 0.75 }, duration: 1000, yoyo: true, repeat: -1 });
+    glowTween = scene.tweens.add({ targets: glow, alpha: { from: 0.25, to: 0.5 }, duration: 1000, yoyo: true, repeat: -1 });
+  }
+
+  function setState(st) {
+    render(st);
+    // prompt visibility is driven by proximity in TownScene; preserve it.
+    const kept = prompt._kept;
+    render(st);
+    if (kept) { prompt.setAlpha(1); prompt._kept = true; }
+  }
+
+  return { x, y, stage, state, prompt, lockNote, setState };
 }
