@@ -3,6 +3,7 @@ import Phaser from 'phaser';
 import BootScene from './scenes/BootScene';
 import TownScene from './scenes/TownScene';
 import RegionScene from './scenes/RegionScene';
+import MapScene from './scenes/MapScene';
 import { avatars } from '@/lib/gameData';
 
 export default function PhaserGame({ progress, avatarId, paused, muted, reducedMotion }) {
@@ -23,6 +24,7 @@ export default function PhaserGame({ progress, avatarId, paused, muted, reducedM
     game.scene.add('Boot', BootScene, false);
     game.scene.add('Town', TownScene, false);
     game.scene.add('Region', RegionScene, false);
+    game.scene.add('Map', MapScene, false);
     game.registry.set('initData', { avatar, progress });
     game.scene.start('Boot');
     gameRef.current = game;
@@ -42,11 +44,11 @@ export default function PhaserGame({ progress, avatarId, paused, muted, reducedM
   }, [paused]);
   useEffect(() => {
     const game = gameRef.current; if (!game) return;
-    ['Town', 'Region'].forEach(n => { const s = game.scene.getScene(n); if (s) s.muted = muted; });
+    ['Town', 'Region', 'Map'].forEach(n => { const s = game.scene.getScene(n); if (s) s.muted = muted; });
   }, [muted]);
   useEffect(() => {
     const game = gameRef.current; if (!game) return;
-    ['Town', 'Region'].forEach(n => { const s = game.scene.getScene(n); if (s) s.reducedMotion = reducedMotion; });
+    ['Town', 'Region', 'Map'].forEach(n => { const s = game.scene.getScene(n); if (s) s.reducedMotion = reducedMotion; });
   }, [reducedMotion]);
   return <div ref={ref} className="phaser-root" aria-hidden="true" />;
 }

@@ -1,0 +1,228 @@
+import Phaser from 'phaser';
+import { getMap } from '@/game/maps';
+import MapGenerator from '@/game/MapGenerator';
+import { input } from '../inputState';
+import { gameEvents } from '../gameEvents';
+
+/**
+ * Generic data-driven map scene. Loads any map by id via the MapGenerator and
+ * handles player movement, climbing, interaction, monsters and portals.
+ */
+export default class MapScene extends Phaser.Scene {
+  constructor() { super('Map'); }
+
+  init(data) {
+    this.mapId = data.mapId;
+    this.avatar = data.avatar;
+    this.progress = data.progress || {};
+    this.muted = false;
+    this.reducedMotion = false;
+  }
+
+  create() {
+    const mapData = getMap(this.mapId);
+    if (!mapData) { this.scene.start('Town', { avatar: this.avatar, progress: this.progress }); return; }
+    this.mapData = mapData;
+    this.H = mapData.height;
+    this.facing = 1;
+    this.climbing = false;
+    this.registry.set('activeScene', 'Map');
+
+    this.cameras.main.setBounds(0, 0, mapData.width, mapData.height);
+    this.physics.world.setBounds(0, 0, mapData.width, mapData.height);
+    this.cameras.main.setZoom(1.3);
+    this.cameras.main.setRoundPixels(true);
+
+    this.gen = new MapGenerator(this, mapData).build();
+
+    // Player at the map's spawn point
+    const sx = mapData.spawn.x, sy = this.H - mapData.spawn.y;
+    this.player = this.physics.add.sprite(sx, sy, 'player_idle')
+      .setOrigin(0.5, 1).setScale(2).setCollideWorldBounds(true).setBounce(0).setDepth(12);
+    this.player.body.setSize(28, 64).setOffset(18, 16);
+    this.player.play('player-idle');
+    this.dustSprite = this.add.sprite(this.player.x, this.player.y, 'fx_walk_dust')
+      .setScale(2).setDepth(11).setAlpha(0);
+
+    this.physics.add.collider(this.player, this.gen.platforms);
+
+    this.cursors = this.input.keyboard.createCursorKeys();
+    this.keys = this.input.keyboard.addKeys('A,D,E,S,SPACE');
+    this.input.keyboard.on('keydown-E', () => this._tryInteract());
+    this.input.keyboard.on('keydown-S', () => this._swing());
+    this.input.keyboard.on('keydown-UP', () => {
+      // ↑ enters a portal when you're not holding a vine/rope (otherwise it climbs).
+      if (!this._climbOverlap && this._lastPortal) this._enterPortal(this._lastPortal);
+    });
+
+    this.cameras.main.startFollow(this.player, true, 0.1, 0.1, 0, 40);
+    this.events.on('resume', () => {
+      input.left = input.right = input.jump = false;
+      this.climbing = false;
+      if (this.player) this.player.body.setAllowGravity(true);
+    });
+  }
+
+  update() {
+    if (!this.player) return;
+
+    // Current-frame climbable overlap
+    this._climbOverlap = null;
+    if (this.gen.climbableGroup) {
+      this.physics.overlap(this.player, this.gen.climbableGroup, (p, z) => { this._climbOverlap = z; });
+    }
+
+    const left = input.left || this.cursors.left.isDown || this.keys.A.isDown;
+    const right = input.right || this.cursors.right.isDown || this.keys.D.isDown;
+    const climbUp = this.cursors.up.isDown;
+    const climbDown = this.cursors.down.isDown;
+    const jumpHeld = input.jump || this.cursors.space.isDown || this.keys.SPACE.isDown;
+    const jumpPressed = jumpHeld && !this._jumpHeld;
+    this._jumpHeld = jumpHeld;
+    const onClimbable = !!this._climbOverlap;
+    const onGround = this.player.body.blocked.down;
+
+    // Climbing state machine — only grab when the player intentionally presses
+    // up/down while overlapping a vine/rope, so jumping past one doesn't freeze.
+    if (onClimbable && (climbUp || climbDown) && !this.climbing) {
+      this.climbing = true;
+      this.player.body.setAllowGravity(false);
+    }
+    if (this.climbing) {
+      if (!onClimbable) { this.climbing = false; this.player.body.setAllowGravity(true); }
+      else if (climbUp) this.player.setVelocityY(-130);
+      else if (climbDown) this.player.setVelocityY(130);
+      else this.player.setVelocityY(0); // hang
+    }
+
+    // Horizontal
+    const speed = this.climbing ? 90 : 180;
+    if (left && !right) { this.player.setVelocityX(-speed); this.player.flipX = true; this.facing = -1; }
+    else if (right && !left) { this.player.setVelocityX(speed); this.player.flipX = false; this.facing = 1; }
+    else if (!this.climbing) { this.player.setVelocityX(0); }
+
+    // Jump (also pops off a vine/rope)
+    if (jumpPressed) {
+      if (this.climbing) { this.climbing = false; this.player.body.setAllowGravity(true); this.player.setVelocityY(-540); this._playBlip(520); }
+      else if (onGround) { this.player.setVelocityY(-540); this._playBlip(520); }
+    }
+
+    // Animation
+    let next = 'player-idle';
+    if (!this.climbing && !onGround) next = 'player-jump';
+    else if (!this.climbing && Math.abs(this.player.body.velocity.x) > 5) next = 'player-run';
+    if (this.player.anims.currentAnim?.key !== next) {
+      this.player.anims.play(next, true);
+      this._syncBodyOffset();
+    }
+
+    // Walk dust
+    if (onGround && left !== right && !this.climbing) {
+      this.dustSprite.setPosition(this.player.x, this.player.y);
+      this.dustSprite.setAlpha(0.8).play('dust', true);
+    } else this.dustSprite.setAlpha(0);
+
+    // Monsters
+    this.gen.updateMonsters();
+
+    // Proximity: NPC, chest, portal
+    let nearNPC = null, nearChest = null, nearPortal = null;
+    this.gen.npcs.forEach(n => {
+      if (Math.abs(n.x - this.player.x) < 70 && Math.abs(n.y - this.player.y) < 110) nearNPC = n;
+    });
+    this.gen.chests.forEach(c => {
+      if (!c.opened && Math.abs(c.x - this.player.x) < 70 && Math.abs(c.y - this.player.y) < 80) nearChest = c;
+    });
+    this.gen.portals.forEach(p => {
+      if (Math.abs(p.x - this.player.x) < 70 && Math.abs(p.y - this.player.y) < 160) nearPortal = p;
+    });
+
+    if (nearNPC !== this._lastNPC || nearChest !== this._lastChest || nearPortal !== this._lastPortal) {
+      this._lastNPC = nearNPC; this._lastChest = nearChest; this._lastPortal = nearPortal;
+      gameEvents.emit('nearby', {
+        npc: nearNPC ? nearNPC.npcKey : null,
+        portal: nearPortal ? nearPortal.id : null,
+        chest: nearChest ? nearChest.id : null,
+        locked: false,
+      });
+    }
+
+    if (input.interact) { this._tryInteract(); input.interact = false; }
+    if (input.swing) { this._swing(); input.swing = false; }
+
+    this._pt = (this._pt || 0) + 1;
+    if (this._pt % 15 === 0) gameEvents.emit('player', { x: this.player.x });
+  }
+
+  _syncBodyOffset() {
+    const f = this.player.frame;
+    if (!f) return;
+    this.player.body.setOffset((f.realWidth - 28) / 2, f.realHeight - 64);
+  }
+
+  _tryInteract() {
+    if (this._lastNPC) { this._playBlip(330); gameEvents.emit('interact', { npcKey: this._lastNPC.npcKey }); }
+    else if (this._lastChest) { this._openChest(this._lastChest); }
+    else if (this._lastPortal) { this._enterPortal(this._lastPortal); }
+  }
+
+  _openChest(c) {
+    if (c.opened) return;
+    c.opened = true;
+    c.sprite.play('chest_open');
+    this._playBlip(660);
+    gameEvents.emit('collect', { id: 'chest_' + c.id, text: '🎉 ארגז אוצר ביער הלחישות!' });
+  }
+
+  _enterPortal(p) {
+    const dest = p.destination;
+    this._playBlip(440);
+    if (dest.map === 'town') {
+      this.scene.start('Town', { avatar: this.avatar, progress: this.progress, fromRegion: 'training' });
+    } else if (getMap(dest.map)) {
+      this.scene.start('Map', { mapId: dest.map, avatar: this.avatar, progress: this.progress });
+    } else {
+      gameEvents.emit('subtitle', 'המפה הבאה בקרוב…');
+    }
+  }
+
+  _swing() {
+    if (this._swinging) return;
+    this._swinging = true;
+    this._playBlip(280);
+    const cx = this.player.x + this.facing * 34, cy = this.player.y - 44;
+    const fx = this.add.graphics().setDepth(13);
+    fx.lineStyle(5, 0x06b6d4, 1);
+    fx.beginPath();
+    fx.arc(cx, cy, 30, this.facing > 0 ? -0.9 : Math.PI - 0.9, this.facing > 0 ? 0.9 : Math.PI + 0.9, false);
+    fx.strokePath();
+    this.tweens.add({ targets: fx, alpha: { from: 1, to: 0 }, duration: 250, onComplete: () => fx.destroy() });
+
+    this.gen.monsters.forEach(m => {
+      if (!m.getData('alive')) return;
+      if (Phaser.Math.Distance.Between(m.x, m.y, cx, cy) < 70) {
+        m.setData('alive', false);
+        this._playBlip(700);
+        this.tweens.add({ targets: m, alpha: 0, scaleX: 0.2, scaleY: 0.2, duration: 300, onComplete: () => m.destroy() });
+        gameEvents.emit('subtitle', '✨ הבסת יצור יער!');
+      }
+    });
+
+    this.tweens.add({
+      targets: this.player, angle: { from: 0, to: this.facing * -15 }, duration: 90, yoyo: true, ease: 'Quad.out',
+      onComplete: () => { this.player.setAngle(0); this._swinging = false; }
+    });
+  }
+
+  _playBlip(freq) {
+    if (this.muted) return;
+    try {
+      const ac = this._ac || (this._ac = new (window.AudioContext || window.webkitAudioContext)());
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.frequency.value = freq; o.type = 'square'; o.connect(g); g.connect(ac.destination);
+      g.gain.setValueAtTime(0.06, ac.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.12);
+      o.start(); o.stop(ac.currentTime + 0.12);
+    } catch (e) {}
+  }
+}

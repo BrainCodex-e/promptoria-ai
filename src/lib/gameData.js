@@ -8,7 +8,7 @@ export const regions = [
   {id:'machines', name:'אחו המכונות', npc:'פרופסור פיקסל', npcKey:'pixel', x:540, outfit:'#f8fafc', accent:'#64748b', item:'אבן ההבחנה', badge:'חוקר/ת הבינה', icon:'⚙️',
     intro:['שלום! אני פרופסור פיקסל.','לא כל דבר חכם הוא AI.','בואו נמיין כלים ונגלה את ההבדל.'],
     quest:'מיינו כל כלי: AI, תוכנה רגילה, או לא בטוח.'},
-  {id:'training', name:'יער האימון', npc:'דאטה', npcKey:'data', x:1020, outfit:'#16a34a', accent:'#14532d', item:'אבן הדוגמאות', badge:'מאמן/ת חכם/ה', icon:'🌲',
+  {id:'training', name:'יער האימון', npc:'דאטה', npcKey:'data', x:1020, outfit:'#16a34a', accent:'#14532d', item:'אבן הדוגמאות', badge:'מאמן/ת חכם/ה', icon:'🌲', map:'whispering_grove',
     intro:['אני דאטה, שומרת היער.','AI לומד מדוגמאות — כמונו.','אימון לא מאוזן גורם טעויות.'],
     quest:'אמנו את המסווג ותקנו את ההטיה.'},
   {id:'prediction', name:'מכרה התחזיות', npc:'טוקן', npcKey:'token', x:1500, outfit:'#92400e', accent:'#fbbf24', item:'אבן התחזית', badge:'מנבא/ת זהיר/ה', icon:'💎',

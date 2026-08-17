@@ -350,10 +350,14 @@ export default class TownScene extends Phaser.Scene {
     // final tower stays locked until all seven stones are collected.
     const isFinal = p.id === 'final';
     const open = isFinal ? this.unlocked.length === regions.length : true;
-    if (open) {
-      this._playBlip(440);
+    if (!open) { gameEvents.emit('locked', { id: p.id }); return; }
+    this._playBlip(440);
+    const region = [...regions, finalRegion].find(r => r.id === p.id);
+    if (region && region.map) {
+      this.scene.start('Map', { mapId: region.map, avatar: this.avatar, progress: this.progress });
+    } else {
       this.scene.start('Region', { regionId: p.id, avatar: this.avatar, progress: this.progress });
-    } else gameEvents.emit('locked', { id: p.id });
+    }
   }
 
   _collectScroll(player, scroll) {
