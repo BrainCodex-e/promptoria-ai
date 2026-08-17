@@ -27,6 +27,10 @@ export default class BootScene extends Phaser.Scene {
 
     // Portal
     this.load.image('portalAtlas', ASSETS.portalAtlas);
+    this.load.image('portalSprite', ASSETS.portalSprite);
+
+    // Swing / attack FX
+    this.load.image('fxSwing', ASSETS.fxSwing);
 
     // FX spritesheets
     this.load.spritesheet('fx_shine',       ASSETS.fxShine,       { frameWidth: 16, frameHeight: 16 });

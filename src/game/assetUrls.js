@@ -14,6 +14,8 @@ export const ASSETS = {
   creatureSnail:    'https://media.base44.com/images/public/6a818869233e2822d871f70a/0f81046a7_creature-snail-walk.png',
   npcBoar:          'https://media.base44.com/images/public/6a818869233e2822d871f70a/84f13dbc5_npc-boar-idle.png',
   portalAtlas:      'https://media.base44.com/images/public/6a818869233e2822d871f70a/720472c8d_portal-atlas.png',
+  portalSprite:     'https://media.base44.com/images/public/6a818869233e2822d871f70a/18d87afd1_generated_image.png',
+  fxSwing:          'https://media.base44.com/images/public/6a818869233e2822d871f70a/84be4db36_generated_image.png',
   fxShine:          'https://media.base44.com/images/public/6a818869233e2822d871f70a/6ece3db94_fx-shine.png',
   fxExclamation:    'https://media.base44.com/images/public/6a818869233e2822d871f70a/3b16bb87f_fx-exclamation.png',
   fxWalkDust:       'https://media.base44.com/images/public/6a818869233e2822d871f70a/d26b80608_fx-walk-dust.png',

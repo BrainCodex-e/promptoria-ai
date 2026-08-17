@@ -39,9 +39,10 @@ export default class TownScene extends Phaser.Scene {
     this.physics.add.overlap(this.player, this.scrollGroup, this._collectScroll, null, this);
 
     this.cursors = this.input.keyboard.createCursorKeys();
-    this.keys = this.input.keyboard.addKeys('A,D,E,Q,I,M,SPACE');
+    this.keys = this.input.keyboard.addKeys('A,D,E,Q,I,M,S,SPACE');
     this.input.keyboard.on('keydown-E',   () => this._tryInteract());
     this.input.keyboard.on('keydown-UP',  () => this._tryPortal());
+    this.input.keyboard.on('keydown-S',   () => this._swing());
     this.input.keyboard.on('keydown-Q',   () => gameEvents.emit('openQuestLog'));
     this.input.keyboard.on('keydown-I',   () => gameEvents.emit('openInventory'));
     this.input.keyboard.on('keydown-M',   () => gameEvents.emit('openMap'));
@@ -152,11 +153,15 @@ export default class TownScene extends Phaser.Scene {
     const allRegions = [...regions, finalRegion];
     allRegions.forEach(r => {
       const x = r.x + 70, y = GROUND_Y - 64;
-      // Portal atlas artwork hidden until a crop rectangle is selected.
-      // Only the shine FX marker remains to indicate an open portal.
+      const portal = this.add.image(x, y, 'portalSprite')
+        .setOrigin(0.5, 1).setScale(2.5).setDepth(8).setAlpha(0.4).setTint(0x554488);
       const shine = this.add.sprite(x, y - 30, 'fx_shine')
-        .setScale(3).setDepth(8).setAlpha(0);
-      this.portalList.push({ id: r.id, x, y, shine, open: false });
+        .setScale(3).setDepth(9).setAlpha(0);
+      this.add.text(x, y - 180, r.name, {
+        fontSize: '13px', fontFamily: 'Arial', color: '#fde68a',
+        stroke: '#2d1b4e', strokeThickness: 4
+      }).setOrigin(0.5).setDepth(14);
+      this.portalList.push({ id: r.id, x, y, portal, shine, open: false });
     });
   }
 
@@ -281,6 +286,7 @@ export default class TownScene extends Phaser.Scene {
 
     if (input.interact) { this._tryInteract(); input.interact = false; }
     if (input.up)       { this._tryPortal();   input.up = false; }
+    if (input.swing)    { this._swing();        input.swing = false; }
 
     this._pt = (this._pt || 0) + 1;
     if (this._pt % 15 === 0) gameEvents.emit('player', { x: this.player.x });
@@ -300,6 +306,22 @@ export default class TownScene extends Phaser.Scene {
 
   _tryInteract() {
     if (this._lastNPC) { this._playBlip(330); gameEvents.emit('interact', { npcKey: this._lastNPC.npcKey, id: this._lastNPC.id }); }
+  }
+
+  _swing() {
+    if (this._swinging) return;
+    this._swinging = true;
+    this._playBlip(280);
+    const fx = this.add.image(this.player.x + this.facing * 34, this.player.y - 44, 'fxSwing')
+      .setOrigin(0.5, 0.5).setScale(3).setDepth(13).setFlipX(this.facing < 0).setAngle(this.facing * -20);
+    this.tweens.add({
+      targets: fx, alpha: { from: 1, to: 0 }, scale: { from: 3, to: 4.2 }, duration: 250,
+      onComplete: () => fx.destroy()
+    });
+    this.tweens.add({
+      targets: this.player, angle: { from: 0, to: this.facing * -15 }, duration: 90, yoyo: true, ease: 'Quad.out',
+      onComplete: () => { this.player.setAngle(0); this._swinging = false; }
+    });
   }
 
   _tryPortal() {
@@ -327,6 +349,10 @@ export default class TownScene extends Phaser.Scene {
     if (this.portalList) {
       this.portalList.forEach(p => {
         p.open = p.id === 'final' ? this.unlocked.length === regions.length : this.unlocked.includes(p.id);
+        if (p.portal) {
+          p.portal.setAlpha(p.open ? 1 : 0.4);
+          p.portal.setTint(p.open ? 0xffffff : 0x554488);
+        }
       });
     }
     if (this.npcList) {
