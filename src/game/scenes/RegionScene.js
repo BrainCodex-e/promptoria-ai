@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { regions, finalRegion } from '@/lib/gameData';
 import { input } from '../inputState';
 import { gameEvents } from '../gameEvents';
-import { buildMachineBackground, buildMachineGround, buildMachinePlatforms, buildMachineNPC, buildMachinePortal, buildMachineTerminals, buildMachineEffects, buildMachineEnemies, updateMachineEnemies } from '../machineWorld';
+import { buildMachineBackground, buildMachineGround, buildMachinePortal, buildMachineEnemies, updateMachineEnemies } from '../machineWorld';
 
 const WORLD_W = 1800, WORLD_H = 720, GROUND_Y = 580;
 const NPC_SPRITES = ['creature_snail', 'creature_bee', 'npc_boar'];
@@ -72,7 +72,7 @@ export default class RegionScene extends Phaser.Scene {
       this.events.on('shutdown', () => { (this._machineListeners || []).forEach(o => o()); gameEvents.emit('machineExit'); });
     }
 
-    if (this.regionId === 'machines') { this.cameras.main.setZoom(1.1); }
+    if (this.regionId === 'machines') { this.cameras.main.setZoom(1.0); }
     else { this.cameras.main.startFollow(this.player, true, 0.1, 0.1, 0, 40); }
     this.events.on('resume', () => { input.left = input.right = input.jump = false; });
   }
@@ -247,19 +247,9 @@ export default class RegionScene extends Phaser.Scene {
     buildMachineBackground(this);
     this.platforms = this.physics.add.staticGroup();
     buildMachineGround(this, this.platforms);
-    this.onewayPlatforms = buildMachinePlatforms(this);
-    this.npc = buildMachineNPC(this, this.region);
     this.returnPortal = buildMachinePortal(this);
-    buildMachineTerminals(this);
-    buildMachineEffects(this);
     this._buildPlayer();
     this.physics.add.collider(this.player, this.platforms);
-    // One-way tech platforms: jump up through, land when falling onto the top.
-    this.physics.add.collider(this.player, this.onewayPlatforms, null, (player, p) => {
-      if (player.body.velocity.y < 0) return false;
-      const prevBottom = player.body.prev.y + player.body.height;
-      return prevBottom <= p.body.y + 2;
-    });
     // Combat quest state: entrance → briefing → active → complete
     this.enemies = [];
     this.kills = 0;
@@ -283,13 +273,13 @@ export default class RegionScene extends Phaser.Scene {
 
   _updateMachineCamera() {
     const cam = this.cameras.main;
-    const vw = cam.width / cam.zoom, vh = cam.height / cam.zoom;
+    const vw = cam.width / cam.zoom;
     let tx = this.player.x - vw * 0.40;
-    let ty = this.player.y - vh * 0.62;
     tx = Phaser.Math.Clamp(tx, 0, Math.max(0, WORLD_W - vw));
-    ty = Phaser.Math.Clamp(ty, 0, Math.max(0, WORLD_H - vh));
     cam.scrollX = Phaser.Math.Linear(cam.scrollX, tx, 0.12);
-    cam.scrollY = Phaser.Math.Linear(cam.scrollY, ty, 0.12);
+    // Fixed vertically so the background's foreground ground stays aligned with
+    // the invisible collider — the player always appears to stand on the terrain.
+    cam.scrollY = 0;
   }
 
   // ─── Update loop ──────────────────────────────────────────────────────────

@@ -24,4 +24,5 @@ export const ASSETS = {
   itemChest:        'https://media.base44.com/images/public/6a818869233e2822d871f70a/726a42a51_item-treasure-chest.png',
   propSign:         'https://media.base44.com/images/public/6a818869233e2822d871f70a/db1d7f76f_prop-sign.png',
   hudBase:          'https://media.base44.com/images/public/6a818869233e2822d871f70a/d6dd460bb_hud-base.png',
+  machineWorldBg:   'https://media.base44.com/images/public/6a818869233e2822d871f70a/dfc159416_ChatGPTImageAug17202608_58_19PM.png',
 };

@@ -39,6 +39,9 @@ export default class BootScene extends Phaser.Scene {
     this.load.image('propSign', ASSETS.propSign);
     this.load.image('hudBase',  ASSETS.hudBase);
 
+    // Machine World playable-map background (16:9 artwork)
+    this.load.image('machine_bg', ASSETS.machineWorldBg);
+
     // Whispering Grove map assets
     // Chroma-keyed sprites (magenta background) — loaded as _raw, keyed in create()
     // Load with CORS so the pixels can be read for chroma keying.
