@@ -1,116 +1,84 @@
-// Machine World — futuristic visual builder for the "machines" region.
-// All artwork is programmatic (Phaser graphics + tweens) so there are no
-// image-sheet/checkerboard/transparency risks. Only the visuals are built
-// here; quest logic, controls, combat and progression are untouched.
+// Machine World — "ancient machine civilization reclaimed by nature" visual +
+// combat builder for the "machines" region. All artwork is programmatic
+// (Phaser graphics + tweens); enemies reuse the existing snail sprite (tinted).
 import Phaser from 'phaser';
 
 const WORLD_W = 1800, WORLD_H = 720, GROUND_Y = 580;
 
 const C = {
-  skyTop: 0x0b1026, skyMid: 0x162247, skyBottom: 0x1e2b4a,
-  steel: 0x2c3e5e, steelDark: 0x152036, steelLight: 0x3d506d,
-  cyan: 0x00f2ff, cyanDim: 0x0a8aa8, orange: 0xff9d00, yellow: 0xffcc00,
-  iron: 0x202028, ironLight: 0x3a3a44,
+  skyTop: 0x1a3a4a, skyMid: 0x2a5a6a, skyBottom: 0x3a7a6a,
+  grass: 0x4a7a2a, grassLight: 0x5fa03a, dirt: 0x4a3a2a, rock: 0x5a4a3a,
+  steel: 0x4a5a5a, steelDark: 0x2a3a3a, cyan: 0x00f2ff, orange: 0xff9d00,
+  iron: 0x202028, tree: 0x2a6a3a, bark: 0x3a2a1a,
 };
 
-function rng(seed) {
-  return () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
-}
+function rng(seed) { return () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }; }
 
-// ── Layered parallax background ──────────────────────────────────────────
+// ── 3-layer parallax: mountains/sky → machine ruins + forest → foreground ─────
 export function buildMachineBackground(scene) {
-  const sky = scene.add.graphics().setScrollFactor(0.08).setDepth(-30);
-  sky.fillStyle(C.skyTop, 1);  sky.fillRect(-500, -120, 2800, 380);
-  sky.fillStyle(C.skyMid, 1);  sky.fillRect(-500, 260, 2800, 220);
-  sky.fillStyle(C.skyBottom, 1); sky.fillRect(-500, 480, 2800, 360);
+  const sky = scene.add.graphics().setScrollFactor(0.15).setDepth(-30);
+  sky.fillStyle(C.skyTop, 1); sky.fillRect(-500, -120, 2800, 300);
+  sky.fillStyle(C.skyMid, 1); sky.fillRect(-500, 180, 2800, 200);
+  sky.fillStyle(C.skyBottom, 1); sky.fillRect(-500, 380, 2800, 200);
+  sky.fillStyle(0xeaf6ff, 0.4); sky.fillCircle(1400, 160, 50);
+  // distant mountains
+  sky.fillStyle(0x2a4a4a, 1);
+  for (let i = 0; i < 6; i++) { const x = i * 400 - 100; sky.fillTriangle(x, GROUND_Y, x + 200, GROUND_Y - 260, x + 400, GROUND_Y); }
+  sky.fillStyle(0x345a5a, 1);
+  for (let i = 0; i < 6; i++) { const x = i * 380 - 60; sky.fillTriangle(x, GROUND_Y, x + 180, GROUND_Y - 200, x + 360, GROUND_Y); }
 
-  const mg = scene.add.graphics().setScrollFactor(0.06).setDepth(-29);
-  mg.fillStyle(0xeaf6ff, 0.07); mg.fillCircle(1480, 150, 120);
-  const moon = scene.add.graphics().setScrollFactor(0.06).setDepth(-28);
-  moon.fillStyle(0xeaf6ff, 1); moon.fillCircle(1480, 150, 56);
-  moon.fillStyle(0xcfe0f5, 0.6); moon.fillCircle(1498, 138, 36);
-
-  const stars = scene.add.graphics().setScrollFactor(0.12).setDepth(-27);
-  const r1 = rng(7);
-  for (let i = 0; i < 90; i++) {
-    stars.fillStyle(0xcfe8ff, 0.4 + r1() * 0.5);
-    stars.fillRect(-500 + r1() * 2800, 10 + r1() * 380, 2, 2);
-  }
-
-  // Far city silhouette
-  const far = scene.add.graphics().setScrollFactor(0.2).setDepth(-26);
-  const r2 = rng(11); let fx = -500;
-  while (fx < 2300) {
-    const w = 36 + r2() * 60, h = 110 + r2() * 170;
-    far.fillStyle(0x18223e, 1); far.fillRect(fx, GROUND_Y - h, w, h);
-    for (let wy = GROUND_Y - h + 14; wy < GROUND_Y - 12; wy += 13)
-      for (let wx = fx + 5; wx < fx + w - 5; wx += 9)
-        if (r2() < 0.35) { far.fillStyle(C.cyan, 0.45); far.fillRect(wx, wy, 3, 4); }
-    fx += w + 5;
-  }
-
-  // Mid city
+  // Mid: machine ruins + forest
   const mid = scene.add.graphics().setScrollFactor(0.4).setDepth(-25);
-  const r3 = rng(23); let mx = -400;
-  while (mx < 2200) {
-    const w = 56 + r3() * 70, h = 170 + r3() * 210;
-    mid.fillStyle(0x223252, 1); mid.fillRect(mx, GROUND_Y - h, w, h);
-    mid.fillStyle(0x2c4068, 1); mid.fillRect(mx, GROUND_Y - h, w, 5);
-    for (let wy = GROUND_Y - h + 12; wy < GROUND_Y - 12; wy += 15)
-      for (let wx = mx + 7; wx < mx + w - 7; wx += 13) {
-        const r = r3();
-        if (r < 0.28) { mid.fillStyle(C.cyan, 0.7); mid.fillRect(wx, wy, 4, 5); }
-        else if (r < 0.36) { mid.fillStyle(C.orange, 0.7); mid.fillRect(wx, wy, 4, 5); }
-      }
-    if (r3() < 0.5) { mid.fillStyle(C.cyan, 0.85); mid.fillRect(mx + w / 2 - 16, GROUND_Y - h + 22, 32, 5); }
-    mx += w + 8;
-  }
+  const gear = (cx, cy, r, col) => {
+    mid.fillStyle(col, 1); mid.fillCircle(cx, cy, r);
+    mid.fillStyle(0x1a2a2a, 1); mid.fillCircle(cx, cy, r * 0.4);
+    for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; mid.fillStyle(col, 1); mid.fillRect(cx + Math.cos(a) * r - 6, cy + Math.sin(a) * r - 6, 12, 12); }
+  };
+  gear(300, GROUND_Y - 120, 80, 0x4a6a6a);
+  gear(1200, GROUND_Y - 100, 100, 0x3a5a5a);
+  gear(1600, GROUND_Y - 140, 70, 0x4a6a6a);
+  mid.fillStyle(C.cyan, 0.8); mid.fillCircle(300, GROUND_Y - 120, 18); mid.fillCircle(1200, GROUND_Y - 100, 22); mid.fillCircle(1600, GROUND_Y - 140, 16);
+  const tree = (x, h) => {
+    mid.fillStyle(C.bark, 1); mid.fillRect(x - 4, GROUND_Y - h, 8, h);
+    mid.fillStyle(C.tree, 1); mid.fillCircle(x, GROUND_Y - h, 30); mid.fillCircle(x - 18, GROUND_Y - h + 10, 22); mid.fillCircle(x + 18, GROUND_Y - h + 10, 22);
+  };
+  [150, 500, 900, 1100, 1450, 1750].forEach((x, i) => tree(x, 80 + (i % 3) * 20));
+  mid.lineStyle(8, 0x4a5a5a, 1); mid.beginPath(); mid.moveTo(0, GROUND_Y - 60); mid.lineTo(WORLD_W, GROUND_Y - 60); mid.strokePath();
 
-  // Near machinery (behind gameplay)
+  // Near: foreground vegetation + structures
   const near = scene.add.graphics().setScrollFactor(0.65).setDepth(-12);
-  for (let i = 0; i < 6; i++) {
-    const x = 80 + i * 310 + (i % 2) * 50;
-    near.fillStyle(0x202838, 1); near.fillRect(x, GROUND_Y - 160, 74, 160);
-    near.fillStyle(C.iron, 1); near.fillRect(x, GROUND_Y - 160, 74, 6);
-    for (let r = 0; r < 8; r++) {
-      near.fillStyle(0x0a1626, 1); near.fillRect(x + 6, GROUND_Y - 154 + r * 18, 62, 13);
-      near.fillStyle(C.cyan, 0.85); near.fillRect(x + 9, GROUND_Y - 152 + r * 18, 4, 9);
-      near.fillStyle(C.orange, 0.6); near.fillRect(x + 60, GROUND_Y - 152 + r * 18, 4, 9);
-    }
+  for (let i = 0; i < 10; i++) {
+    const x = 100 + i * 180 + (i % 2) * 40;
+    near.fillStyle(C.tree, 1); near.fillCircle(x, GROUND_Y - 10, 18); near.fillCircle(x - 12, GROUND_Y - 6, 14); near.fillCircle(x + 12, GROUND_Y - 6, 14);
+    near.lineStyle(3, 0x3a8a4a, 1); near.beginPath(); near.moveTo(x + 30, GROUND_Y); near.lineTo(x + 40, GROUND_Y - 30); near.strokePath();
   }
-  near.lineStyle(9, 0x3d506d, 1); near.beginPath(); near.moveTo(0, GROUND_Y - 210); near.lineTo(WORLD_W, GROUND_Y - 210); near.strokePath();
-  near.lineStyle(6, 0x2c3e5e, 1); near.beginPath(); near.moveTo(0, GROUND_Y - 250); near.lineTo(WORLD_W, GROUND_Y - 250); near.strokePath();
-  for (let i = 0; i < 7; i++) { near.fillStyle(0x3d506d, 1); near.fillCircle(200 + i * 240, GROUND_Y - 210, 9); }
+  for (let i = 0; i < 6; i++) { const x = 200 + i * 300; near.lineStyle(3, 0x3a8a4a, 1); near.beginPath(); near.moveTo(x, GROUND_Y - 200); near.lineTo(x + 5, GROUND_Y - 120); near.strokePath(); }
 }
 
-// ── Metal ground ───────────────────────────────────────────────────────────
+// ── Grassy ground (nature reclaimed) with a machine pipe at the base ────────
 export function buildMachineGround(scene, platforms) {
   const g = scene.add.graphics().setDepth(1);
-  g.fillStyle(C.steelDark, 1); g.fillRect(0, GROUND_Y, WORLD_W, WORLD_H - GROUND_Y);
-  g.fillStyle(C.steel, 1); g.fillRect(0, GROUND_Y, WORLD_W, 14);
-  g.fillStyle(C.steelLight, 1); g.fillRect(0, GROUND_Y, WORLD_W, 4);
-  g.fillStyle(C.cyan, 1); g.fillRect(0, GROUND_Y + 14, WORLD_W, 3);
-  for (let x = 0; x < WORLD_W; x += 220)
-    for (let i = 0; i < 6; i++) { g.fillStyle((i % 2 === 0) ? C.yellow : C.iron, 1); g.fillRect(x + i * 18, GROUND_Y + 40, 18, 12); }
-  for (let x = 16; x < WORLD_W; x += 40) { g.fillStyle(C.ironLight, 1); g.fillCircle(x, GROUND_Y + 70, 3); }
-  g.fillStyle(0x3d506d, 1); g.fillRect(0, GROUND_Y + 90, WORLD_W, 10);
-  g.fillStyle(C.cyanDim, 1); g.fillRect(0, GROUND_Y + 90, WORLD_W, 2);
+  g.fillStyle(C.dirt, 1); g.fillRect(0, GROUND_Y, WORLD_W, WORLD_H - GROUND_Y);
+  g.fillStyle(C.grass, 1); g.fillRect(0, GROUND_Y, WORLD_W, 16);
+  g.fillStyle(C.grassLight, 1); g.fillRect(0, GROUND_Y, WORLD_W, 5);
+  for (let x = 0; x < WORLD_W; x += 12) { g.fillStyle(C.grassLight, 1); g.fillRect(x, GROUND_Y - 4, 3, 6); }
+  g.fillStyle(C.steel, 1); g.fillRect(0, GROUND_Y + 90, WORLD_W, 10);
+  g.fillStyle(C.cyan, 0.6); g.fillRect(0, GROUND_Y + 90, WORLD_W, 2);
+  for (let x = 30; x < WORLD_W; x += 160) { g.fillStyle(C.rock, 1); g.fillCircle(x, GROUND_Y + 60, 8); }
   const body = scene.physics.add.staticImage(WORLD_W / 2, GROUND_Y + 64, 'pixel').setDisplaySize(WORLD_W, 128).refreshBody();
   platforms.add(body);
 }
 
-// ── One-way tech platforms ──────────────────────────────────────────────────
+// ── One-way grass-topped tech platforms ──────────────────────────────────────
 export function buildMachinePlatforms(scene) {
   const oneway = scene.physics.add.staticGroup();
   const spots = [[320, 420, 170], [880, 360, 190], [1380, 440, 170]];
   spots.forEach(([x, y, w]) => {
     const p = scene.add.graphics().setDepth(4);
-    p.fillStyle(C.steelDark, 1); p.fillRoundedRect(x, y, w, 22, 4);
-    p.fillStyle(C.steel, 1); p.fillRoundedRect(x, y, w, 8, 4);
-    p.fillStyle(C.cyan, 1); p.fillRect(x + 4, y, w - 8, 3);
-    p.fillStyle(C.yellow, 1); p.fillRect(x, y + 14, 10, 6); p.fillRect(x + w - 10, y + 14, 10, 6);
-    p.fillStyle(C.cyan, 0.5); p.fillRect(x + w / 2 - 20, y + 22, 40, 6);
-    p.fillStyle(C.cyan, 0.2); p.fillRect(x + w / 2 - 30, y + 28, 60, 8);
+    p.fillStyle(C.dirt, 1); p.fillRoundedRect(x, y, w, 22, 4);
+    p.fillStyle(C.grass, 1); p.fillRoundedRect(x, y, w, 8, 4);
+    p.fillStyle(C.grassLight, 1); p.fillRect(x + 2, y, w - 4, 3);
+    p.fillStyle(C.cyan, 0.5); p.fillRect(x + w / 2 - 20, y + 22, 40, 5);
     const body = scene.physics.add.staticImage(x + w / 2, y + 9, 'pixel').setDisplaySize(w, 18).refreshBody();
     oneway.add(body);
   });
@@ -148,10 +116,7 @@ export function buildMachinePortal(scene) {
   g.fillStyle(0x0a2a4a, 1); g.fillCircle(cx, cy, 70);
   g.fillStyle(C.cyan, 0.8); g.fillCircle(cx, cy, 50);
   g.fillStyle(0xffffff, 0.7); g.fillCircle(cx, cy, 20);
-  for (let i = 0; i < 10; i++) {
-    const a = (i / 10) * Math.PI * 2;
-    g.fillStyle(i % 2 ? C.orange : C.yellow, 1); g.fillCircle(cx + Math.cos(a) * 84, cy + Math.sin(a) * 84, 3);
-  }
+  for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; g.fillStyle(i % 2 ? C.orange : 0xffcc00, 1); g.fillCircle(cx + Math.cos(a) * 84, cy + Math.sin(a) * 84, 3); }
   const arc = scene.add.graphics().setDepth(9);
   if (!scene.reducedMotion) {
     scene.tweens.add({ targets: { v: 0 }, v: Math.PI * 2, duration: 3000, repeat: -1, ease: 'Linear',
@@ -187,13 +152,10 @@ export function buildMachineEffects(scene) {
   for (let i = 0; i < 14; i++) {
     const x = 100 + Math.random() * (WORLD_W - 200);
     const y = GROUND_Y + 20 + Math.random() * 100;
-    const d = scene.add.graphics().setDepth(7).setScrollFactor(1);
+    const d = scene.add.graphics().setDepth(7);
     d.fillStyle(C.cyan, 0.7); d.fillCircle(0, 0, 2);
     d.x = x; d.y = y;
-    if (!scene.reducedMotion) {
-      scene.tweens.add({ targets: d, y: y - 140, alpha: { from: 0.7, to: 0 }, duration: 3500 + Math.random() * 2500,
-        repeat: -1, delay: Math.random() * 3500 });
-    }
+    if (!scene.reducedMotion) scene.tweens.add({ targets: d, y: y - 140, alpha: { from: 0.7, to: 0 }, duration: 3500 + Math.random() * 2500, repeat: -1, delay: Math.random() * 3500 });
   }
   const fanX = 720, fanY = GROUND_Y - 270;
   const housing = scene.add.graphics().setScrollFactor(0.65).setDepth(-11);
@@ -203,4 +165,29 @@ export function buildMachineEffects(scene) {
   fan.fillStyle(0x8a98ac, 1); fan.fillRect(-2, -20, 4, 40); fan.fillRect(-20, -2, 40, 4);
   fan.x = fanX; fan.y = fanY;
   if (!scene.reducedMotion) scene.tweens.add({ targets: fan, angle: 360, duration: 2200, repeat: -1, ease: 'Linear' });
+}
+
+// ── Slime enemies (reuse snail sprite, tinted green) with patrol + facing ────
+// Snail sprite faces LEFT by default → flipX = dir > 0 makes it face the move dir.
+export function buildMachineEnemies(scene) {
+  const defs = [{ x: 520, range: 80 }, { x: 820, range: 80 }, { x: 1120, range: 80 }];
+  return defs.map(d => {
+    const sp = scene.physics.add.sprite(d.x, GROUND_Y, 'creature_snail')
+      .setOrigin(0.5, 1).setScale(2).setCollideWorldBounds(true).setDepth(6)
+      .setTint(0x3fae5a);
+    sp.body.setSize(40, 28).setOffset(4, 4).setAllowGravity(true);
+    sp.play('snail_walk');
+    return { sprite: sp, x0: d.x, range: d.range, dir: 1, hp: 1, alive: true, baseScale: 2 };
+  });
+}
+
+export function updateMachineEnemies(slimes) {
+  slimes.forEach(s => {
+    if (!s.alive || !s.sprite.active) return;
+    const sp = s.sprite;
+    sp.setVelocityX(s.dir * 40);
+    sp.flipX = s.dir > 0; // face the movement direction
+    if (sp.x < s.x0 - s.range) s.dir = 1;
+    if (sp.x > s.x0 + s.range) s.dir = -1;
+  });
 }

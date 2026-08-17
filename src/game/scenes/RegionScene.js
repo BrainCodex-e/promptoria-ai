@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { regions, finalRegion } from '@/lib/gameData';
 import { input } from '../inputState';
 import { gameEvents } from '../gameEvents';
-import { buildMachineBackground, buildMachineGround, buildMachinePlatforms, buildMachineNPC, buildMachinePortal, buildMachineTerminals, buildMachineEffects } from '../machineWorld';
+import { buildMachineBackground, buildMachineGround, buildMachinePlatforms, buildMachineNPC, buildMachinePortal, buildMachineTerminals, buildMachineEffects, buildMachineEnemies, updateMachineEnemies } from '../machineWorld';
 
 const WORLD_W = 1800, WORLD_H = 720, GROUND_Y = 580;
 const NPC_SPRITES = ['creature_snail', 'creature_bee', 'npc_boar'];
@@ -61,7 +61,16 @@ export default class RegionScene extends Phaser.Scene {
     this.keys = this.input.keyboard.addKeys('A,D,E,S,SPACE');
     this.input.keyboard.on('keydown-E', () => this._tryInteract());
     this.input.keyboard.on('keydown-UP', () => this._tryReturn());
-    this.input.keyboard.on('keydown-S', () => this._swing());
+    this.input.keyboard.on('keydown-S', () => this._attack());
+    this.input.keyboard.on('keydown-J', () => this._attack());
+
+    if (this.regionId === 'machines') {
+      this._machineListeners = [
+        gameEvents.on('machineBegin', () => this._startMachineQuest()),
+        gameEvents.on('machineContinue', () => { this.locked = false; }),
+      ];
+      this.events.on('shutdown', () => { (this._machineListeners || []).forEach(o => o()); gameEvents.emit('machineExit'); });
+    }
 
     if (this.regionId === 'machines') { this.cameras.main.setZoom(1.1); }
     else { this.cameras.main.startFollow(this.player, true, 0.1, 0.1, 0, 40); }
@@ -251,6 +260,25 @@ export default class RegionScene extends Phaser.Scene {
       const prevBottom = player.body.prev.y + player.body.height;
       return prevBottom <= p.body.y + 2;
     });
+    // Combat quest state: entrance → briefing → active → complete
+    this.enemies = [];
+    this.kills = 0;
+    this.questState = 'entrance';
+    this.locked = true;
+    this.attacking = false;
+    this.attackCooldown = 0;
+    // Drop-in entrance: player falls from above the screen.
+    this.player.y = -80;
+    this.player.body.setCollideWorldBounds(false).setAllowGravity(true);
+    gameEvents.emit('machineEnter');
+  }
+
+  _startMachineQuest() {
+    this.questState = 'active';
+    this.locked = false;
+    this.enemies = buildMachineEnemies(this);
+    this.enemies.forEach(e => this.physics.add.collider(e.sprite, this.platforms));
+    gameEvents.emit('machineQuestStart', { total: 3 });
   }
 
   _updateMachineCamera() {
@@ -275,11 +303,14 @@ export default class RegionScene extends Phaser.Scene {
     this._jumpHeld = jumpHeld;
     const onGround = this.player.body.blocked.down;
 
-    if (left && !right) { this.player.setVelocityX(-180); this.player.flipX = true; this.facing = -1; }
-    else if (right && !left) { this.player.setVelocityX(180); this.player.flipX = false; this.facing = 1; }
-    else { this.player.setVelocityX(0); }
-
-    if (jumpPressed && onGround) { this.player.setVelocityY(-540); this._playBlip(520); }
+    if (this.locked) {
+      this.player.setVelocityX(0);
+    } else {
+      if (left && !right) { this.player.setVelocityX(-180); this.player.flipX = true; this.facing = -1; }
+      else if (right && !left) { this.player.setVelocityX(180); this.player.flipX = false; this.facing = 1; }
+      else { this.player.setVelocityX(0); }
+      if (jumpPressed && onGround) { this.player.setVelocityY(-540); this._playBlip(520); }
+    }
 
     let next = 'player-idle';
     if (!onGround) next = 'player-jump';
@@ -289,7 +320,7 @@ export default class RegionScene extends Phaser.Scene {
       this._syncBodyOffset();
     }
 
-    if (onGround && left !== right) {
+    if (!this.locked && onGround && left !== right) {
       this.dustSprite.setPosition(this.player.x, this.player.y);
       this.dustSprite.setAlpha(0.8).play('dust', true);
     } else this.dustSprite.setAlpha(0);
@@ -309,7 +340,16 @@ export default class RegionScene extends Phaser.Scene {
 
     if (input.interact) { this._tryInteract(); input.interact = false; }
     if (input.up) { this._tryReturn(); input.up = false; }
-    if (input.swing) { this._swing(); input.swing = false; }
+    if (input.swing) { this._attack(); input.swing = false; }
+    if (this.regionId === 'machines') {
+      if (this.attackCooldown > 0) this.attackCooldown--;
+      if (this.questState === 'entrance' && onGround) {
+        this.questState = 'briefing';
+        this.player.body.setCollideWorldBounds(true);
+        gameEvents.emit('machineBriefing');
+      }
+      updateMachineEnemies(this.enemies);
+    }
     if (this.regionId === 'machines') this._updateMachineCamera();
   }
 
@@ -347,6 +387,56 @@ export default class RegionScene extends Phaser.Scene {
       targets: this.player, angle: { from: 0, to: this.facing * -15 }, duration: 90, yoyo: true, ease: 'Quad.out',
       onComplete: () => { this.player.setAngle(0); this._swinging = false; }
     });
+  }
+
+  // ── Machine World combat (J / S = slash) ───────────────────────────────────
+  _attack() {
+    if (this.regionId !== 'machines') { this._swing(); return; }
+    if (this.locked || this.attacking || this.attackCooldown > 0) return;
+    this.attacking = true;
+    this.attackCooldown = 18; // ~300 ms cooldown
+    this._playBlip(280);
+    const cx = this.player.x + this.facing * 30, cy = this.player.y - 44;
+    const fx = this.add.graphics().setDepth(13);
+    fx.lineStyle(6, 0xffffff, 0.9); fx.beginPath();
+    fx.arc(cx, cy, 34, this.facing > 0 ? -1.0 : Math.PI - 1.0, this.facing > 0 ? 1.0 : Math.PI + 1.0, false); fx.strokePath();
+    fx.lineStyle(3, 0x00f2ff, 0.8); fx.beginPath();
+    fx.arc(cx, cy, 40, this.facing > 0 ? -1.0 : Math.PI - 1.0, this.facing > 0 ? 1.0 : Math.PI + 1.0, false); fx.strokePath();
+    this.tweens.add({ targets: fx, alpha: { from: 1, to: 0 }, duration: 250, onComplete: () => fx.destroy() });
+    this.tweens.add({ targets: this.player, angle: { from: 0, to: this.facing * -12 }, duration: 90, yoyo: true, ease: 'Quad.out' });
+    const hitX = this.player.x + this.facing * 40;
+    (this.enemies || []).forEach(e => {
+      if (!e.alive || !e.sprite.active) return;
+      if (Math.abs(e.sprite.x - hitX) < 52 && Math.abs(e.sprite.y - this.player.y) < 80) this._hitEnemy(e);
+    });
+    this.time.delayedCall(300, () => { this.attacking = false; });
+  }
+
+  _hitEnemy(e) {
+    e.hp -= 1;
+    this._playBlip(500);
+    if (e.hp > 0) {
+      this.tweens.add({ targets: e.sprite, scaleX: e.baseScale * 1.2, scaleY: e.baseScale * 1.2, duration: 80, yoyo: true });
+      e.sprite.setTintFill(0xffffff);
+      this.time.delayedCall(80, () => { if (e.sprite.active) e.sprite.setTint(0x3fae5a); });
+      this._floatText(e.sprite.x, e.sprite.y - 50, '!', '#fca5a5');
+    } else {
+      e.alive = false;
+      this._playBlip(700);
+      this.tweens.add({ targets: e.sprite, alpha: 0, scaleX: 0.2, scaleY: 0.2, duration: 300, onComplete: () => e.sprite.destroy() });
+      this._floatText(e.sprite.x, e.sprite.y - 50, '-1', '#fde047');
+      this.kills++;
+      gameEvents.emit('machineKill', { kills: this.kills, total: 3 });
+      if (this.kills >= 3 && this.questState === 'active') {
+        this.questState = 'complete';
+        gameEvents.emit('machineComplete');
+      }
+    }
+  }
+
+  _floatText(x, y, text, color) {
+    const t = this.add.text(x, y, text, { fontSize: '20px', fontFamily: 'Arial', color, stroke: '#000000', strokeThickness: 4, fontStyle: 'bold' }).setOrigin(0.5).setDepth(50);
+    this.tweens.add({ targets: t, y: y - 50, alpha: 0, duration: 800, ease: 'Sine.out', onComplete: () => t.destroy() });
   }
 
   _playBlip(freq) {

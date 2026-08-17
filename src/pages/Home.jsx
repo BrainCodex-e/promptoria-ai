@@ -12,6 +12,7 @@ import TouchControls from '@/components/game/TouchControls';
 import QuestRouter from '@/components/game/quests';
 import WhisperingGroveQuestTracker from '@/components/game/WhisperingGroveQuestTracker';
 import KnowledgeJournal from '@/components/game/KnowledgeJournal';
+import MachineQuest from '@/components/game/MachineQuest';
 import { gameEvents } from '@/game/gameEvents';
 import { currentGameplayObjective } from '@/lib/curriculum';
 
@@ -84,6 +85,7 @@ export default function Home() {
       <PhaserGame progress={progress} avatarId={game.player.avatarId} paused={paused} muted={game.player.settings.muted} reducedMotion={game.player.settings.reducedMotion} />
       <GameHUD nearby={nearby} playerX={playerX} onOpen={setOverlay} />
       <WhisperingGroveQuestTracker />
+      <MachineQuest />
       <TouchControls />
       {subtitle && <div className="subtitle" role="status" aria-live="polite">{subtitle.text}</div>}
       {toast && <div className="toast" role="status" aria-live="polite">{toast.text}</div>}
