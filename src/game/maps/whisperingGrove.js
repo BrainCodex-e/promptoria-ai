@@ -6,7 +6,7 @@ export const whisperingGrove = {
   width: 3400,
   height: 1200,
   theme: 'forest',
-  spawn: { x: 400, y: 80 },
+  spawn: { x: 400, y: 180 }, // spawn above ground so gravity settles the player
 
   platforms: [
     { id: 'P1',  x1: 0,    x2: 3400, y: 80,   type: 'grass'   }, // main ground

@@ -39,13 +39,22 @@ export default class MapScene extends Phaser.Scene {
     // Player at the map's spawn point
     const sx = mapData.spawn.x, sy = this.H - mapData.spawn.y;
     this.player = this.physics.add.sprite(sx, sy, 'player_idle')
-      .setOrigin(0.5, 1).setScale(1.5).setCollideWorldBounds(true).setBounce(0).setDepth(12);
+      .setOrigin(0.5, 1).setScale(1.5).setCollideWorldBounds(true).setBounce(0).setDepth(35);
     this.player.body.setSize(28, 64).setOffset(18, 16);
     this.player.play('player-idle');
     this.dustSprite = this.add.sprite(this.player.x, this.player.y, 'fx_walk_dust')
-      .setScale(1.5).setDepth(11).setAlpha(0);
+      .setScale(1.5).setDepth(34).setAlpha(0);
 
-    this.physics.add.collider(this.player, this.gen.platforms);
+    this._dropTimer = 0;
+    // One-way platforms: ground is solid; elevated platforms only block when the
+    // player is falling and was above the platform top last frame.
+    this.physics.add.collider(this.player, this.gen.platforms, null, (player, platform) => {
+      if (platform.getData('solid')) return true;
+      if (this._dropTimer > 0) return false;
+      if (player.body.velocity.y < 0) return false; // jumping up — pass through
+      const prevBottom = player.body.prev.y + player.body.height;
+      return prevBottom <= platform.body.y + 2; // was above the top → land
+    });
 
     this.cursors = this.input.keyboard.createCursorKeys();
     this.keys = this.input.keyboard.addKeys('A,D,E,S,SPACE');
@@ -83,6 +92,9 @@ export default class MapScene extends Phaser.Scene {
     const jumpHeld = input.jump || this.cursors.space.isDown || this.keys.SPACE.isDown;
     const jumpPressed = jumpHeld && !this._jumpHeld;
     this._jumpHeld = jumpHeld;
+    // Drop through a one-way platform: down + jump while grounded.
+    if (jumpPressed && climbDown && onGround) this._dropTimer = 12;
+    if (this._dropTimer > 0) this._dropTimer--;
     const onClimbable = !!this._climbOverlap;
     const onGround = this.player.body.blocked.down;
 
