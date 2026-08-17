@@ -40,7 +40,13 @@ export default function PhaserGame({ progress, avatarId, paused, muted, reducedM
     const game = gameRef.current; if (!game) return;
     const name = game.registry.get('activeScene') || 'Town';
     const s = game.scene.getScene(name);
-    if (s && s.scene.isActive()) { if (paused) s.scene.pause(); else s.scene.resume(); }
+    // A paused scene is no longer "isActive", so we must check isPaused() for
+    // the resume branch — otherwise resume() is never called and the game stays
+    // frozen after closing any pause-inducing modal (quest log, inventory, etc.).
+    if (s) {
+      if (paused && s.scene.isActive()) s.scene.pause();
+      else if (!paused && s.scene.isPaused()) s.scene.resume();
+    }
   }, [paused]);
   useEffect(() => {
     const game = gameRef.current; if (!game) return;
