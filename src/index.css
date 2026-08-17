@@ -214,6 +214,40 @@
   .found-list { font-weight: 800; color: #4c1d95; margin: .5rem 0; }
 }
 
+  /* Whispering Grove quest tracker + dialogue */
+  .wg-tracker { position: absolute; top: 64px; left: .5rem; z-index: 22; width: 260px; max-width: 60vw;
+    background: linear-gradient(#1e3a2a, #143422); border: 3px solid #0f2a1c; box-shadow: inset 0 0 0 2px #d4a017, 3px 3px 0 rgba(0,0,0,.5);
+    border-radius: 8px; padding: .5rem .6rem; color: #f5e6c8; font-family: var(--font-body); pointer-events: none; }
+  .wg-tracker-head { display: flex; justify-content: space-between; align-items: baseline; gap: .4rem; border-bottom: 1px solid #2a5a3c; padding-bottom: .25rem; margin-bottom: .3rem; }
+  .wg-tracker-head b { color: #ffd700; font-size: .82rem; text-shadow: 1px 1px 0 #2c1810; }
+  .wg-tracker-head span { font-size: .78rem; font-weight: 700; }
+  .wg-objectives { list-style: none; padding: 0; margin: 0; }
+  .wg-objectives li { display: flex; align-items: center; gap: .35rem; font-size: .72rem; line-height: 1.3; padding: .15rem 0; }
+  .wg-objectives li.done { color: #86efac; }
+  .wg-objectives li.done .wg-text { text-decoration: line-through; opacity: .8; }
+  .wg-check { width: 14px; text-align: center; font-weight: 900; color: #ffd700; }
+  .wg-objectives li.done .wg-check { color: #86efac; }
+  .wg-text { flex: 1; }
+  .wg-count { font-size: .66rem; color: #d4a017; font-weight: 700; }
+  .wg-objectives li.done .wg-count { color: #86efac; }
+  .wg-return { margin-top: .35rem; padding: .3rem .4rem; background: rgba(255,215,0,.15); border: 1px solid #ffd700; border-radius: 6px; font-size: .74rem; font-weight: 800; color: #ffd700; text-align: center; }
+  .wg-hint { margin-top: .3rem; font-size: .68rem; color: #cbd5e1; font-style: italic; }
+  .wg-dialog-body { font-size: .92rem; line-height: 1.5; }
+  .wg-dialog-stage { background: #e0e7ff; border: 2px solid #16a34a; border-radius: 6px; padding: .3rem .5rem; margin-bottom: .5rem; color: #14532d; font-size: .85rem; }
+  .wg-dialog-body .wg-objectives li { color: #1e293b; }
+  .wg-dialog-body .wg-objectives li.done { color: #16a34a; }
+  .wg-dialog-body .wg-count { color: #6d28d9; }
+  .wg-dialog-body p { margin: .5rem 0; }
+  .wg-chain { background: #ecfccb; border: 3px solid #16a34a; border-radius: 8px; padding: .6rem; margin: .8rem 0; }
+  .wg-chain-title { display: block; color: #14532d; font-size: .95rem; margin-bottom: .4rem; }
+  .wg-chain-row { border-bottom: 1px dashed #86efac; padding: .4rem 0; font-size: .85rem; color: #14532d; }
+  .wg-chain-row.done { opacity: .7; }
+  .wg-chain-row.current { background: #fde68a; border-radius: 6px; padding: .5rem; }
+  .wg-chain-row.locked { opacity: .5; }
+  .wg-chain .wg-objectives { margin: .3rem 0 .1rem; }
+  .wg-chain .wg-objectives li { color: #1e293b; font-size: .78rem; }
+  .wg-chain .wg-return { list-style: none; color: #b45309; font-weight: 800; font-size: .78rem; }
+
 @media (max-width: 700px) {
   .hud-tc { display: none; }
   .hud-tr { max-width: 130px; }

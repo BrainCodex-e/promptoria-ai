@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useGame } from '@/components/game/GameProvider';
 import Onboarding from '@/components/game/Onboarding';
 import PhaserGame from '@/game/PhaserGame';
@@ -10,7 +10,9 @@ import WorldMap from '@/components/game/WorldMap';
 import SettingsPanel from '@/components/game/SettingsPanel';
 import TouchControls from '@/components/game/TouchControls';
 import QuestRouter from '@/components/game/quests';
+import WhisperingGroveQuestTracker from '@/components/game/WhisperingGroveQuestTracker';
 import { gameEvents } from '@/game/gameEvents';
+import { currentStage } from '@/lib/whisperingGroveQuests';
 
 export default function Home() {
   const game = useGame();
@@ -21,6 +23,8 @@ export default function Home() {
   const [playerX, setPlayerX] = useState(220);
   const [toast, setToast] = useState(null);
   const [subtitle, setSubtitle] = useState(null);
+  const wgRef = useRef(game.player.wg);
+  useEffect(() => { wgRef.current = game.player.wg; }, [game.player.wg]);
 
   useEffect(() => {
     const offs = [
@@ -34,6 +38,34 @@ export default function Home() {
       gameEvents.on('openQuestLog', () => setOverlay('questlog')),
       gameEvents.on('openMap', () => setOverlay('map')),
       gameEvents.on('subtitle', s => setSubtitle({ text: s, t: Date.now() })),
+      // Whispering Grove quest chain — world events drive the quest state.
+      gameEvents.on('kill', d => {
+        const st = currentStage(wgRef.current);
+        game.wgKill(d.type);
+        if (!st) return;
+        st.objectives.forEach(o => {
+          if (o.kind === 'collect' && o.fromKill === d.type && Math.random() < (o.dropChance || 0.3)) {
+            if ((wgRef.current.collected || 0) < o.count) {
+              game.wgCollect();
+              setToast({ text: '🧪 אספת ' + (o.item === 'sap' ? 'טיפת שרף מושחת' : 'שורש מושחת') + '!', t: Date.now() });
+            }
+          }
+        });
+      }),
+      gameEvents.on('reach', loc => { game.wgVisit(loc); setToast({ text: '🧭 חקרתם אזור חדש ביער.', t: Date.now() }); }),
+      gameEvents.on('interactObject', d => {
+        const st = currentStage(wgRef.current);
+        game.wgInteractObject(d.id);
+        if (d.id === 'corrupted_heart') {
+          // The heart only summons the elite boss during stage 6.
+          const isHeartStage = st && st.objectives.some(o => o.kind === 'interact' && o.object === 'corrupted_heart');
+          if (isHeartStage) gameEvents.emit('spawnElite', { x: d.x, y: d.y });
+          else setToast({ text: 'לב ההשחתה פועם — אינכם מוכנים עדיין להתמודד איתו.', t: Date.now() });
+        } else {
+          setToast({ text: '🌿 טיהרתם עצם מושחת.', t: Date.now() });
+        }
+      }),
+      gameEvents.on('eliteDefeated', () => { game.wgDefeatElite(); setToast({ text: '✨ הבסת את השומר הקדמון! חזרו לדאטה.', t: Date.now() }); }),
     ];
     return () => offs.forEach(o => o());
   }, []);
@@ -54,6 +86,7 @@ export default function Home() {
     <div className="game-root" dir="rtl">
       <PhaserGame progress={progress} avatarId={game.player.avatarId} paused={paused} muted={game.player.settings.muted} reducedMotion={game.player.settings.reducedMotion} />
       <GameHUD nearby={nearby} playerX={playerX} onOpen={setOverlay} />
+      <WhisperingGroveQuestTracker />
       <TouchControls />
       {subtitle && <div className="subtitle" role="status" aria-live="polite">{subtitle.text}</div>}
       {toast && <div className="toast" role="status" aria-live="polite">{toast.text}</div>}

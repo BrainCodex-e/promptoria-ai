@@ -229,30 +229,46 @@ export default class MapGenerator {
 
   _buildMonsters() {
     this.monsterGroup = this.scene.physics.add.group();
-    this.map.monsterSpawns.forEach(s => {
-      const flying = s.type === 'wisp';
-      const key = this._monsterKey(s.type);
-      if (!this.tex(key)) return;
-      const m = this.scene.physics.add.sprite(s.x, this.sy(s.y), key)
-        .setOrigin(0.5, 1).setCollideWorldBounds(true).setDepth(30);
-      if (flying) {
-        const src = this.tex(key);
-        const h = s.height || 60;
-        m.setOrigin(0.5, 0.5).setDisplaySize(h * src.width / src.height, h);
-        m.body.setAllowGravity(false);
-        m.setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.95);
-        m.setData('phase', Math.random() * Math.PI * 2);
-      } else {
-        m.setScale(s.scale || 2);
-        this.scene.physics.add.collider(m, this.platforms);
-        const anim = s.type === 'boar' ? 'boar_idle' : 'snail_walk';
-        if (this.scene.anims.exists(anim)) m.play(anim);
-      }
-      m.setData('origin', s.x); m.setData('range', s.range); m.setData('dir', 1);
-      m.setData('alive', true); m.setData('flying', flying); m.setData('type', s.type);
-      this.monsterGroup.add(m);
-      this.monsters.push(m);
-    });
+    this.map.monsterSpawns.forEach(s => this._createMonster(s));
+  }
+
+  _createMonster(s, opts = {}) {
+    const flying = s.type === 'wisp';
+    const key = this._monsterKey(s.type);
+    if (!this.tex(key)) return null;
+    const m = this.scene.physics.add.sprite(s.x, this.sy(s.y), key)
+      .setOrigin(0.5, 1).setCollideWorldBounds(true).setDepth(30);
+    if (flying) {
+      const src = this.tex(key);
+      const h = s.height || 60;
+      m.setOrigin(0.5, 0.5).setDisplaySize(h * src.width / src.height, h);
+      m.body.setAllowGravity(false);
+      m.setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.95);
+      m.setData('phase', Math.random() * Math.PI * 2);
+    } else {
+      m.setScale(opts.scale || s.scale || 2);
+      this.scene.physics.add.collider(m, this.platforms);
+      const anim = s.type === 'boar' ? 'boar_idle' : 'snail_walk';
+      if (this.scene.anims.exists(anim)) m.play(anim);
+    }
+    m.setData('origin', s.x); m.setData('range', s.range); m.setData('dir', 1);
+    m.setData('alive', true); m.setData('flying', flying); m.setData('type', s.type);
+    m.setData('hp', opts.hp || 1);
+    m.setData('baseScale', opts.scale || s.scale || 2);
+    m.setData('spawn', opts.respawnable === false ? null : s);
+    m.setData('elite', !!opts.elite);
+    this.monsterGroup.add(m);
+    this.monsters.push(m);
+    return m;
+  }
+
+  // Respawn a normal monster at its spawn point after it is defeated, so kill
+  // objectives stay achievable. Elite monsters are NOT respawned.
+  respawn(s) { if (s) this._createMonster(s); }
+
+  // Spawn the elite boss at a world position. Returns the sprite.
+  spawnElite(x, y) {
+    return this._createMonster({ x, y: this.H - y, type: 'slime', range: 120, scale: 4 }, { hp: 4, scale: 4, elite: true, respawnable: false });
   }
 
   updateMonsters() {

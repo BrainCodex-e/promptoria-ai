@@ -3,6 +3,7 @@ import { getMap } from '@/game/maps';
 import MapGenerator from '@/game/MapGenerator';
 import { input } from '../inputState';
 import { gameEvents } from '../gameEvents';
+import { WG_LOCATIONS, WG_OBJECTS } from '@/lib/whisperingGroveQuests';
 
 /**
  * Generic data-driven map scene. Loads any map by id via the MapGenerator and
@@ -69,6 +70,26 @@ export default class MapScene extends Phaser.Scene {
     // Debug overlay (toggle with B) — hidden during normal gameplay
     this.debugText = this.add.text(10, 10, '', { fontSize: '13px', fontFamily: 'monospace', color: '#00ff00', backgroundColor: '#000000cc' }).setScrollFactor(0).setDepth(100).setVisible(false);
     this.input.keyboard.on('keydown-B', () => this.debugText.setVisible(!this.debugText.visible));
+
+    // Whispering-Grove-specific quest content (interact objects + elite spawn).
+    // Only built on the grove map; no map art is changed.
+    this.isWG = this.mapId === 'whispering_grove';
+    this._visitedLocations = new Set();
+    this.questObjects = [];
+    if (this.isWG) {
+      this.questObjects = WG_OBJECTS.map(o => {
+        const wy = this.H - o.y;
+        const beacon = this.add.sprite(o.x, wy - 70, 'fx_exclamation').setScale(2.5).setDepth(36).play('exclaim');
+        return { ...o, wy, beacon };
+      });
+      this._spawnEliteOff = gameEvents.on('spawnElite', ({ x, y }) => {
+        this.gen.spawnElite(x, y);
+        gameEvents.emit('subtitle', '⚠ השומר הקדמון התעורר!');
+        this._playBlip(200);
+      });
+      this.events.on('shutdown', () => { if (this._spawnEliteOff) this._spawnEliteOff(); });
+    }
+
     this.events.on('resume', () => {
       input.left = input.right = input.jump = false;
       this.climbing = false;
@@ -92,11 +113,11 @@ export default class MapScene extends Phaser.Scene {
     const jumpHeld = input.jump || this.cursors.space.isDown || this.keys.SPACE.isDown;
     const jumpPressed = jumpHeld && !this._jumpHeld;
     this._jumpHeld = jumpHeld;
+    const onClimbable = !!this._climbOverlap;
+    const onGround = this.player.body.blocked.down;
     // Drop through a one-way platform: down + jump while grounded.
     if (jumpPressed && climbDown && onGround) this._dropTimer = 12;
     if (this._dropTimer > 0) this._dropTimer--;
-    const onClimbable = !!this._climbOverlap;
-    const onGround = this.player.body.blocked.down;
 
     // Climbing state machine — only grab when the player intentionally presses
     // up/down while overlapping a vine/rope, so jumping past one doesn't freeze.
@@ -141,8 +162,18 @@ export default class MapScene extends Phaser.Scene {
     // Monsters
     this.gen.updateMonsters();
 
-    // Proximity: NPC, chest, portal
-    let nearNPC = null, nearChest = null, nearPortal = null;
+    // Quest reach zones — emit once per location when the player enters.
+    if (this.isWG) {
+      for (const [id, z] of Object.entries(WG_LOCATIONS)) {
+        if (this._visitedLocations.has(id)) continue;
+        const inX = z.xMin != null ? (this.player.x >= z.xMin && this.player.x <= z.xMax) : true;
+        const inY = z.yMax != null ? (this.player.y <= z.yMax) : true;
+        if (inX && inY) { this._visitedLocations.add(id); gameEvents.emit('reach', id); }
+      }
+    }
+
+    // Proximity: NPC, chest, portal, quest object
+    let nearNPC = null, nearChest = null, nearPortal = null, nearQuestObject = null;
     this.gen.npcs.forEach(n => {
       if (Math.abs(n.x - this.player.x) < 70 && Math.abs(n.y - this.player.y) < 110) nearNPC = n;
     });
@@ -152,13 +183,17 @@ export default class MapScene extends Phaser.Scene {
     this.gen.portals.forEach(p => {
       if (Math.abs(p.x - this.player.x) < 70 && Math.abs(p.y - this.player.y) < 160) nearPortal = p;
     });
+    (this.questObjects || []).forEach(o => {
+      if (o.beacon && o.beacon.alpha > 0 && Math.abs(o.x - this.player.x) < 60 && Math.abs(o.wy - this.player.y) < 90) nearQuestObject = o;
+    });
 
-    if (nearNPC !== this._lastNPC || nearChest !== this._lastChest || nearPortal !== this._lastPortal) {
-      this._lastNPC = nearNPC; this._lastChest = nearChest; this._lastPortal = nearPortal;
+    if (nearNPC !== this._lastNPC || nearChest !== this._lastChest || nearPortal !== this._lastPortal || nearQuestObject !== this._lastQuestObject) {
+      this._lastNPC = nearNPC; this._lastChest = nearChest; this._lastPortal = nearPortal; this._lastQuestObject = nearQuestObject;
       gameEvents.emit('nearby', {
         npc: nearNPC ? nearNPC.npcKey : null,
         portal: nearPortal ? nearPortal.id : null,
         chest: nearChest ? nearChest.id : null,
+        questObject: nearQuestObject ? nearQuestObject.id : null,
         locked: false,
       });
     }
@@ -178,7 +213,7 @@ export default class MapScene extends Phaser.Scene {
       ].join('\n'));
     }
     this._pt = (this._pt || 0) + 1;
-    if (this._pt % 15 === 0) gameEvents.emit('player', { x: this.player.x });
+    if (this._pt % 15 === 0) gameEvents.emit('player', { x: this.player.x, y: this.player.y });
   }
 
   // Explicit world-space camera follow. The player is framed at ~40% from the
@@ -206,6 +241,12 @@ export default class MapScene extends Phaser.Scene {
 
   _tryInteract() {
     if (this._lastNPC) { this._playBlip(330); gameEvents.emit('interact', { npcKey: this._lastNPC.npcKey }); }
+    else if (this._lastQuestObject) {
+      const o = this._lastQuestObject;
+      if (o.beacon) { o.beacon.setAlpha(0).stop(); }
+      this._playBlip(550);
+      gameEvents.emit('interactObject', { id: o.id, x: o.x, y: o.wy });
+    }
     else if (this._lastChest) { this._openChest(this._lastChest); }
     else if (this._lastPortal) { this._enterPortal(this._lastPortal); }
   }
@@ -220,6 +261,11 @@ export default class MapScene extends Phaser.Scene {
 
   _enterPortal(p) {
     const dest = p.destination;
+    // The road to Whispering Grove 02 stays locked until the 6-stage chain is done.
+    if (p.id === 'exit_wg_01' && !(this.progress && this.progress.completed && this.progress.completed.includes('training'))) {
+      gameEvents.emit('subtitle', 'הדרך ליער הלחישות 02 נעולה — השלימו את 6 המשימות אצל דאטה.');
+      return;
+    }
     this._playBlip(440);
     if (dest.map === 'town') {
       this.scene.start('Town', { avatar: this.avatar, progress: this.progress, fromRegion: 'training' });
@@ -243,13 +289,32 @@ export default class MapScene extends Phaser.Scene {
     this.tweens.add({ targets: fx, alpha: { from: 1, to: 0 }, duration: 250, onComplete: () => fx.destroy() });
 
     this.gen.monsters.forEach(m => {
-      if (!m.getData('alive')) return;
+      if (!m.getData('alive') || !m.active) return;
       if (Phaser.Math.Distance.Between(m.x, m.y, cx, cy) < 70) {
+        const hp = (m.getData('hp') || 1) - 1;
+        m.setData('hp', hp);
+        if (hp > 0) {
+          this._playBlip(500);
+          const bs = m.getData('baseScale') || 2;
+          this.tweens.add({ targets: m, scaleX: bs * 1.15, scaleY: bs * 1.15, duration: 80, yoyo: true });
+          this._floatText(m.x, m.y - 40, '!', '#fca5a5');
+          return;
+        }
         m.setData('alive', false);
         this._playBlip(700);
+        const isElite = !!m.getData('elite');
+        const type = m.getData('type');
+        const spawn = m.getData('spawn');
         this.tweens.add({ targets: m, alpha: 0, scaleX: 0.2, scaleY: 0.2, duration: 300, onComplete: () => m.destroy() });
-        gameEvents.emit('subtitle', '✨ הבסת יצור יער!');
-        this._floatText(m.x, m.y - 40, '12', '#fde047');
+        if (isElite) {
+          gameEvents.emit('eliteDefeated');
+          gameEvents.emit('subtitle', '✨ הבסת את השומר הקדמון!');
+        } else {
+          gameEvents.emit('kill', { type });
+          gameEvents.emit('subtitle', '✨ הבסת יצור יער!');
+          if (spawn) this.time.delayedCall(6000, () => this.gen.respawn(spawn));
+        }
+        this._floatText(m.x, m.y - 40, isElite ? 'שומר!' : '+1', '#fde047');
       }
     });
 
