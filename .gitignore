@@ -30,3 +30,6 @@ dist-ssr
 .env
 .vite
 base44/.app.jsonc
+
+# Downloaded source packs are not redistributed; only game-used PNGs are tracked.
+vendor-assets/

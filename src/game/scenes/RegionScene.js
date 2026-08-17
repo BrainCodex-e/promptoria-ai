@@ -3,6 +3,7 @@ import { regions, finalRegion } from '@/lib/gameData';
 import { input } from '../inputState';
 import { gameEvents } from '../gameEvents';
 import { buildMachineBackground, buildMachineGround, buildMachinePortal, buildMachineEnemies, updateMachineEnemies } from '../machineWorld';
+import { createPlayer, playPlayerState, syncPlayerVisuals } from '../playerCharacter';
 
 const WORLD_W = 1800, WORLD_H = 720, GROUND_Y = 580;
 const NPC_SPRITES = ['creature_snail', 'creature_bee', 'npc_boar'];
@@ -241,10 +242,7 @@ export default class RegionScene extends Phaser.Scene {
   }
 
   _buildPlayer() {
-    this.player = this.physics.add.sprite(300, GROUND_Y, 'player_idle')
-      .setOrigin(0.5, 1).setScale(2).setCollideWorldBounds(true).setBounce(0).setDepth(12);
-    this.player.body.setSize(28, 64).setOffset(18, 16);
-    this.player.play('player-idle');
+    this.player = createPlayer(this, 300, GROUND_Y, { avatar: this.avatar, scale: 2, depth: 12 });
     this.dustSprite = this.add.sprite(this.player.x, this.player.y, 'fx_walk_dust')
       .setScale(2).setDepth(11).setAlpha(0);
   }
@@ -345,13 +343,11 @@ export default class RegionScene extends Phaser.Scene {
       if (jumpPressed && onGround) { this.player.setVelocityY(-540); this._playBlip(520); }
     }
 
-    let next = 'player-idle';
-    if (!onGround) next = 'player-jump';
-    else if (Math.abs(this.player.body.velocity.x) > 5) next = 'player-run';
-    if (this.player.anims.currentAnim?.key !== next) {
-      this.player.anims.play(next, true);
-      this._syncBodyOffset();
-    }
+    let next = 'idle';
+    if (!onGround) next = 'jump';
+    else if (Math.abs(this.player.body.velocity.x) > 5) next = 'run';
+    playPlayerState(this.player, next);
+    syncPlayerVisuals(this.player);
 
     if (!this.locked && onGround && left !== right) {
       this.dustSprite.setPosition(this.player.x, this.player.y);
@@ -388,12 +384,6 @@ export default class RegionScene extends Phaser.Scene {
       }
     }
     if (this.isStage) this._updateMachineCamera();
-  }
-
-  _syncBodyOffset() {
-    const f = this.player.frame;
-    if (!f) return;
-    this.player.body.setOffset((f.realWidth - 28) / 2, f.realHeight - 64);
   }
 
   // ─── Interaction helpers ──────────────────────────────────────────────────

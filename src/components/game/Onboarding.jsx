@@ -22,7 +22,10 @@ export default function Onboarding() {
           <div className="avatar-row">
             {avatars.map(a => (
               <button type="button" key={a.id} onClick={() => setAvatarId(a.id)} className={avatarId === a.id ? 'avatar selected' : 'avatar'} aria-label={a.label}>
-                <span style={{ fontSize: '2.5rem' }}>{a.emoji}</span><b>{a.label}</b>
+                <span className={`avatar-preview ${a.id}`} aria-hidden="true">
+                  {a.preview.map(file => <i key={file} style={{ backgroundImage: `url(/assets/characters/${file})` }} />)}
+                </span>
+                <b>{a.label}</b>
               </button>
             ))}
           </div>

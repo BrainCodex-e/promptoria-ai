@@ -4,6 +4,7 @@ import MapGenerator from '@/game/MapGenerator';
 import { input } from '../inputState';
 import { gameEvents } from '../gameEvents';
 import { WG_LOCATIONS, WG_OBJECTS } from '@/lib/whisperingGroveQuests';
+import { createPlayer, playPlayerState, syncPlayerVisuals } from '../playerCharacter';
 
 /**
  * Generic data-driven map scene. Loads any map by id via the MapGenerator and
@@ -39,10 +40,7 @@ export default class MapScene extends Phaser.Scene {
 
     // Player at the map's spawn point
     const sx = mapData.spawn.x, sy = this.H - mapData.spawn.y;
-    this.player = this.physics.add.sprite(sx, sy, 'player_idle')
-      .setOrigin(0.5, 1).setScale(1.5).setCollideWorldBounds(true).setBounce(0).setDepth(35);
-    this.player.body.setSize(28, 64).setOffset(18, 16);
-    this.player.play('player-idle');
+    this.player = createPlayer(this, sx, sy, { avatar: this.avatar, scale: 1.5, depth: 35 });
     this.dustSprite = this.add.sprite(this.player.x, this.player.y, 'fx_walk_dust')
       .setScale(1.5).setDepth(34).setAlpha(0);
 
@@ -157,14 +155,12 @@ export default class MapScene extends Phaser.Scene {
     }
 
     // Animation
-    let next = 'player-idle';
-    if (this.climbing) next = 'player-climb';
-    else if (!onGround) next = 'player-jump';
-    else if (Math.abs(this.player.body.velocity.x) > 5) next = 'player-run';
-    if (this.player.anims.currentAnim?.key !== next) {
-      this.player.anims.play(next, true);
-      this._syncBodyOffset();
-    }
+    let next = 'idle';
+    if (this.climbing) next = 'climb';
+    else if (!onGround) next = 'jump';
+    else if (Math.abs(this.player.body.velocity.x) > 5) next = 'run';
+    playPlayerState(this.player, next);
+    syncPlayerVisuals(this.player);
 
     // Walk dust
     if (onGround && left !== right && !this.climbing) {
@@ -249,12 +245,6 @@ export default class MapScene extends Phaser.Scene {
       cam.scrollX = Phaser.Math.Linear(cam.scrollX, tx, 0.12);
       cam.scrollY = Phaser.Math.Linear(cam.scrollY, ty, 0.12);
     }
-  }
-
-  _syncBodyOffset() {
-    const f = this.player.frame;
-    if (!f) return;
-    this.player.body.setOffset((f.realWidth - 28) / 2, f.realHeight - 64);
   }
 
   _tryInteract() {

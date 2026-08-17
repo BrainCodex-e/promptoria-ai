@@ -1,13 +1,12 @@
 import Phaser from 'phaser';
 import { input } from '../inputState';
 import { gameEvents } from '../gameEvents';
-import { buildMachineHub, buildMachinePortal } from '../machineHub';
+import { buildMachinePortal } from '../machineHub';
 import { STAGES, stageStatus } from '@/lib/stages';
+import { createPlayer, playPlayerState, syncPlayerVisuals } from '../playerCharacter';
 
-// Central HUB — a clean Machine World screen where the player stands before
-// entering Mission 1. The uploaded 16:9 artwork is the entire environment; only
-// an invisible ground collider, one player, and one mission entrance are
-// layered on top. No placeholder sky/hills/tiles/signs/NPCs/collectibles.
+// Central fantasy hub. Gameplay remains deliberately simple: one walkable
+// path and four mission entrances, with licensed layered pixel art behind it.
 const WORLD_W = 1800, WORLD_H = 720, GROUND_Y = 600;
 
 export default class TownScene extends Phaser.Scene {
@@ -29,8 +28,8 @@ export default class TownScene extends Phaser.Scene {
     this.registry.set('activeScene', 'Town');
 
     this._buildBackground();
-    buildMachineHub(this);
     this._buildGround();
+    this._buildDecor();
     this._buildPortals();
     this._buildPlayer();
 
@@ -64,23 +63,46 @@ export default class TownScene extends Phaser.Scene {
 
   // ─── World building ───────────────────────────────────────────────────────
 
-  // Full-screen Machine World artwork — fixed to the viewport (scrollFactor 0)
-  // so it stays visually stable behind gameplay. "cover" sizing fills the
-  // viewport without stretching or tiling.
   _buildBackground() {
     const cam = this.cameras.main;
-    const img = this.add.image(cam.width / 2, cam.height / 2, 'machine_bg')
-      .setScrollFactor(0).setDepth(-30);
-    const scale = Math.max(cam.width / img.width, cam.height / img.height);
-    img.setDisplaySize(img.width * scale, img.height * scale);
+    this.add.rectangle(0, 0, cam.width, cam.height, 0xbfe7ef)
+      .setOrigin(0).setScrollFactor(0).setDepth(-31);
+    [
+      ['town_bg_sky', -30],
+      ['town_bg_mountains', -29],
+      ['town_bg_castle', -28],
+      ['town_bg_forestfar', -27],
+      ['town_bg_forestmid', -26],
+      ['town_bg_forestfront', -25],
+    ].forEach(([key, depth]) => {
+      const image = this.add.image(cam.width / 2, GROUND_Y, key)
+        .setOrigin(0.5, 1).setScrollFactor(0).setDepth(depth);
+      image.setScale(cam.width / image.width);
+    });
   }
 
-  // Invisible ground collider only — the artwork already shows the terrain.
   _buildGround() {
+    this.add.rectangle(WORLD_W / 2, GROUND_Y + 60, WORLD_W, 120, 0x211f1e).setDepth(9);
+    this.add.tileSprite(WORLD_W / 2, GROUND_Y + 8, WORLD_W, 16, 'town_floor_tiles', 'town-ground')
+      .setDepth(10);
     this.platforms = this.physics.add.staticGroup();
     const body = this.physics.add.staticImage(WORLD_W / 2, GROUND_Y + 64, 'pixel')
       .setDisplaySize(WORLD_W, 128).refreshBody();
     this.platforms.add(body);
+  }
+
+  _buildDecor() {
+    [
+      [80, 'town_tree_willow', 1.6],
+      [520, 'town_tree_oak', 1.45],
+      [940, 'town_tree_willow', 1.5],
+      [1390, 'town_tree_oak', 1.55],
+      [1760, 'town_tree_willow', 1.6],
+    ].forEach(([x, key, scale]) => {
+      this.add.image(x, GROUND_Y, key).setOrigin(0.5, 1).setScale(scale).setDepth(5);
+    });
+    this.add.image(500, GROUND_Y, 'town_tent').setOrigin(0.5, 1).setScale(1.5).setDepth(11);
+    this.add.image(1370, GROUND_Y, 'town_tent').setOrigin(0.5, 1).setScale(1.5).setFlipX(true).setDepth(11);
   }
 
   // Four stage portals in a row. Each renders in the state derived from the
@@ -95,11 +117,7 @@ export default class TownScene extends Phaser.Scene {
   }
 
   _buildPlayer() {
-    // Single hero, ~17% from the left, standing on the invisible ground.
-    this.player = this.physics.add.sprite(300, GROUND_Y, 'player_idle')
-      .setOrigin(0.5, 1).setScale(2).setCollideWorldBounds(true).setBounce(0).setDepth(30);
-    this.player.body.setSize(28, 64).setOffset(18, 16);
-    this.player.play('player-idle');
+    this.player = createPlayer(this, 160, GROUND_Y, { avatar: this.avatar, scale: 2, depth: 30 });
     this.dustSprite = this.add.sprite(this.player.x, this.player.y, 'fx_walk_dust')
       .setScale(2).setDepth(29).setAlpha(0);
   }
@@ -121,13 +139,11 @@ export default class TownScene extends Phaser.Scene {
 
     if (jumpPressed && onGround) { this.player.setVelocityY(-540); this._playBlip(520); }
 
-    let next = 'player-idle';
-    if (!onGround) next = 'player-jump';
-    else if (Math.abs(this.player.body.velocity.x) > 5) next = 'player-run';
-    if (this.player.anims.currentAnim?.key !== next) {
-      this.player.anims.play(next, true);
-      this._syncBodyOffset();
-    }
+    let next = 'idle';
+    if (!onGround) next = 'jump';
+    else if (Math.abs(this.player.body.velocity.x) > 5) next = 'run';
+    playPlayerState(this.player, next);
+    syncPlayerVisuals(this.player);
 
     if (onGround && left !== right) {
       this.dustSprite.setPosition(this.player.x, this.player.y);
@@ -156,12 +172,6 @@ export default class TownScene extends Phaser.Scene {
 
     this._pt = (this._pt || 0) + 1;
     if (this._pt % 15 === 0) gameEvents.emit('player', { x: this.player.x });
-  }
-
-  _syncBodyOffset() {
-    const f = this.player.frame;
-    if (!f) return;
-    this.player.body.setOffset((f.realWidth - 28) / 2, f.realHeight - 64);
   }
 
   // E near a stage portal → open the pre-mission briefing modal (React) for
