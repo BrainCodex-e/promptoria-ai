@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { ASSETS } from '../assetUrls';
+import { WG_ASSETS, WG_KEYS } from '@/game/assets/whisperingGrove';
 
 export default class BootScene extends Phaser.Scene {
   constructor() { super('Boot'); }
@@ -37,6 +38,24 @@ export default class BootScene extends Phaser.Scene {
     // Props
     this.load.image('propSign', ASSETS.propSign);
     this.load.image('hudBase',  ASSETS.hudBase);
+
+    // Whispering Grove map assets (illustrated art)
+    this.load.image(WG_KEYS.bgFar, WG_ASSETS.backgrounds.far);
+    this.load.image(WG_KEYS.bgMid, WG_ASSETS.backgrounds.mid);
+    this.load.image(WG_KEYS.bgNear, WG_ASSETS.backgrounds.near);
+    this.load.image(WG_KEYS.bgForeground, WG_ASSETS.backgrounds.foreground);
+    this.load.image(WG_KEYS.platMid, WG_ASSETS.platforms.mid);
+    this.load.image(WG_KEYS.platLeft, WG_ASSETS.platforms.left);
+    this.load.image(WG_KEYS.platRight, WG_ASSETS.platforms.right);
+    this.load.image(WG_KEYS.platIsland, WG_ASSETS.platforms.island);
+    this.load.image(WG_KEYS.platBranch, WG_ASSETS.platforms.branch);
+    this.load.image(WG_KEYS.vine, WG_ASSETS.climbables.vine);
+    this.load.image(WG_KEYS.rope, WG_ASSETS.climbables.rope);
+    this.load.image(WG_KEYS.portalBlue, WG_ASSETS.portals.blue);
+    this.load.image(WG_KEYS.portalAmber, WG_ASSETS.portals.amber);
+    this.load.image(WG_KEYS.propMushroom, WG_ASSETS.props.mushroom);
+    this.load.image(WG_KEYS.propFlower, WG_ASSETS.props.flower);
+    this.load.image(WG_KEYS.propCrystal, WG_ASSETS.props.crystal);
 
     // 1-pixel helper for physics bodies
     const pix = this.textures.createCanvas('pixel', 1, 1);
