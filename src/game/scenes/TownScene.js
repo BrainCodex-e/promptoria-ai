@@ -77,15 +77,27 @@ export default class TownScene extends Phaser.Scene {
   // ─── World building ───────────────────────────────────────────────────────
 
   _buildBackground() {
-    // Far background only — scaled proportionally to cover the viewport and
-    // repeated horizontally. No atlas is stretched to fill the screen.
-    const bgW = 480, bgH = 272;
-    const scale = 2; // 272*2 = 544 ≈ viewport height at zoom 1.3
-    const step = bgW * scale;
-    for (let i = 0; i <= Math.ceil(WORLD_W / step); i++) {
-      this.add.image(i * step, WORLD_H - bgH * scale, 'worldBackground')
-        .setOrigin(0, 0).setScale(scale).setScrollFactor(0.1).setDepth(0);
+    // Sky gradient covering the full world — drawn with graphics so there is
+    // no dependency on an external image (which was rendering as a missing-
+    // texture checkerboard) and no white void anywhere on the map.
+    const sky = this.add.graphics();
+    sky.fillGradientStyle(0x7dd3fc, 0x7dd3fc, 0xc4f0e8, 0x86efac, 1);
+    sky.fillRect(0, 0, WORLD_W, WORLD_H);
+    sky.setDepth(-2);
+
+    // Distant rolling hills for depth
+    const hills = this.add.graphics();
+    hills.fillStyle(0x86efac, 1);
+    for (let i = -200; i < WORLD_W + 400; i += 240) {
+      hills.fillCircle(i, GROUND_Y + 20, 160);
     }
+    hills.setDepth(-1);
+
+    // Solid dirt below the grass platform line so the ground never shows a gap
+    const dirt = this.add.graphics();
+    dirt.fillStyle(0x5b3a1e, 1);
+    dirt.fillRect(0, GROUND_Y + 48, WORLD_W, WORLD_H - GROUND_Y - 48);
+    dirt.setDepth(1);
   }
 
   _buildGround() {
@@ -154,7 +166,7 @@ export default class TownScene extends Phaser.Scene {
     allRegions.forEach(r => {
       const x = r.x + 70, y = GROUND_Y - 64;
       const portal = this.add.image(x, y, 'portalSprite')
-        .setOrigin(0.5, 1).setScale(2.5).setDepth(8).setAlpha(0.4).setTint(0x554488);
+        .setOrigin(0.5, 1).setScale(2.5).setDepth(8).setAlpha(0.75).setTint(0xb8a0d8);
       const shine = this.add.sprite(x, y - 30, 'fx_shine')
         .setScale(3).setDepth(9).setAlpha(0);
       this.add.text(x, y - 180, r.name, {
@@ -280,7 +292,7 @@ export default class TownScene extends Phaser.Scene {
       gameEvents.emit('nearby', {
         npc: nearNPC ? nearNPC.npcKey : null,
         portal: nearPortal ? nearPortal.id : null,
-        locked: nearPortal ? !(nearPortal.id === 'final' ? finalOpen : this.unlocked.includes(nearPortal.id)) : false,
+        locked: nearPortal ? (nearPortal.id === 'final' ? !finalOpen : false) : false,
       });
     }
 
@@ -327,7 +339,10 @@ export default class TownScene extends Phaser.Scene {
   _tryPortal() {
     const p = this._lastPortal;
     if (!p) return;
-    const open = p.id === 'final' ? this.unlocked.length === regions.length : this.unlocked.includes(p.id);
+    // Region portals are always enterable (they launch the quest); only the
+    // final tower stays locked until all seven stones are collected.
+    const isFinal = p.id === 'final';
+    const open = isFinal ? this.unlocked.length === regions.length : true;
     if (open) { this._playBlip(440); gameEvents.emit('portal', { id: p.id }); }
     else gameEvents.emit('locked', { id: p.id });
   }
@@ -350,8 +365,8 @@ export default class TownScene extends Phaser.Scene {
       this.portalList.forEach(p => {
         p.open = p.id === 'final' ? this.unlocked.length === regions.length : this.unlocked.includes(p.id);
         if (p.portal) {
-          p.portal.setAlpha(p.open ? 1 : 0.4);
-          p.portal.setTint(p.open ? 0xffffff : 0x554488);
+          p.portal.setAlpha(p.open ? 1 : 0.75);
+          p.portal.setTint(p.open ? 0xffffff : 0xb8a0d8);
         }
       });
     }
