@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { input } from '../inputState';
 import { gameEvents } from '../gameEvents';
+import { buildMachineHub, buildMachinePortal } from '../machineHub';
 
 // Central HUB — a clean Machine World screen where the player stands before
 // entering Mission 1. The uploaded 16:9 artwork is the entire environment; only
@@ -27,8 +28,11 @@ export default class TownScene extends Phaser.Scene {
     this.registry.set('activeScene', 'Town');
 
     this._buildBackground();
+    buildMachineHub(this);
     this._buildGround();
-    this._buildMissionPortal();
+    const portal = buildMachinePortal(this);
+    this.prompt = portal.prompt;
+    this.mission = { x: portal.x, y: portal.y };
     this._buildPlayer();
 
     this.physics.add.collider(this.player, this.platforms);
@@ -37,10 +41,17 @@ export default class TownScene extends Phaser.Scene {
     this.keys = this.input.keyboard.addKeys('A,D,E,Q,I,M,S,SPACE');
     this.input.keyboard.on('keydown-E', () => this._tryEnterMission());
     this.input.keyboard.on('keydown-S', () => this._swing());
+    this.input.keyboard.on('keydown-J', () => this._swing());
     this.input.keyboard.on('keydown-Q', () => gameEvents.emit('openQuestLog'));
     this.input.keyboard.on('keydown-I', () => gameEvents.emit('openInventory'));
     this.input.keyboard.on('keydown-M', () => gameEvents.emit('openMap'));
-    this.input.keyboard.on('keydown-J', () => gameEvents.emit('openJournal'));
+
+    // START MISSION (from the hub briefing modal) → swap to the Region scene.
+    this._missionStart = gameEvents.on('missionStart', () => {
+      this._playBlip(440);
+      this.scene.start('Region', { regionId: 'machines', avatar: this.avatar, progress: this.progress });
+    });
+    this.events.on('shutdown', () => { if (this._missionStart) this._missionStart(); });
 
     // Follow the player horizontally only; vertical is clamped by bounds so the
     // background's foreground ground stays aligned with the invisible collider.
@@ -67,31 +78,6 @@ export default class TownScene extends Phaser.Scene {
     const body = this.physics.add.staticImage(WORLD_W / 2, GROUND_Y + 64, 'pixel')
       .setDisplaySize(WORLD_W, 128).refreshBody();
     this.platforms.add(body);
-  }
-
-  // ONE compact mission entrance — a small glowing cyan rune integrated with
-  // the Machine World style (not a giant placeholder portal).
-  _buildMissionPortal() {
-    const x = 1200, y = GROUND_Y, cy = y - 54;
-    const g = this.add.graphics().setDepth(20);
-    g.fillStyle(0x0a2a4a, 0.9); g.fillCircle(x, cy, 32);
-    g.fillStyle(0x00f2ff, 0.85); g.fillCircle(x, cy, 22);
-    g.fillStyle(0xeaf6ff, 0.9); g.fillCircle(x, cy, 10);
-    g.lineStyle(2, 0x00f2ff, 1); g.strokeCircle(x, cy, 32);
-    // Ground glow line
-    const glow = this.add.graphics().setDepth(19);
-    glow.fillStyle(0x00f2ff, 0.25); glow.fillEllipse(x, y - 4, 90, 14);
-    if (!this.reducedMotion) {
-      this.tweens.add({ targets: g, alpha: { from: 1, to: 0.65 }, duration: 900, yoyo: true, repeat: -1 });
-      this.tweens.add({ targets: g, scale: { from: 1, to: 1.08 }, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
-      this.tweens.add({ targets: glow, alpha: { from: 0.25, to: 0.5 }, duration: 900, yoyo: true, repeat: -1 });
-    }
-    // Compact mission label
-    this.add.text(x, y - 116, 'משימה 1', { fontSize: '15px', fontFamily: 'Arial', color: '#ff9d00', stroke: '#0b1026', strokeThickness: 4 }).setOrigin(0.5).setDepth(21);
-    this.add.text(x, y - 96, 'נגיעות המערכת', { fontSize: '13px', fontFamily: 'Arial', color: '#7fefff', stroke: '#0b1026', strokeThickness: 3 }).setOrigin(0.5).setDepth(21);
-    // Floating "press E" prompt — hidden until the player approaches
-    this.prompt = this.add.text(x, y - 150, 'לחצו E לכניסה', { fontSize: '13px', fontFamily: 'Arial', color: '#fde68a', stroke: '#0b1026', strokeThickness: 3 }).setOrigin(0.5).setDepth(22).setAlpha(0);
-    this.mission = { x, y };
   }
 
   _buildPlayer() {
@@ -155,15 +141,18 @@ export default class TownScene extends Phaser.Scene {
     this.player.body.setOffset((f.realWidth - 28) / 2, f.realHeight - 64);
   }
 
-  // E near the mission entrance → enter Mission 1. The Region scene plays the
-  // drop-in intro and opens the educational briefing before any combat.
+  // E near the mission entrance → open the pre-mission briefing modal (React).
+  // The actual scene swap happens only after the player confirms START, via the
+  // missionStart event. This keeps the hub fully responsive until the player opts in.
   _tryEnterMission() {
     if (!this._lastMission) return;
     this._playBlip(440);
-    this.scene.start('Region', { regionId: 'machines', avatar: this.avatar, progress: this.progress });
+    gameEvents.emit('missionBriefing');
   }
 
-  // J/S slash is available but never required in the hub; non-blocking.
+  // J/S slash — a short, non-blocking sword swing. The swing lock is always
+  // released by a timer (300ms) so it can never permanently freeze controls,
+  // even if the visual tween is interrupted or the player walks mid-swing.
   _swing() {
     if (this._swinging) return;
     this._swinging = true;
@@ -175,7 +164,8 @@ export default class TownScene extends Phaser.Scene {
     fx.arc(cx, cy, 30, this.facing > 0 ? -0.9 : Math.PI - 0.9, this.facing > 0 ? 0.9 : Math.PI + 0.9, false);
     fx.strokePath();
     this.tweens.add({ targets: fx, alpha: { from: 1, to: 0 }, duration: 250, onComplete: () => fx.destroy() });
-    this.tweens.add({ targets: this.player, angle: { from: 0, to: this.facing * -15 }, duration: 90, yoyo: true, ease: 'Quad.out', onComplete: () => { this.player.setAngle(0); this._swinging = false; } });
+    this.tweens.add({ targets: this.player, angle: { from: 0, to: this.facing * -15 }, duration: 90, yoyo: true, ease: 'Quad.out' });
+    this.time.delayedCall(300, () => { if (this.player) this.player.setAngle(0); this._swinging = false; });
   }
 
   // No-op — the hub has no region portals to update; kept for PhaserGame compat.

@@ -66,7 +66,6 @@ export default class RegionScene extends Phaser.Scene {
 
     if (this.regionId === 'machines') {
       this._machineListeners = [
-        gameEvents.on('machineBegin', () => this._startMachineQuest()),
         gameEvents.on('machineContinue', () => { this.locked = false; }),
       ];
       this.events.on('shutdown', () => { (this._machineListeners || []).forEach(o => o()); gameEvents.emit('machineExit'); });
@@ -250,25 +249,19 @@ export default class RegionScene extends Phaser.Scene {
     this.returnPortal = buildMachinePortal(this);
     this._buildPlayer();
     this.physics.add.collider(this.player, this.platforms);
-    // Combat quest state: entrance → briefing → active → complete
-    this.enemies = [];
-    this.kills = 0;
-    this.questState = 'entrance';
-    this.locked = true;
-    this.attacking = false;
-    this.attackCooldown = 0;
-    // Drop-in entrance: player falls from above the screen.
-    this.player.y = -80;
-    this.player.body.setCollideWorldBounds(false).setAllowGravity(true);
-    gameEvents.emit('machineEnter');
-  }
-
-  _startMachineQuest() {
-    this.questState = 'active';
-    this.locked = false;
+    // The briefing already happened in the hub. The player spawns on the ground
+    // ready to fight, enemies are live immediately, and controls are unlocked.
+    this.player.y = 600; // align feet with the machine ground collider
     this.enemies = buildMachineEnemies(this);
     this.enemies.forEach(e => this.physics.add.collider(e.sprite, this.platforms));
-    gameEvents.emit('machineQuestStart', { total: 3 });
+    this.kills = 0;
+    this.questState = 'active';
+    this.locked = false;
+    this.attacking = false;
+    this.attackCooldown = 0;
+    // Tell Home to flip gameState → "playing" (a safe fallback: even if the React
+    // state was left in "transition", the mission is now live and controllable).
+    gameEvents.emit('machineReady');
   }
 
   _updateMachineCamera() {
@@ -334,11 +327,6 @@ export default class RegionScene extends Phaser.Scene {
     if (input.swing) { this._attack(); input.swing = false; }
     if (this.regionId === 'machines') {
       if (this.attackCooldown > 0) this.attackCooldown--;
-      if (this.questState === 'entrance' && onGround) {
-        this.questState = 'briefing';
-        this.player.body.setCollideWorldBounds(true);
-        gameEvents.emit('machineBriefing');
-      }
       updateMachineEnemies(this.enemies);
     }
     if (this.regionId === 'machines') this._updateMachineCamera();

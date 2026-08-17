@@ -25,22 +25,23 @@ export default function Home() {
   const [playerX, setPlayerX] = useState(220);
   const [toast, setToast] = useState(null);
   const [subtitle, setSubtitle] = useState(null);
-  const [machinePaused, setMachinePaused] = useState(false);
+  // Centralized game state machine. The Phaser scene is paused whenever this
+  // is not "playing", and player controls are only enabled when it is "playing".
+  // playing   → hub/mission runs, controls live
+  // briefing  → pre-mission briefing modal open (hub paused)
+  // transition→ mission scene swap in progress
+  // paused    → a menu modal (journal/map/inventory/questlog/dialogue) is open
+  // completed → post-mission debrief modal open (mission paused)
+  const [gameState, setGameState] = useState('playing');
   const eduRef = useRef(game.player.edu);
   useEffect(() => { eduRef.current = game.player.edu; }, [game.player.edu]);
 
   useEffect(() => {
     const offs = [
-      gameEvents.on('interact', d => { setNpcKey(d.npcKey); setOverlay('dialogue'); }),
-      gameEvents.on('portal', d => { if (d.id === 'final') { setOverlay('final'); } else { setQuestId(d.id); setOverlay('quest'); } }),
       gameEvents.on('locked', d => setToast({ text: d.id === 'final' ? 'מגדל האשליות נעול — אספו את כל שבע אבני החוכמה.' : 'השער נעול — השלימו את המשימה אצל הדמות.', t: Date.now() })),
       gameEvents.on('collect', d => { game.collectScroll(d.id); setToast({ text: '📜 ' + d.text, t: Date.now() }); }),
       gameEvents.on('nearby', setNearby),
       gameEvents.on('player', d => setPlayerX(d.x)),
-      gameEvents.on('openInventory', () => setOverlay('inventory')),
-      gameEvents.on('openQuestLog', () => setOverlay('questlog')),
-      gameEvents.on('openMap', () => setOverlay('map')),
-      gameEvents.on('openJournal', () => setOverlay('journal')),
       gameEvents.on('subtitle', s => setSubtitle({ text: s, t: Date.now() })),
       // Educational quest chain — world events drive gameplay progress.
       gameEvents.on('kill', d => {
@@ -65,7 +66,21 @@ export default function Home() {
         }
       }),
       gameEvents.on('eliteDefeated', () => { game.eduGameplayDefeatElite(); setToast({ text: '✨ הבסת את השומר! חזרו לדאטה להמשך.', t: Date.now() }); }),
-      gameEvents.on('requestPause', setMachinePaused),
+      // ── Centralized game-state machine ──
+      // Mission flow: briefing (hub) → transition → playing (mission) → completed → playing
+      gameEvents.on('missionBriefing', () => setGameState('briefing')),
+      gameEvents.on('missionStart', () => setGameState('transition')),
+      gameEvents.on('machineReady', () => setGameState('playing')),
+      gameEvents.on('machineComplete', () => setGameState('completed')),
+      gameEvents.on('machineContinue', () => setGameState('playing')),
+      gameEvents.on('machineExit', () => setGameState('playing')),
+      // Menu modals pause the game. Closing them (closeOverlay) restores "playing".
+      gameEvents.on('interact', d => { setNpcKey(d.npcKey); setOverlay('dialogue'); setGameState('paused'); }),
+      gameEvents.on('portal', d => { if (d.id === 'final') { setOverlay('final'); } else { setQuestId(d.id); setOverlay('quest'); } setGameState('paused'); }),
+      gameEvents.on('openInventory', () => { setOverlay('inventory'); setGameState('paused'); }),
+      gameEvents.on('openQuestLog', () => { setOverlay('questlog'); setGameState('paused'); }),
+      gameEvents.on('openMap', () => { setOverlay('map'); setGameState('paused'); }),
+      gameEvents.on('openJournal', () => { setOverlay('journal'); setGameState('paused'); }),
     ];
     return () => offs.forEach(o => o());
   }, []);
@@ -74,21 +89,29 @@ export default function Home() {
   useEffect(() => { if (subtitle) { const id = setTimeout(() => setSubtitle(null), 1200); return () => clearTimeout(id); } }, [subtitle]);
 
   // Global ESC: closes whatever menu/overlay is open so the player is never trapped.
+  // Also releases the mission briefing/debrief so controls always restore to "playing".
   useEffect(() => {
     const onKey = e => {
-      if (e.key === 'Escape' && overlay) { setOverlay(null); setNpcKey(null); setQuestId(null); }
+      if (e.key !== 'Escape') return;
+      if (overlay) { setOverlay(null); setNpcKey(null); setQuestId(null); }
+      // Mission modals are driven by gameState; ESC advances them forward, never back.
+      if (gameState === 'briefing') gameEvents.emit('missionStart');
+      else if (gameState === 'completed') gameEvents.emit('machineContinue');
+      setGameState('playing');
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [overlay]);
+  }, [overlay, gameState]);
 
   const progress = useMemo(() => ({ completed: game.player.completed, scrolls: game.player.scrolls, nickname: game.player.nickname }), [game.player.completed, game.player.scrolls, game.player.nickname]);
 
   if (!game.player.nickname) return <Onboarding />;
 
-  const paused = overlay !== null || machinePaused;
-  const closeOverlay = () => { setOverlay(null); setNpcKey(null); setQuestId(null); };
-  const startQuest = id => { setQuestId(id); setOverlay(id === 'final' ? 'final' : 'quest'); };
+  // The Phaser scene is paused unless we are actively playing. This single
+  // flag replaces the old scattered pause system (requestPause/machinePaused/locked).
+  const paused = gameState !== 'playing';
+  const closeOverlay = () => { setOverlay(null); setNpcKey(null); setQuestId(null); setGameState('playing'); };
+  const startQuest = id => { setQuestId(id); setOverlay(id === 'final' ? 'final' : 'quest'); setGameState('paused'); };
   const onQuestComplete = id => { if (id === 'final') game.completeFinal(); else game.completeQuest(id); };
 
   return (
@@ -103,11 +126,11 @@ export default function Home() {
       {overlay === 'dialogue' && npcKey && <DialogueWindow npcKey={npcKey} onClose={closeOverlay} onStartQuest={startQuest} />}
       {overlay === 'quest' && questId && <QuestRouter id={questId} onClose={closeOverlay} onComplete={onQuestComplete} />}
       {overlay === 'final' && <QuestRouter id="final" onClose={closeOverlay} onComplete={onQuestComplete} />}
-      {overlay === 'questlog' && <QuestLog onClose={() => setOverlay(null)} onOpenJournal={() => setOverlay('journal')} />}
-      {overlay === 'inventory' && <InventoryPanel onClose={() => setOverlay(null)} />}
-      {overlay === 'map' && <WorldMap onClose={() => setOverlay(null)} />}
-      {overlay === 'journal' && <KnowledgeJournal onClose={() => setOverlay(null)} />}
-      {overlay === 'settings' && <SettingsPanel onClose={() => setOverlay(null)} />}
+      {overlay === 'questlog' && <QuestLog onClose={closeOverlay} onOpenJournal={() => setOverlay('journal')} />}
+      {overlay === 'inventory' && <InventoryPanel onClose={closeOverlay} />}
+      {overlay === 'map' && <WorldMap onClose={closeOverlay} />}
+      {overlay === 'journal' && <KnowledgeJournal onClose={closeOverlay} />}
+      {overlay === 'settings' && <SettingsPanel onClose={closeOverlay} />}
     </div>
   );
 }

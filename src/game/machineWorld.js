@@ -46,16 +46,34 @@ export function buildMachinePortal(scene) {
   return { x, y };
 }
 
-// ── Slime enemies (reuse snail sprite, tinted green) with patrol + facing ────
-// Snail sprite faces LEFT by default → flipX = dir > 0 makes it face the move dir.
+// ── Slime enemies (programmatic green blob — no snail sprite) with patrol ────
+// A simple canvas texture keeps the mission self-contained and avoids any
+// spritesheet/asset issues. The slime patrols a small range and faces its move dir.
+function ensureSlimeTexture(scene) {
+  if (scene.textures.exists('slime')) return;
+  const tex = scene.textures.createCanvas('slime', 48, 32);
+  const ctx = tex.getContext();
+  ctx.fillStyle = '#3fae5a';
+  ctx.beginPath(); ctx.ellipse(24, 22, 20, 13, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#2a7a3a';
+  ctx.beginPath(); ctx.ellipse(24, 28, 18, 6, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(13, 12, 8, 8); ctx.fillRect(27, 12, 8, 8);
+  ctx.fillStyle = '#0a1a2a'; ctx.fillRect(15, 14, 4, 4); ctx.fillRect(29, 14, 4, 4);
+  // a cyan corruption tint edge
+  ctx.strokeStyle = 'rgba(0,242,255,0.5)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.ellipse(24, 22, 20, 13, 0, 0, Math.PI * 2); ctx.stroke();
+  tex.refresh();
+}
+
 export function buildMachineEnemies(scene) {
+  ensureSlimeTexture(scene);
   const defs = [{ x: 560, range: 70 }, { x: 880, range: 70 }, { x: 1180, range: 70 }];
   return defs.map(d => {
-    const sp = scene.physics.add.sprite(d.x, GROUND_Y, 'creature_snail')
-      .setOrigin(0.5, 1).setScale(2).setCollideWorldBounds(true).setDepth(6)
-      .setTint(0x3fae5a);
+    const sp = scene.physics.add.sprite(d.x, GROUND_Y, 'slime')
+      .setOrigin(0.5, 1).setScale(2).setCollideWorldBounds(true).setDepth(6);
     sp.body.setSize(40, 28).setOffset(4, 4).setAllowGravity(true);
-    sp.play('snail_walk');
+    // gentle squash to suggest slime locomotion (no spritesheet needed)
+    if (!scene.reducedMotion) scene.tweens.add({ targets: sp, scaleY: 1.7, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     return { sprite: sp, x0: d.x, range: d.range, dir: 1, hp: 1, alive: true, baseScale: 2 };
   });
 }
@@ -65,7 +83,7 @@ export function updateMachineEnemies(slimes) {
     if (!s.alive || !s.sprite.active) return;
     const sp = s.sprite;
     sp.setVelocityX(s.dir * 40);
-    sp.flipX = s.dir > 0; // face the movement direction
+    sp.flipX = s.dir > 0;
     if (sp.x < s.x0 - s.range) s.dir = 1;
     if (sp.x > s.x0 + s.range) s.dir = -1;
   });
