@@ -71,6 +71,15 @@ export default function Home() {
   useEffect(() => { if (toast) { const id = setTimeout(() => setToast(null), 3500); return () => clearTimeout(id); } }, [toast]);
   useEffect(() => { if (subtitle) { const id = setTimeout(() => setSubtitle(null), 1200); return () => clearTimeout(id); } }, [subtitle]);
 
+  // Global ESC: closes whatever menu/overlay is open so the player is never trapped.
+  useEffect(() => {
+    const onKey = e => {
+      if (e.key === 'Escape' && overlay) { setOverlay(null); setNpcKey(null); setQuestId(null); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [overlay]);
+
   const progress = useMemo(() => ({ completed: game.player.completed, scrolls: game.player.scrolls, nickname: game.player.nickname }), [game.player.completed, game.player.scrolls, game.player.nickname]);
 
   if (!game.player.nickname) return <Onboarding />;

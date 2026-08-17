@@ -334,6 +334,7 @@ export default class RegionScene extends Phaser.Scene {
       gameEvents.emit('nearby', {
         npc: nearNPC ? nearNPC.npcKey : null,
         portal: nearReturn ? 'return' : null,
+        region: this.regionId,
         locked: false,
       });
     }
@@ -397,12 +398,14 @@ export default class RegionScene extends Phaser.Scene {
     this.attackCooldown = 18; // ~300 ms cooldown
     this._playBlip(280);
     const cx = this.player.x + this.facing * 30, cy = this.player.y - 44;
+    const a0 = this.facing > 0 ? -1.1 : Math.PI - 1.1;
+    const a1 = this.facing > 0 ? 1.1 : Math.PI + 1.1;
     const fx = this.add.graphics().setDepth(13);
-    fx.lineStyle(6, 0xffffff, 0.9); fx.beginPath();
-    fx.arc(cx, cy, 34, this.facing > 0 ? -1.0 : Math.PI - 1.0, this.facing > 0 ? 1.0 : Math.PI + 1.0, false); fx.strokePath();
-    fx.lineStyle(3, 0x00f2ff, 0.8); fx.beginPath();
-    fx.arc(cx, cy, 40, this.facing > 0 ? -1.0 : Math.PI - 1.0, this.facing > 0 ? 1.0 : Math.PI + 1.0, false); fx.strokePath();
-    this.tweens.add({ targets: fx, alpha: { from: 1, to: 0 }, duration: 250, onComplete: () => fx.destroy() });
+    // Bright cyan crescent slash with a soft glow — matches the Machine World UI.
+    fx.lineStyle(12, 0x00f2ff, 0.28); fx.beginPath(); fx.arc(cx, cy, 40, a0, a1, false); fx.strokePath();
+    fx.lineStyle(7, 0x00f2ff, 0.9); fx.beginPath(); fx.arc(cx, cy, 40, a0, a1, false); fx.strokePath();
+    fx.lineStyle(3, 0xffffff, 0.95); fx.beginPath(); fx.arc(cx, cy, 40, a0, a1, false); fx.strokePath();
+    this.tweens.add({ targets: fx, alpha: { from: 1, to: 0 }, duration: 280, onComplete: () => fx.destroy() });
     this.tweens.add({ targets: this.player, angle: { from: 0, to: this.facing * -12 }, duration: 90, yoyo: true, ease: 'Quad.out' });
     const hitX = this.player.x + this.facing * 40;
     (this.enemies || []).forEach(e => {

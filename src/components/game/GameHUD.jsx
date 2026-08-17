@@ -8,12 +8,15 @@ export default function GameHUD({ nearby, playerX, onOpen }) {
   const next = regions.find(r => !game.player.completed.includes(r.id));
   const active = nearby?.npc ? (regions.find(r => r.npcKey === nearby.npc) || finalRegion) : (game.player.completed.length === regions.length ? finalRegion : next);
   const objective = game.player.finalDone ? 'המסע הושלם! כל הכבוד 🏆' : (active ? active.quest : 'הכפר פרומפטוריה');
+  const inMachines = nearby?.region === 'machines';
   const slots = [
     { key: 'E', label: nearby?.questObject ? 'בחינה' : 'אינטראקציה', on: !!(nearby?.npc || nearby?.questObject) },
+    inMachines
+      ? { key: 'J', label: 'חרב', on: true, act: () => {} }
+      : { key: 'J', label: 'שיעורים', on: true, act: () => onOpen('journal') },
     { key: '↑', label: 'שער', on: !!nearby?.portal },
     { key: 'Q', label: 'משימות', on: true, act: () => onOpen('questlog') },
     { key: 'I', label: 'תרמיל', on: true, act: () => onOpen('inventory') },
-    { key: 'J', label: 'שיעורים', on: true, act: () => onOpen('journal') },
     { key: 'M', label: 'מפה', on: true, act: () => onOpen('map') },
     { key: '⚙', label: 'הגדרות', on: true, act: () => onOpen('settings') },
   ];

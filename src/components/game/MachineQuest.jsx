@@ -21,6 +21,17 @@ export default function MachineQuest() {
     return () => offs.forEach(o => o());
   }, []);
 
+  // ESC closes the briefing/debrief and releases the player lock so they never get stuck.
+  useEffect(() => {
+    const onKey = e => {
+      if (e.key !== 'Escape') return;
+      if (phase === 'briefing') gameEvents.emit('machineBegin');
+      else if (phase === 'complete') gameEvents.emit('machineContinue');
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [phase]);
+
   if (!active) return null;
 
   const overlay = { position: 'absolute', inset: 0, zIndex: 50, display: 'grid', placeItems: 'center', background: 'rgba(8,16,26,0.72)', fontFamily: 'Rubik, Arial, sans-serif', padding: '1rem' };
