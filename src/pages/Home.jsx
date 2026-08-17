@@ -25,6 +25,7 @@ export default function Home() {
   const [playerX, setPlayerX] = useState(220);
   const [toast, setToast] = useState(null);
   const [subtitle, setSubtitle] = useState(null);
+  const [machinePaused, setMachinePaused] = useState(false);
   const eduRef = useRef(game.player.edu);
   useEffect(() => { eduRef.current = game.player.edu; }, [game.player.edu]);
 
@@ -64,6 +65,7 @@ export default function Home() {
         }
       }),
       gameEvents.on('eliteDefeated', () => { game.eduGameplayDefeatElite(); setToast({ text: '✨ הבסת את השומר! חזרו לדאטה להמשך.', t: Date.now() }); }),
+      gameEvents.on('requestPause', setMachinePaused),
     ];
     return () => offs.forEach(o => o());
   }, []);
@@ -84,7 +86,7 @@ export default function Home() {
 
   if (!game.player.nickname) return <Onboarding />;
 
-  const paused = overlay !== null;
+  const paused = overlay !== null || machinePaused;
   const closeOverlay = () => { setOverlay(null); setNpcKey(null); setQuestId(null); };
   const startQuest = id => { setQuestId(id); setOverlay(id === 'final' ? 'final' : 'quest'); };
   const onQuestComplete = id => { if (id === 'final') game.completeFinal(); else game.completeQuest(id); };
