@@ -96,10 +96,16 @@ export default function Home() {
   useEffect(() => {
     const onKey = e => {
       if (e.key !== 'Escape') return;
-      if (overlay) { setOverlay(null); setNpcKey(null); setQuestId(null); }
-      // Mission modals are driven by gameState; ESC advances them forward, never back.
-      if (gameState === 'briefing') gameEvents.emit('missionStart');
-      else if (gameState === 'completed') gameEvents.emit('machineContinue');
+      // Menu overlay open (questlog/inventory/map/journal/dialogue/quest) → close it.
+      if (overlay) { setOverlay(null); setNpcKey(null); setQuestId(null); setGameState('playing'); return; }
+      // Don't interrupt a scene swap in progress.
+      if (gameState === 'transition') return;
+      // Pre-mission briefing → cancel back to hub (don't auto-start the mission).
+      if (gameState === 'briefing') { gameEvents.emit('machineExit'); setGameState('playing'); return; }
+      // Post-mission debrief → advance (returns to hub via RegionScene).
+      if (gameState === 'completed') { gameEvents.emit('machineContinue'); return; }
+      // Console puzzle open (paused, no overlay) → close the puzzle only.
+      if (gameState === 'paused') { gameEvents.emit('stageConsoleClose'); setGameState('playing'); return; }
       setGameState('playing');
     };
     window.addEventListener('keydown', onKey);
