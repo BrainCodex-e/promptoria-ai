@@ -1,13 +1,18 @@
 import React from 'react';
 import { useGame } from './GameProvider';
-import { regions, finalRegion, avatars } from '@/lib/gameData';
+import { avatars } from '@/lib/gameData';
+import { STAGES, stageStatus } from '@/lib/stages';
 
 export default function GameHUD({ nearby, playerX, onOpen }) {
   const game = useGame();
   const avatar = avatars.find(a => a.id === game.player.avatarId) || avatars[0];
-  const next = regions.find(r => !game.player.completed.includes(r.id));
-  const active = nearby?.npc ? (regions.find(r => r.npcKey === nearby.npc) || finalRegion) : (game.player.completed.length === regions.length ? finalRegion : next);
-  const objective = game.player.finalDone ? 'המסע הושלם! כל הכבוד 🏆' : (active ? active.quest : 'הכפר פרומפטוריה');
+  const completed = game.player.completed || [];
+  const allDone = STAGES.every(s => completed.includes(s.id));
+  const currentStage = STAGES.find(s => stageStatus(completed, s.id) === 'available');
+  const nearStage = nearby?.npc ? STAGES.find(s => s.id === nearby.npc) : null;
+  const objective = allDone ? 'כל השלבים הושלמו! 🏆' : (nearStage ? `${nearStage.emoji} ${nearStage.title}` : (currentStage ? `${currentStage.emoji} ${currentStage.title} — ${currentStage.hint}` : 'מרכז המכונות'));
+  // Map player X (0..1800) across the minimap width.
+  const HUB_W = 1800;
   const slots = [
     { key: 'E', label: nearby?.questObject ? 'בחינה' : 'אינטראקציה', on: !!(nearby?.npc || nearby?.questObject) },
     { key: 'J', label: 'חרב', on: true, act: () => {} },
@@ -28,10 +33,10 @@ export default function GameHUD({ nearby, playerX, onOpen }) {
           </div>
         </div>
         <div className="hud-tc">
-          <b>כפר פרומפטוריה</b>
+          <b>מרכז המכונות</b>
           <div className="minimap" aria-hidden="true">
-            {regions.map(r => <i key={r.id} className={game.player.completed.includes(r.id) ? 'dot done' : 'dot'} style={{ right: (r.x / 3900 * 100) + '%' }} />)}
-            <i className="player-dot" style={{ right: (playerX / 3900 * 100) + '%' }} />
+            {STAGES.map(s => <i key={s.id} className={completed.includes(s.id) ? 'dot done' : 'dot'} style={{ right: (s.portalX / HUB_W * 100) + '%' }} />)}
+            <i className="player-dot" style={{ right: (Math.min(Math.max(playerX, 0), HUB_W) / HUB_W * 100) + '%' }} />
           </div>
         </div>
         <div className="hud-tr"><small>משימה פעילה</small><b>{objective}</b></div>

@@ -1,17 +1,20 @@
 import React from 'react';
 import { useGame } from './GameProvider';
-import { regions, finalRegion } from '@/lib/gameData';
+import { STAGES, stageStatus } from '@/lib/stages';
 import { WG_EDU_QUESTS, CONCEPTS, CONCEPT_ORDER, currentEduQuest, currentEduStep, objectiveStatus, objectiveMet, KNOWLEDGE_LABEL } from '@/lib/curriculum';
-import { Lock, Check, BookOpen } from 'lucide-react';
+import { Lock, BookOpen } from 'lucide-react';
 
+// Quest log — shows the 4-stage progression as the primary quest line, the
+// Whispering Grove educational chain (if started), and learned concepts.
 export default function QuestLog({ onClose, onOpenJournal }) {
   const game = useGame();
-  const all = [...regions, finalRegion];
-  const edu = game.player.edu;
+  const completed = game.player.completed || [];
+  const edu = game.player.edu || { questIndex: -1, stepIndex: 0, progress: {} };
+  const knowledge = game.player.knowledge || {};
   const quest = currentEduQuest(edu);
   const step = currentEduStep(edu);
-  const knowledge = game.player.knowledge;
-  const regionDone = game.player.completed.includes('training');
+  const eduStarted = edu.questIndex >= 0;
+  const allStagesDone = STAGES.every(s => completed.includes(s.id));
 
   return (
     <div className="modal-bg" dir="rtl" role="dialog" aria-modal="true">
@@ -19,27 +22,55 @@ export default function QuestLog({ onClose, onOpenJournal }) {
         <button className="icon-btn float-left" onClick={onClose} aria-label="סגירה">✕</button>
         <h2 className="pixel-title">יומן משימות</h2>
 
+        <h3 style={{ marginTop: '.4rem', color: '#4c1d95' }}>שלבי המסע</h3>
         <div className="wg-chain">
-          <b className="wg-chain-title">🌲 שרשרת יער הלחישות — למידה אקדמית</b>
-          {WG_EDU_QUESTS.map(q => {
-            const isCurrent = quest && edu.questIndex === q.id - 1;
-            const isDone = regionDone || edu.questIndex > q.id - 1;
+          <b className="wg-chain-title">⚙ מכונת הלמידה — 4 שלבי התקדמות</b>
+          {STAGES.map((s, i) => {
+            const st = stageStatus(completed, s.id);
+            const isCurrent = st === 'available';
+            const isDone = st === 'completed';
             return (
-              <div key={q.id} className={'wg-chain-row' + (isCurrent ? ' current' : isDone ? ' done' : ' locked')}>
-                <b>{isDone ? '✓' : isCurrent ? '▶' : '🔒'} משימה {q.id} — {q.title}</b>
-                <div style={{ fontSize: '.78rem', color: '#4c1d95' }}>{q.summary}</div>
-                {isCurrent && step && (
+              <div key={s.id} className={'wg-chain-row' + (isCurrent ? ' current' : isDone ? ' done' : ' locked')}>
+                <b>{isDone ? '✓' : isCurrent ? '▶' : '🔒'} שלב {i + 1} — {s.title} ({s.subtitle})</b>
+                <div style={{ fontSize: '.78rem', color: '#4c1d95' }}>{s.brief[0].text}</div>
+                {isCurrent && (
                   <div className="wg-dialog-stage" style={{ marginTop: '.3rem' }}>
-                    שלב נוכחי: {step.type === 'gameplay' ? 'משימת שטח — ' + (objectiveStatus(step.objective, edu.progress).text) : step.type === 'turnin' ? 'מוכן להגשה אצל דאטה' : 'שיחה/שאלה אצל דאטה'}
-                    {step.type === 'gameplay' && objectiveMet(step.objective, edu.progress) ? ' ✓ חזרו לדאטה' : ''}
+                    {s.hint} — גשו לשער במרכז המכונות ולחצו E
                   </div>
                 )}
               </div>
             );
           })}
+          {allStagesDone && (
+            <div className="wg-return" style={{ background: '#dcfce7', color: '#166534', border: '1px solid #166534' }}>
+              ✓ כל ארבעת השלבים הושלמו!
+            </div>
+          )}
         </div>
 
-        <button className="pixel-button" style={{ marginTop: '.8rem', display: 'inline-flex', alignItems: 'center', gap: '.4rem' }} onClick={onOpenJournal || (() => game && null)}>
+        {eduStarted && (
+          <div className="wg-chain" style={{ marginTop: '.8rem' }}>
+            <b className="wg-chain-title">🌲 שרשרת יער הלחישות — למידה אקדמית</b>
+            {WG_EDU_QUESTS.map(q => {
+              const isCurrent = quest && edu.questIndex === q.id - 1;
+              const isDone = edu.questIndex > q.id - 1;
+              return (
+                <div key={q.id} className={'wg-chain-row' + (isCurrent ? ' current' : isDone ? ' done' : ' locked')}>
+                  <b>{isDone ? '✓' : isCurrent ? '▶' : '🔒'} משימה {q.id} — {q.title}</b>
+                  <div style={{ fontSize: '.78rem', color: '#4c1d95' }}>{q.summary}</div>
+                  {isCurrent && step && (
+                    <div className="wg-dialog-stage" style={{ marginTop: '.3rem' }}>
+                      שלב נוכחי: {step.type === 'gameplay' ? 'משימת שטח — ' + (objectiveStatus(step.objective, edu.progress).text) : step.type === 'turnin' ? 'מוכן להגשה אצל דאטה' : 'שיחה/שאלה אצל דאטה'}
+                      {step.type === 'gameplay' && objectiveMet(step.objective, edu.progress) ? ' ✓ חזרו לדאטה' : ''}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        <button className="pixel-button" style={{ marginTop: '.8rem', display: 'inline-flex', alignItems: 'center', gap: '.4rem' }} onClick={onOpenJournal || (() => {})}>
           <BookOpen size={16} /> פתח יומן לקחים
         </button>
 
@@ -56,18 +87,6 @@ export default function QuestLog({ onClose, onOpenJournal }) {
             );
           })}
         </div>
-
-        <h3 style={{ marginTop: '1rem', color: '#4c1d95' }}>אזורים</h3>
-        {all.map(r => {
-          const open = game.isUnlocked(r.id);
-          const done = r.id === 'final' ? game.player.finalDone : game.player.completed.includes(r.id);
-          return (
-            <div key={r.id} className={open ? 'questlog-row' : 'questlog-row locked'}>
-              <b>{r.icon} {r.name}</b>
-              <span>{done ? <><Check /> {r.quest}</> : open ? r.quest : <><Lock /> נעול</>}</span>
-            </div>
-          );
-        })}
       </div>
     </div>
   );

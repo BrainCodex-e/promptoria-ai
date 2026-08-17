@@ -175,22 +175,43 @@ export default class TownScene extends Phaser.Scene {
     gameEvents.emit('missionBriefing', { stageId: this._lastPortal.stage.id });
   }
 
-  // J/S slash — a short, non-blocking sword swing. The swing lock is always
-  // released by a timer (300ms) so it can never permanently freeze controls,
-  // even if the visual tween is interrupted or the player walks mid-swing.
+  // J/S slash — a visible animated sword swing. A bright crescent sweeps from
+  // top to bottom in the facing direction, with a white core flash and a
+  // player tilt. The swing lock is always released by a timer (320ms) so it
+  // can never freeze controls.
   _swing() {
     if (this._swinging) return;
     this._swinging = true;
     this._playBlip(280);
-    const cx = this.player.x + this.facing * 34, cy = this.player.y - 44;
+    const dir = this.facing;
+    const cx = this.player.x + dir * 30, cy = this.player.y - 44;
+    const a0 = dir > 0 ? -1.25 : Math.PI + 1.25;
+    const a1 = dir > 0 ? 1.25 : Math.PI - 1.25;
+
+    // The slash graphic is re-drawn each frame along an arc to simulate a
+    // sweeping blade (a static arc that just fades looks lifeless).
     const fx = this.add.graphics().setDepth(40);
-    fx.lineStyle(5, 0x06b6d4, 1);
-    fx.beginPath();
-    fx.arc(cx, cy, 30, this.facing > 0 ? -0.9 : Math.PI - 0.9, this.facing > 0 ? 0.9 : Math.PI + 0.9, false);
-    fx.strokePath();
-    this.tweens.add({ targets: fx, alpha: { from: 1, to: 0 }, duration: 250, onComplete: () => fx.destroy() });
-    this.tweens.add({ targets: this.player, angle: { from: 0, to: this.facing * -15 }, duration: 90, yoyo: true, ease: 'Quad.out' });
-    this.time.delayedCall(300, () => { if (this.player) this.player.setAngle(0); this._swinging = false; });
+    const sweep = { t: 0 };
+    this.tweens.add({
+      targets: sweep, t: 1, duration: 260, ease: 'Quad.out',
+      onUpdate: () => {
+        fx.clear();
+        const cur = Phaser.Math.Linear(a0, a1, sweep.t);
+        const span = 1.1;
+        // outer glow
+        fx.lineStyle(14, 0x06b6d4, 0.18);
+        fx.beginPath(); fx.arc(cx, cy, 42, cur - span, cur + span, false); fx.strokePath();
+        // bright blade
+        fx.lineStyle(8, 0x22d3ee, 0.85);
+        fx.beginPath(); fx.arc(cx, cy, 40, cur - span, cur + span, false); fx.strokePath();
+        // white core
+        fx.lineStyle(4, 0xffffff, 0.95);
+        fx.beginPath(); fx.arc(cx, cy, 40, cur - span * 0.6, cur + span * 0.6, false); fx.strokePath();
+      },
+      onComplete: () => fx.destroy(),
+    });
+    this.tweens.add({ targets: this.player, angle: { from: 0, to: dir * -18 }, duration: 110, yoyo: true, ease: 'Quad.out' });
+    this.time.delayedCall(320, () => { if (this.player) this.player.setAngle(0); this._swinging = false; });
   }
 
   // Refresh portal visuals when progress changes (PhaserGame calls this).

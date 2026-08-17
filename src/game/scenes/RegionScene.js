@@ -411,21 +411,34 @@ export default class RegionScene extends Phaser.Scene {
     }
   }
 
+  // Visible animated sword swing (non-combat stages). Sweeping crescent blade.
   _swing() {
     if (this._swinging) return;
     this._swinging = true;
     this._playBlip(280);
-    const cx = this.player.x + this.facing * 34, cy = this.player.y - 44;
+    const dir = this.facing;
+    const cx = this.player.x + dir * 30, cy = this.player.y - 44;
+    const a0 = dir > 0 ? -1.25 : Math.PI + 1.25;
+    const a1 = dir > 0 ? 1.25 : Math.PI - 1.25;
     const fx = this.add.graphics().setDepth(13);
-    fx.lineStyle(5, 0x06b6d4, 1);
-    fx.beginPath();
-    fx.arc(cx, cy, 30, this.facing > 0 ? -0.9 : Math.PI - 0.9, this.facing > 0 ? 0.9 : Math.PI + 0.9, false);
-    fx.strokePath();
-    this.tweens.add({ targets: fx, alpha: { from: 1, to: 0 }, duration: 250, onComplete: () => fx.destroy() });
+    const sweep = { t: 0 };
     this.tweens.add({
-      targets: this.player, angle: { from: 0, to: this.facing * -15 }, duration: 90, yoyo: true, ease: 'Quad.out',
-      onComplete: () => { this.player.setAngle(0); this._swinging = false; }
+      targets: sweep, t: 1, duration: 260, ease: 'Quad.out',
+      onUpdate: () => {
+        fx.clear();
+        const cur = Phaser.Math.Linear(a0, a1, sweep.t);
+        const span = 1.1;
+        fx.lineStyle(14, 0x06b6d4, 0.18);
+        fx.beginPath(); fx.arc(cx, cy, 42, cur - span, cur + span, false); fx.strokePath();
+        fx.lineStyle(8, 0x22d3ee, 0.85);
+        fx.beginPath(); fx.arc(cx, cy, 40, cur - span, cur + span, false); fx.strokePath();
+        fx.lineStyle(4, 0xffffff, 0.95);
+        fx.beginPath(); fx.arc(cx, cy, 40, cur - span * 0.6, cur + span * 0.6, false); fx.strokePath();
+      },
+      onComplete: () => fx.destroy(),
     });
+    this.tweens.add({ targets: this.player, angle: { from: 0, to: dir * -18 }, duration: 110, yoyo: true, ease: 'Quad.out' });
+    this.time.delayedCall(320, () => { if (this.player) this.player.setAngle(0); this._swinging = false; });
   }
 
   // ── Machine World combat (J / S = slash) ───────────────────────────────────
@@ -435,22 +448,35 @@ export default class RegionScene extends Phaser.Scene {
     this.attacking = true;
     this.attackCooldown = 18; // ~300 ms cooldown
     this._playBlip(280);
-    const cx = this.player.x + this.facing * 30, cy = this.player.y - 44;
-    const a0 = this.facing > 0 ? -1.1 : Math.PI - 1.1;
-    const a1 = this.facing > 0 ? 1.1 : Math.PI + 1.1;
+    const dir = this.facing;
+    const cx = this.player.x + dir * 30, cy = this.player.y - 44;
+    const a0 = dir > 0 ? -1.25 : Math.PI + 1.25;
+    const a1 = dir > 0 ? 1.25 : Math.PI - 1.25;
+    // Animated sweeping blade — re-drawn each frame along the arc.
     const fx = this.add.graphics().setDepth(13);
-    // Bright cyan crescent slash with a soft glow — matches the Machine World UI.
-    fx.lineStyle(12, 0x00f2ff, 0.28); fx.beginPath(); fx.arc(cx, cy, 40, a0, a1, false); fx.strokePath();
-    fx.lineStyle(7, 0x00f2ff, 0.9); fx.beginPath(); fx.arc(cx, cy, 40, a0, a1, false); fx.strokePath();
-    fx.lineStyle(3, 0xffffff, 0.95); fx.beginPath(); fx.arc(cx, cy, 40, a0, a1, false); fx.strokePath();
-    this.tweens.add({ targets: fx, alpha: { from: 1, to: 0 }, duration: 280, onComplete: () => fx.destroy() });
-    this.tweens.add({ targets: this.player, angle: { from: 0, to: this.facing * -12 }, duration: 90, yoyo: true, ease: 'Quad.out' });
-    const hitX = this.player.x + this.facing * 40;
+    const sweep = { t: 0 };
+    this.tweens.add({
+      targets: sweep, t: 1, duration: 280, ease: 'Quad.out',
+      onUpdate: () => {
+        fx.clear();
+        const cur = Phaser.Math.Linear(a0, a1, sweep.t);
+        const span = 1.1;
+        fx.lineStyle(14, 0x00f2ff, 0.22);
+        fx.beginPath(); fx.arc(cx, cy, 44, cur - span, cur + span, false); fx.strokePath();
+        fx.lineStyle(8, 0x22d3ee, 0.9);
+        fx.beginPath(); fx.arc(cx, cy, 42, cur - span, cur + span, false); fx.strokePath();
+        fx.lineStyle(4, 0xffffff, 0.95);
+        fx.beginPath(); fx.arc(cx, cy, 42, cur - span * 0.6, cur + span * 0.6, false); fx.strokePath();
+      },
+      onComplete: () => fx.destroy(),
+    });
+    this.tweens.add({ targets: this.player, angle: { from: 0, to: dir * -18 }, duration: 110, yoyo: true, ease: 'Quad.out' });
+    const hitX = this.player.x + dir * 40;
     (this.enemies || []).forEach(e => {
       if (!e.alive || !e.sprite.active) return;
-      if (Math.abs(e.sprite.x - hitX) < 52 && Math.abs(e.sprite.y - this.player.y) < 80) this._hitEnemy(e);
+      if (Math.abs(e.sprite.x - hitX) < 56 && Math.abs(e.sprite.y - this.player.y) < 80) this._hitEnemy(e);
     });
-    this.time.delayedCall(300, () => { this.attacking = false; });
+    this.time.delayedCall(320, () => { this.attacking = false; });
   }
 
   _hitEnemy(e) {
