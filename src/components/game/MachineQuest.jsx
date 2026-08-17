@@ -32,12 +32,6 @@ export default function MachineQuest() {
     return () => window.removeEventListener('keydown', onKey);
   }, [phase]);
 
-  // Pause the Phaser game while a modal (briefing/debrief) is on screen, so J
-  // can't attack behind the modal and the player never feels stuck.
-  useEffect(() => {
-    gameEvents.emit('requestPause', active && (phase === 'briefing' || phase === 'complete'));
-  }, [active, phase]);
-
   if (!active) return null;
 
   const overlay = { position: 'absolute', inset: 0, zIndex: 50, display: 'grid', placeItems: 'center', background: 'rgba(8,16,26,0.72)', fontFamily: 'Rubik, Arial, sans-serif', padding: '1rem' };

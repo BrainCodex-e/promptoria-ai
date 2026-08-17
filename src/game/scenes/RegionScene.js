@@ -422,6 +422,7 @@ export default class RegionScene extends Phaser.Scene {
       gameEvents.emit('machineKill', { kills: this.kills, total: 3 });
       if (this.kills >= 3 && this.questState === 'active') {
         this.questState = 'complete';
+        this.locked = true; // freeze the player behind the debrief modal
         gameEvents.emit('machineComplete');
       }
     }
