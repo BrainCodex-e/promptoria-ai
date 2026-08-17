@@ -2,9 +2,12 @@ import Phaser from 'phaser';
 import { WG_KEYS } from '@/game/assets/whisperingGrove';
 
 /**
- * MapGenerator reads a map data object and constructs the level in a Phaser
- * scene using illustrated image assets. Collision is always invisible and
- * separate from the visible artwork. Reusable across any map.
+ * MapGenerator reads a map data object and constructs the level using illustrated
+ * image assets. Collision is always invisible and separate from the artwork.
+ * All object sizes use setDisplaySize (never setScale on large source images, so
+ * no giant objects). Backgrounds/foreground are tiled (never stretched), so no
+ * blur or huge flowers. Every image addition is guarded so a missing texture
+ * never renders Phaser's checkerboard placeholder.
  */
 export default class MapGenerator {
   constructor(scene, mapData) {
@@ -43,37 +46,38 @@ export default class MapGenerator {
     return this;
   }
 
-  // ─── Parallax background (5 layers) ───────────────────────────────────────
+  // ─── Parallax background (tiled, never stretched) ─────────────────────────
 
-  _addBgLayer(key, scrollFactor, depth, alpha = 1) {
-    const src = this.tex(key);
-    if (!src) return;
-    const scale = Math.max(this.map.width / src.width, this.H / src.height);
-    this.scene.add.image(this.map.width / 2, this.H / 2, key)
-      .setDisplaySize(src.width * scale, src.height * scale)
+  _addBgLayer(key, scrollFactor, depth, tileScale = 0.5, alpha = 1) {
+    if (!this.tex(key)) return;
+    const ts = this.scene.add.tileSprite(this.map.width / 2, this.H / 2, this.map.width, this.H, key)
       .setDepth(depth).setScrollFactor(scrollFactor).setAlpha(alpha);
+    ts.setTileScale(tileScale, tileScale);
   }
 
   _buildBackground() {
-    this._addBgLayer(WG_KEYS.bgFar, 0.15, -10);
-    this._addBgLayer(WG_KEYS.bgMid, 0.25, -9);
-    this._addBgLayer(WG_KEYS.bgNear, 0.50, -8);
-    this._addBgLayer(WG_KEYS.bgNearForeground, 0.80, -7, 0.6);
+    this._addBgLayer(WG_KEYS.bgFar, 0.15, -10, 0.5);
+    this._addBgLayer(WG_KEYS.bgMid, 0.25, -9, 0.55);
+    this._addBgLayer(WG_KEYS.bgNear, 0.50, -8, 0.6);
+    this._addBgLayer(WG_KEYS.bgNearForeground, 0.80, -7, 0.6, 0.6);
   }
 
-  // ─── Giant trees (scenery, no collision) ──────────────────────────────────
+  // ─── Giant trees (scenery, no collision, sized via setDisplaySize) ────────
 
   _buildTrees() {
-    const treeKey = { hollow: WG_KEYS.treeHollow, leafy: WG_KEYS.treeLeafy, stump: WG_KEYS.treeStump };
+    const treeKey = { hollow: WG_KEYS.treeHollow, leafy: WG_KEYS.treeLeafy };
     (this.map.trees || []).forEach(t => {
       const key = treeKey[t.type];
-      if (!key || !this.tex(key)) return;
+      const src = this.tex(key);
+      if (!src) return;
+      const h = t.height || 360;
+      const w = h * (src.width / src.height);
       this.scene.add.image(t.x, this.sy(t.y), key)
-        .setOrigin(0.5, 1).setScale(t.scale || 1).setDepth(t.depth != null ? t.depth : 2);
+        .setOrigin(0.5, 1).setDisplaySize(w, h).setDepth(t.depth != null ? t.depth : 2);
     });
   }
 
-  // ─── Platforms (invisible collision + visible art) ─────────────────────────
+  // ─── Platforms (invisible collision + visible art) ────────────────────────
 
   _buildPlatforms() {
     this.platforms = this.scene.physics.add.staticGroup();
@@ -84,22 +88,22 @@ export default class MapGenerator {
     const top = this.sy(p.y);
     const w = p.x2 - p.x1;
     const cx = (p.x1 + p.x2) / 2;
-    // Invisible collision surface — thin strip at the grass surface.
     const collisionH = p.type === 'branch' ? 16 : 20;
     const body = this.scene.physics.add.staticImage(cx, top + collisionH / 2, 'pixel')
       .setDisplaySize(w, collisionH).refreshBody().setVisible(false);
     this.platforms.add(body);
-    // Visible artwork only.
     if (p.type === 'grass') this._drawGrassPlatform(p, top, w);
     else if (p.type === 'branch') this._drawBranchPlatform(p, top, w);
-    else this._drawIslandPlatform(p, top, w); // rock + hidden
+    else this._drawIslandPlatform(p, top, w);
   }
 
   _drawGrassPlatform(p, top, w) {
     const tileW = 128, tileH = 96;
     if (w < 160) { this._drawIslandPlatform(p, top, w); return; }
-    this.scene.add.image(p.x1, top, WG_KEYS.platLeft).setOrigin(0, 0).setDisplaySize(tileW, tileH).setDepth(3);
-    this.scene.add.image(p.x2 - tileW, top, WG_KEYS.platRight).setOrigin(0, 0).setDisplaySize(tileW, tileH).setDepth(3);
+    if (this.tex(WG_KEYS.platLeft))
+      this.scene.add.image(p.x1, top, WG_KEYS.platLeft).setOrigin(0, 0).setDisplaySize(tileW, tileH).setDepth(3);
+    if (this.tex(WG_KEYS.platRight))
+      this.scene.add.image(p.x2 - tileW, top, WG_KEYS.platRight).setOrigin(0, 0).setDisplaySize(tileW, tileH).setDepth(3);
     const midStart = p.x1 + tileW, midW = w - 2 * tileW;
     if (midW > 0 && this.tex(WG_KEYS.platMid)) {
       const src = this.tex(WG_KEYS.platMid);
@@ -110,8 +114,8 @@ export default class MapGenerator {
   }
 
   _drawBranchPlatform(p, top, w) {
-    const tileW = 128, tileH = 64;
     if (!this.tex(WG_KEYS.platBranch)) return;
+    const tileW = 128, tileH = 64;
     const src = this.tex(WG_KEYS.platBranch);
     const ts = this.scene.add.tileSprite((p.x1 + p.x2) / 2, top, w, tileH, WG_KEYS.platBranch)
       .setOrigin(0.5, 0).setDepth(3);
@@ -192,33 +196,34 @@ export default class MapGenerator {
   // ─── Monsters ─────────────────────────────────────────────────────────────
 
   _monsterKey(type) {
-    return {
-      slime: WG_KEYS.monSlime, mushroom: WG_KEYS.monMushroom, boar: WG_KEYS.monBoar,
-      wisp: WG_KEYS.monWisp, golem: WG_KEYS.monGolem,
-    }[type];
+    if (type === 'wisp') return WG_KEYS.monWisp;   // generated, additive glow
+    if (type === 'boar') return 'npc_boar';        // existing transparent sprite
+    return 'creature_snail';                       // slime / mushroom / golem placeholder
   }
 
   _buildMonsters() {
     this.monsterGroup = this.scene.physics.add.group();
     this.map.monsterSpawns.forEach(s => {
-      const key = this._monsterKey(s.type);
-      if (!key || !this.tex(key)) return;
       const flying = s.type === 'wisp';
+      const key = this._monsterKey(s.type);
+      if (!this.tex(key)) return;
       const m = this.scene.physics.add.sprite(s.x, this.sy(s.y), key)
-        .setOrigin(0.5, 1).setScale(s.scale || 2).setCollideWorldBounds(true).setDepth(10);
+        .setOrigin(0.5, 1).setCollideWorldBounds(true).setDepth(10);
       if (flying) {
+        const src = this.tex(key);
+        const h = s.height || 60;
+        m.setOrigin(0.5, 0.5).setDisplaySize(h * src.width / src.height, h);
         m.body.setAllowGravity(false);
-        m.setOrigin(0.5, 0.5).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.95);
+        m.setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.95);
         m.setData('phase', Math.random() * Math.PI * 2);
       } else {
+        m.setScale(s.scale || 2);
         this.scene.physics.add.collider(m, this.platforms);
+        const anim = s.type === 'boar' ? 'boar_idle' : 'snail_walk';
+        if (this.scene.anims.exists(anim)) m.play(anim);
       }
-      m.setData('origin', s.x);
-      m.setData('range', s.range);
-      m.setData('dir', 1);
-      m.setData('alive', true);
-      m.setData('flying', flying);
-      m.setData('type', s.type);
+      m.setData('origin', s.x); m.setData('range', s.range); m.setData('dir', 1);
+      m.setData('alive', true); m.setData('flying', flying); m.setData('type', s.type);
       this.monsterGroup.add(m);
       this.monsters.push(m);
     });
@@ -258,27 +263,19 @@ export default class MapGenerator {
 
   _buildDecorations() {
     const propMap = {
-      mushroom: WG_KEYS.propMushroom, flower: WG_KEYS.propFlower, crystal: WG_KEYS.propCrystal,
-      log: WG_KEYS.propLog, bush: WG_KEYS.propBush, fern: WG_KEYS.propFern,
-      rock: WG_KEYS.propRock, lantern: WG_KEYS.propLantern, sign: WG_KEYS.propSign,
-      stump: WG_KEYS.treeStump,
+      mushroom: WG_KEYS.propMushroom, fern: WG_KEYS.propFern,
+      bush: WG_KEYS.propBush, rock: WG_KEYS.propRock,
     };
-    const sizes = { mushroom: 48, flower: 40, crystal: 44, log: 90, bush: 70, fern: 60, rock: 60, lantern: 80, sign: 70, stump: 60 };
+    const sizes = { mushroom: 48, fern: 60, bush: 70, rock: 60 };
     this.map.decorations.forEach(d => {
       const key = propMap[d.type];
       if (!key || !this.tex(key)) return;
       const x = d.x, y = this.sy(d.y);
-      const img = this.scene.add.image(x, y, key).setOrigin(0.5, 1)
+      this.scene.add.image(x, y, key).setOrigin(0.5, 1)
         .setDisplaySize(sizes[d.type], sizes[d.type]).setDepth(6);
-      if (d.type === 'flower' && !this.scene.reducedMotion) {
-        this.scene.tweens.add({ targets: img, angle: 4, duration: 2000, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
-      }
-      if (d.type === 'lantern') {
-        this.scene.tweens.add({ targets: img, alpha: { from: 0.85, to: 1 }, duration: 1600, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
-      }
     });
     // Auto-populate platform ends with small props for richness.
-    const opts = [WG_KEYS.propMushroom, WG_KEYS.propFlower, WG_KEYS.propFern, WG_KEYS.propCrystal];
+    const opts = [WG_KEYS.propMushroom, WG_KEYS.propFern, WG_KEYS.propBush, WG_KEYS.propRock];
     let pi = 0;
     this.map.platforms.forEach(p => {
       if (p.id === 'P1' || p.type === 'hidden' || (p.x2 - p.x1) < 240) return;
@@ -291,68 +288,29 @@ export default class MapGenerator {
     });
   }
 
-  // ─── Foreground overlay + ambient effects ────────────────────────────────
+  // ─── Foreground overlay + ambient particles ──────────────────────────────
 
   _buildForeground() {
     const src = this.tex(WG_KEYS.bgForeground);
     if (src) {
-      const scale = this.map.width / src.width;
-      this.scene.add.image(this.map.width / 2, this.H, WG_KEYS.bgForeground)
-        .setOrigin(0.5, 1).setDisplaySize(this.map.width, src.height * scale)
+      const stripH = this.H * 0.3;
+      const s = stripH / src.height;
+      const ts = this.scene.add.tileSprite(this.map.width / 2, this.H - stripH / 2, this.map.width, stripH, WG_KEYS.bgForeground)
         .setDepth(15).setScrollFactor(1.15);
+      ts.setTileScale(s, s);
     }
     if (this.scene.reducedMotion) return;
-
-    // Magic dust particles
+    // Magic dust particles (existing transparent spritesheet — no checkerboard)
     for (let i = 0; i < 14; i++) {
       const p = this.scene.add.sprite(
         Phaser.Math.Between(0, this.map.width),
         Phaser.Math.Between(80, this.H - 250), 'fx_shine'
-      ).setScale(2).setDepth(14).setAlpha(0.7);
+      ).setScale(1.5).setDepth(14).setAlpha(0.7);
       p.play('shine');
       this.scene.tweens.add({
         targets: p, y: p.y - 70, alpha: 0.15,
         duration: 4000 + Math.random() * 3000, yoyo: true, repeat: -1, ease: 'Sine.inOut'
       });
     }
-    // Butterflies
-    if (this.tex(WG_KEYS.fxButterfly)) {
-      for (let i = 0; i < 5; i++) {
-        const b = this.scene.add.sprite(
-          Phaser.Math.Between(0, this.map.width), Phaser.Math.Between(120, this.H - 300), WG_KEYS.fxButterfly
-        ).setScale(1.5).setDepth(13).setAlpha(0.9);
-        this._wander(b);
-      }
-    }
-    // Falling leaves
-    if (this.tex(WG_KEYS.fxLeaf)) {
-      for (let i = 0; i < 10; i++) this._fallingLeaf();
-    }
-  }
-
-  _wander(b) {
-    this.scene.tweens.add({
-      targets: b,
-      x: b.x + Phaser.Math.Between(-220, 220),
-      y: b.y + Phaser.Math.Between(-70, 70),
-      duration: 5000 + Math.random() * 3000,
-      ease: 'Sine.inOut',
-      onComplete: () => { b.flipX = !b.flipX; this._wander(b); }
-    });
-  }
-
-  _fallingLeaf() {
-    const l = this.scene.add.sprite(
-      Phaser.Math.Between(0, this.map.width), -50, WG_KEYS.fxLeaf
-    ).setScale(1.5).setDepth(13).setAlpha(0.7);
-    const fall = () => {
-      l.x = Phaser.Math.Between(0, this.map.width);
-      l.y = -50;
-      this.scene.tweens.add({
-        targets: l, y: this.H + 50, x: l.x + Phaser.Math.Between(-160, 160), angle: 360,
-        duration: 8000 + Math.random() * 4000, onComplete: fall
-      });
-    };
-    fall();
   }
 }

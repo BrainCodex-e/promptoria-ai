@@ -30,7 +30,7 @@ export default class MapScene extends Phaser.Scene {
 
     this.cameras.main.setBounds(0, 0, mapData.width, mapData.height);
     this.physics.world.setBounds(0, 0, mapData.width, mapData.height);
-    this.cameras.main.setZoom(1.3);
+    this.cameras.main.setZoom(0.7);
     this.cameras.main.setRoundPixels(true);
 
     this.gen = new MapGenerator(this, mapData).build();
@@ -38,11 +38,11 @@ export default class MapScene extends Phaser.Scene {
     // Player at the map's spawn point
     const sx = mapData.spawn.x, sy = this.H - mapData.spawn.y;
     this.player = this.physics.add.sprite(sx, sy, 'player_idle')
-      .setOrigin(0.5, 1).setScale(2).setCollideWorldBounds(true).setBounce(0).setDepth(12);
+      .setOrigin(0.5, 1).setScale(1.5).setCollideWorldBounds(true).setBounce(0).setDepth(12);
     this.player.body.setSize(28, 64).setOffset(18, 16);
     this.player.play('player-idle');
     this.dustSprite = this.add.sprite(this.player.x, this.player.y, 'fx_walk_dust')
-      .setScale(2).setDepth(11).setAlpha(0);
+      .setScale(1.5).setDepth(11).setAlpha(0);
 
     this.physics.add.collider(this.player, this.gen.platforms);
 
@@ -55,7 +55,9 @@ export default class MapScene extends Phaser.Scene {
       if (!this._climbOverlap && this._lastPortal) this._enterPortal(this._lastPortal);
     });
 
-    this.cameras.main.startFollow(this.player, true, 0.1, 0.1, 0, 40);
+    this.cameras.main.startFollow(this.player, true, 0.12, 0.12, 0, 30);
+    // Bias the player to ~36% from the left so more of the path ahead is visible.
+    this.cameras.main.setFollowOffset(-260, 0);
     this.events.on('resume', () => {
       input.left = input.right = input.jump = false;
       this.climbing = false;
