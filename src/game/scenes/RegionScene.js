@@ -8,6 +8,11 @@ import { createPlayer, playPlayerState, syncPlayerVisuals } from '../playerChara
 const WORLD_W = 1800, WORLD_H = 720, GROUND_Y = 580;
 const NPC_SPRITES = ['creature_snail', 'creature_bee', 'npc_boar'];
 const NPC_ANIMS = ['snail_walk', 'bee_fly', 'boar_idle'];
+const STAGE_BACKGROUNDS = {
+  stage2: ['stage2_bg', 610],
+  stage3: ['stage3_bg', 676],
+  stage4: ['stage4_bg', 770],
+};
 
 // Each character gets a distinct themed palette + decor motif.
 const THEMES = {
@@ -275,7 +280,7 @@ export default class RegionScene extends Phaser.Scene {
   // (handled by the React StageQuest overlay). No combat; the freeze-safe
   // machineContinue → Town flow is reused to return to the hub.
   _buildStageWorld() {
-    buildMachineBackground(this);
+    buildMachineBackground(this, ...STAGE_BACKGROUNDS[this.regionId]);
     this.platforms = this.physics.add.staticGroup();
     buildMachineGround(this, this.platforms);
     this._buildReturnPortal();
@@ -337,8 +342,8 @@ export default class RegionScene extends Phaser.Scene {
     if (this.locked) {
       this.player.setVelocityX(0);
     } else {
-      if (left && !right) { this.player.setVelocityX(-180); this.player.flipX = false; this.facing = -1; }
-      else if (right && !left) { this.player.setVelocityX(180); this.player.flipX = true; this.facing = 1; }
+      if (left && !right) { this.player.setVelocityX(-180); this.player.flipX = true; this.facing = -1; }
+      else if (right && !left) { this.player.setVelocityX(180); this.player.flipX = false; this.facing = 1; }
       else { this.player.setVelocityX(0); }
       if (jumpPressed && onGround) { this.player.setVelocityY(-540); this._playBlip(520); }
     }

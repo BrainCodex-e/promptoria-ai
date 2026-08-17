@@ -19,8 +19,8 @@ export function buildMachineBackground(scene, texture = 'machine_bg', groundSour
     .setScrollFactor(0)
     .setDepth(-30);
   if (groundSourceY) {
-    const scale = GROUND_Y / groundSourceY;
-    img.setOrigin(0.5, 0).setPosition(cam.width / 2, 0).setScale(scale);
+    const scale = Math.max(cam.width / img.width, cam.height / img.height);
+    img.setOrigin(0.5, 0).setPosition(cam.width / 2, GROUND_Y - groundSourceY * scale).setScale(scale);
     return img;
   }
   const scale = Math.max(cam.width / img.width, cam.height / img.height);
