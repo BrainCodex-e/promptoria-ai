@@ -1,20 +1,26 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { xpPerLevel, questXp, scrollXp, finalXp, regions } from '@/lib/gameData';
-import { currentStage, isStageReady } from '@/lib/whisperingGroveQuests';
+import { WG_EDU_QUESTS, currentGameplayObjective, EDU_QUEST_XP } from '@/lib/curriculum';
 
 const GameContext = createContext(null);
 const KEY = 'promptoria-v2';
+
+const freshEdu = { questIndex: -1, stepIndex: 0, progress: { kills: 0, collected: 0, locations: [], objects: [], elite: false } };
 const defaultState = {
   nickname: '', avatarId: 'wizard', xp: 0, completed: [], inventory: [],
   scrolls: [], finalDone: false, settings: { muted: false, reducedMotion: false },
-  wg: { stage: 0, kills: 0, collected: 0, locations: [], objects: [], elite: false },
-  wg02Unlocked: false,
+  edu: { ...freshEdu },
+  knowledge: {},
 };
 
 function load() {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
-    return { ...defaultState, ...saved, wg: { ...defaultState.wg, ...(saved.wg || {}) } };
+    return {
+      ...defaultState, ...saved,
+      edu: { ...defaultState.edu, ...(saved.edu || {}), progress: { ...defaultState.edu.progress, ...((saved.edu || {}).progress || {}) } },
+      knowledge: { ...(saved.knowledge || {}) },
+    };
   } catch { return { ...defaultState }; }
 }
 function levelOf(xp) { return Math.min(8, Math.floor(xp / xpPerLevel) + 1); }
@@ -33,48 +39,90 @@ export function GameProvider({ children }) {
   const completeFinal = () => setPlayer(p => p.finalDone ? p : { ...p, xp: p.xp + finalXp, finalDone: true, inventory: [...p.inventory, 'אבן החוכמה'] });
   const updateSettings = (s) => setPlayer(p => ({ ...p, settings: { ...p.settings, ...s } }));
 
-  // ── Whispering Grove quest chain ──────────────────────────────────────────
-  const wgStart = () => setPlayer(p => (p.wg && p.wg.stage > 0 ? p : {
-    ...p, wg: { stage: 1, kills: 0, collected: 0, locations: [], objects: [], elite: false },
-  }));
-  const wgKill = (type) => setPlayer(p => {
-    const st = currentStage(p.wg);
-    if (!st) return p;
-    const needs = st.objectives.some(o => o.kind === 'kill' && o.monster === type);
-    if (!needs) return p;
-    return { ...p, wg: { ...p.wg, kills: p.wg.kills + 1 } };
-  });
-  const wgCollect = () => setPlayer(p => ({ ...p, wg: { ...p.wg, collected: (p.wg.collected || 0) + 1 } }));
-  const wgVisit = (loc) => setPlayer(p => (p.wg.locations.includes(loc) ? p : { ...p, wg: { ...p.wg, locations: [...p.wg.locations, loc] } }));
-  const wgInteractObject = (obj) => setPlayer(p => (p.wg.objects.includes(obj) ? p : { ...p, wg: { ...p.wg, objects: [...p.wg.objects, obj] } }));
-  const wgDefeatElite = () => setPlayer(p => ({ ...p, wg: { ...p.wg, elite: true } }));
+  // ── Educational quest chain (Whispering Grove) ────────────────────────────
+  const eduStart = () => setPlayer(p => (p.edu.questIndex >= 0 ? p : { ...p, edu: { questIndex: 0, stepIndex: 0, progress: { kills: 0, collected: 0, locations: [], objects: [], elite: false } } }));
 
-  // Turn in the current stage at the NPC. Returns the outcome (read via a ref-like
-  // pattern through state: stage advances, or region completes on stage 6).
-  const wgTurnIn = () => setPlayer(p => {
-    const st = currentStage(p.wg);
-    if (!st || !isStageReady(st, p.wg)) return p;
-    const next = p.wg.stage + 1;
-    if (next <= 6) {
-      // Advance to next stage; reset per-stage progress (keep explored locations).
-      return {
-        ...p,
-        wg: { stage: next, kills: 0, collected: 0, locations: p.wg.locations, objects: [], elite: false },
-      };
-    }
-    // Stage 6 complete → complete the training region + unlock WG 02.
-    const r = regions.find(x => x.id === 'training');
+  const eduSetKnowledge = (concept, state) => setPlayer(p => {
+    if (!concept) return p;
+    const cur = p.knowledge[concept];
+    // Never downgrade a concept that's already further along.
+    const order = ['notIntroduced', 'introduced', 'practiced', 'mastered'];
+    if (cur && order.indexOf(cur) >= order.indexOf(state)) return p;
+    return { ...p, knowledge: { ...p.knowledge, [concept]: state } };
+  });
+
+  const eduAdvance = () => setPlayer(p => {
+    const q = WG_EDU_QUESTS[p.edu.questIndex];
+    if (!q) return p;
+    const nextStep = p.edu.stepIndex + 1;
+    if (nextStep >= q.steps.length) return p;
+    const nextIsGameplay = q.steps[nextStep].type === 'gameplay';
     return {
       ...p,
-      xp: p.xp + questXp,
-      completed: p.completed.includes('training') ? p.completed : [...p.completed, 'training'],
-      inventory: p.inventory.includes(r.item) ? p.inventory : [...p.inventory, r.item],
-      wg: { stage: 7, kills: 0, collected: 0, locations: p.wg.locations, objects: [], elite: false },
-      wg02Unlocked: true,
+      edu: {
+        ...p.edu,
+        stepIndex: nextStep,
+        progress: nextIsGameplay ? { kills: 0, collected: 0, locations: [], objects: [], elite: false } : p.edu.progress,
+      },
     };
   });
 
-  const reset = () => { localStorage.removeItem(KEY); setPlayer({ ...defaultState }); };
+  const _bump = (p, key) => ({ ...p, edu: { ...p.edu, progress: { ...p.edu.progress, [key]: (p.edu.progress[key] || 0) + 1 } } });
+  const _push = (p, key, val) => (p.edu.progress[key].includes(val) ? p : { ...p, edu: { ...p.edu, progress: { ...p.edu.progress, [key]: [...p.edu.progress[key], val] } } });
+
+  const eduGameplayKill = (type) => setPlayer(p => {
+    const obj = currentGameplayObjective(p.edu);
+    if (!obj || obj.kind !== 'kill' || obj.monster !== type) return p;
+    return _bump(p, 'kills');
+  });
+  const eduGameplayCollect = () => setPlayer(p => {
+    const obj = currentGameplayObjective(p.edu);
+    if (!obj || obj.kind !== 'collect') return p;
+    if ((p.edu.progress.collected || 0) >= obj.count) return p;
+    return _bump(p, 'collected');
+  });
+  const eduGameplayVisit = (loc) => setPlayer(p => {
+    const obj = currentGameplayObjective(p.edu);
+    if (!obj || obj.kind !== 'reach' || obj.location !== loc) return p;
+    return _push(p, 'locations', loc);
+  });
+  const eduGameplayInteract = (objId) => setPlayer(p => {
+    const obj = currentGameplayObjective(p.edu);
+    if (!obj || obj.kind !== 'interact' || obj.object !== objId) return p;
+    return _push(p, 'objects', objId);
+  });
+  const eduGameplayDefeatElite = () => setPlayer(p => {
+    const obj = currentGameplayObjective(p.edu);
+    if (!obj || obj.kind !== 'elite') return p;
+    return { ...p, edu: { ...p.edu, progress: { ...p.edu.progress, elite: true } } };
+  });
+
+  // Turn-in: award XP, master the quest's concepts, advance to the next quest
+  // (or, after the last quest, complete the training region).
+  const eduCompleteQuest = () => setPlayer(p => {
+    const q = WG_EDU_QUESTS[p.edu.questIndex];
+    if (!q) return p;
+    const mastered = {};
+    (q.masterConcepts || []).forEach(c => { mastered[c] = 'mastered'; });
+    const nextIndex = p.edu.questIndex + 1;
+    const base = {
+      ...p,
+      xp: p.xp + EDU_QUEST_XP,
+      knowledge: { ...p.knowledge, ...mastered },
+      edu: { questIndex: nextIndex, stepIndex: 0, progress: { kills: 0, collected: 0, locations: [], objects: [], elite: false } },
+    };
+    if (nextIndex >= WG_EDU_QUESTS.length) {
+      const r = regions.find(x => x.id === 'training');
+      return {
+        ...base,
+        completed: p.completed.includes('training') ? p.completed : [...p.completed, 'training'],
+        inventory: p.inventory.includes(r.item) ? p.inventory : [...p.inventory, r.item],
+      };
+    }
+    return base;
+  });
+
+  const reset = () => { localStorage.removeItem(KEY); setPlayer({ ...defaultState, edu: { ...freshEdu }, knowledge: {} }); };
 
   const isUnlocked = (regionId) => {
     if (regionId === 'final') return player.completed.length === regions.length;
@@ -84,7 +132,8 @@ export function GameProvider({ children }) {
 
   const value = {
     player, start, completeQuest, collectScroll, completeFinal, updateSettings, reset, isUnlocked,
-    wgStart, wgKill, wgCollect, wgVisit, wgInteractObject, wgDefeatElite, wgTurnIn,
+    eduStart, eduSetKnowledge, eduAdvance, eduCompleteQuest,
+    eduGameplayKill, eduGameplayCollect, eduGameplayVisit, eduGameplayInteract, eduGameplayDefeatElite,
     level: levelOf(player.xp),
     xpPct: (player.xp % xpPerLevel) / xpPerLevel * 100,
   };

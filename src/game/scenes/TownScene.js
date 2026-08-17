@@ -47,6 +47,7 @@ export default class TownScene extends Phaser.Scene {
     this.input.keyboard.on('keydown-Q',   () => gameEvents.emit('openQuestLog'));
     this.input.keyboard.on('keydown-I',   () => gameEvents.emit('openInventory'));
     this.input.keyboard.on('keydown-M',   () => gameEvents.emit('openMap'));
+    this.input.keyboard.on('keydown-J',   () => gameEvents.emit('openJournal'));
 
     this.cameras.main.startFollow(this.player, true, 0.1, 0.1, 0, 40);
     this._updatePortalStates();

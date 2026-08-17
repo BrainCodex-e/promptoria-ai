@@ -61,6 +61,7 @@ export default class MapScene extends Phaser.Scene {
     this.keys = this.input.keyboard.addKeys('A,D,E,S,SPACE');
     this.input.keyboard.on('keydown-E', () => this._tryInteract());
     this.input.keyboard.on('keydown-S', () => this._swing());
+    this.input.keyboard.on('keydown-J', () => gameEvents.emit('openJournal'));
     this.input.keyboard.on('keydown-UP', () => {
       // ↑ enters a portal when you're not holding a vine/rope (otherwise it climbs).
       if (!this._climbOverlap && this._lastPortal) this._enterPortal(this._lastPortal);
@@ -164,11 +165,16 @@ export default class MapScene extends Phaser.Scene {
 
     // Quest reach zones — emit once per location when the player enters.
     if (this.isWG) {
-      for (const [id, z] of Object.entries(WG_LOCATIONS)) {
-        if (this._visitedLocations.has(id)) continue;
-        const inX = z.xMin != null ? (this.player.x >= z.xMin && this.player.x <= z.xMax) : true;
-        const inY = z.yMax != null ? (this.player.y <= z.yMax) : true;
-        if (inX && inY) { this._visitedLocations.add(id); gameEvents.emit('reach', id); }
+      // Emit reach for any zone the player is currently inside, throttled. The
+      // provider dedups per-objective, so this also catches the case where the
+      // player was already in a zone before the reach objective became active.
+      this._reachTimer = (this._reachTimer || 0) + 1;
+      if (this._reachTimer % 20 === 0) {
+        for (const [id, z] of Object.entries(WG_LOCATIONS)) {
+          const inX = z.xMin != null ? (this.player.x >= z.xMin && this.player.x <= z.xMax) : true;
+          const inY = z.yMax != null ? (this.player.y <= z.yMax) : true;
+          if (inX && inY) gameEvents.emit('reach', id);
+        }
       }
     }
 

@@ -1,11 +1,11 @@
 import React from 'react';
 import { regions, finalRegion } from '@/lib/gameData';
 import { useGame } from './GameProvider';
-import WhisperingGroveDialogue from './WhisperingGroveDialogue';
+import EduDialogue from './EduDialogue';
 
 export default function DialogueWindow({ npcKey, onClose, onStartQuest }) {
   const game = useGame();
-  if (npcKey === 'data') return <WhisperingGroveDialogue onClose={onClose} />;
+  if (npcKey === 'data') return <EduDialogue onClose={onClose} />;
   const isFinal = npcKey === 'king';
   const region = isFinal ? finalRegion : regions.find(r => r.npcKey === npcKey);
   if (!region) return null;

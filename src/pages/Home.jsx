@@ -11,8 +11,9 @@ import SettingsPanel from '@/components/game/SettingsPanel';
 import TouchControls from '@/components/game/TouchControls';
 import QuestRouter from '@/components/game/quests';
 import WhisperingGroveQuestTracker from '@/components/game/WhisperingGroveQuestTracker';
+import KnowledgeJournal from '@/components/game/KnowledgeJournal';
 import { gameEvents } from '@/game/gameEvents';
-import { currentStage } from '@/lib/whisperingGroveQuests';
+import { currentGameplayObjective } from '@/lib/curriculum';
 
 export default function Home() {
   const game = useGame();
@@ -23,8 +24,8 @@ export default function Home() {
   const [playerX, setPlayerX] = useState(220);
   const [toast, setToast] = useState(null);
   const [subtitle, setSubtitle] = useState(null);
-  const wgRef = useRef(game.player.wg);
-  useEffect(() => { wgRef.current = game.player.wg; }, [game.player.wg]);
+  const eduRef = useRef(game.player.edu);
+  useEffect(() => { eduRef.current = game.player.edu; }, [game.player.edu]);
 
   useEffect(() => {
     const offs = [
@@ -37,35 +38,31 @@ export default function Home() {
       gameEvents.on('openInventory', () => setOverlay('inventory')),
       gameEvents.on('openQuestLog', () => setOverlay('questlog')),
       gameEvents.on('openMap', () => setOverlay('map')),
+      gameEvents.on('openJournal', () => setOverlay('journal')),
       gameEvents.on('subtitle', s => setSubtitle({ text: s, t: Date.now() })),
-      // Whispering Grove quest chain — world events drive the quest state.
+      // Educational quest chain — world events drive gameplay progress.
       gameEvents.on('kill', d => {
-        const st = currentStage(wgRef.current);
-        game.wgKill(d.type);
-        if (!st) return;
-        st.objectives.forEach(o => {
-          if (o.kind === 'collect' && o.fromKill === d.type && Math.random() < (o.dropChance || 0.3)) {
-            if ((wgRef.current.collected || 0) < o.count) {
-              game.wgCollect();
-              setToast({ text: '🧪 אספת ' + (o.item === 'sap' ? 'טיפת שרף מושחת' : 'שורש מושחת') + '!', t: Date.now() });
-            }
+        game.eduGameplayKill(d.type);
+        const obj = currentGameplayObjective(eduRef.current);
+        if (obj && obj.kind === 'collect' && obj.fromKill === d.type && Math.random() < (obj.dropChance || 0.5)) {
+          if ((eduRef.current.progress.collected || 0) < obj.count) {
+            game.eduGameplayCollect();
+            const names = { training_sample: 'דגימת אימון', labeled_sample: 'דגימה מתויגת', labeled_plant: 'צמח מתויג', inference_crystal: 'גביש הסקה' };
+            setToast({ text: '🧪 אספת ' + (names[obj.item] || 'דגימה') + '!', t: Date.now() });
           }
-        });
-      }),
-      gameEvents.on('reach', loc => { game.wgVisit(loc); setToast({ text: '🧭 חקרתם אזור חדש ביער.', t: Date.now() }); }),
-      gameEvents.on('interactObject', d => {
-        const st = currentStage(wgRef.current);
-        game.wgInteractObject(d.id);
-        if (d.id === 'corrupted_heart') {
-          // The heart only summons the elite boss during stage 6.
-          const isHeartStage = st && st.objectives.some(o => o.kind === 'interact' && o.object === 'corrupted_heart');
-          if (isHeartStage) gameEvents.emit('spawnElite', { x: d.x, y: d.y });
-          else setToast({ text: 'לב ההשחתה פועם — אינכם מוכנים עדיין להתמודד איתו.', t: Date.now() });
-        } else {
-          setToast({ text: '🌿 טיהרתם עצם מושחת.', t: Date.now() });
         }
       }),
-      gameEvents.on('eliteDefeated', () => { game.wgDefeatElite(); setToast({ text: '✨ הבסת את השומר הקדמון! חזרו לדאטה.', t: Date.now() }); }),
+      gameEvents.on('reach', loc => { game.eduGameplayVisit(loc); setToast({ text: '🧭 חקרתם אזור חדש ביער.', t: Date.now() }); }),
+      gameEvents.on('interactObject', d => {
+        game.eduGameplayInteract(d.id);
+        const obj = currentGameplayObjective(eduRef.current);
+        if (obj && obj.kind === 'elite' && (d.id === 'hidden_nest' || d.id === 'corrupted_heart')) {
+          gameEvents.emit('spawnElite', { x: d.x, y: d.y });
+        } else if (d.id !== 'corrupted_heart') {
+          setToast({ text: '🌿 בחנתם את העצם.', t: Date.now() });
+        }
+      }),
+      gameEvents.on('eliteDefeated', () => { game.eduGameplayDefeatElite(); setToast({ text: '✨ הבסת את השומר! חזרו לדאטה להמשך.', t: Date.now() }); }),
     ];
     return () => offs.forEach(o => o());
   }, []);
@@ -93,9 +90,10 @@ export default function Home() {
       {overlay === 'dialogue' && npcKey && <DialogueWindow npcKey={npcKey} onClose={closeOverlay} onStartQuest={startQuest} />}
       {overlay === 'quest' && questId && <QuestRouter id={questId} onClose={closeOverlay} onComplete={onQuestComplete} />}
       {overlay === 'final' && <QuestRouter id="final" onClose={closeOverlay} onComplete={onQuestComplete} />}
-      {overlay === 'questlog' && <QuestLog onClose={() => setOverlay(null)} />}
+      {overlay === 'questlog' && <QuestLog onClose={() => setOverlay(null)} onOpenJournal={() => setOverlay('journal')} />}
       {overlay === 'inventory' && <InventoryPanel onClose={() => setOverlay(null)} />}
       {overlay === 'map' && <WorldMap onClose={() => setOverlay(null)} />}
+      {overlay === 'journal' && <KnowledgeJournal onClose={() => setOverlay(null)} />}
       {overlay === 'settings' && <SettingsPanel onClose={() => setOverlay(null)} />}
     </div>
   );
