@@ -39,6 +39,9 @@ export default class TownScene extends Phaser.Scene {
 
     this.cursors = this.input.keyboard.createCursorKeys();
     this.keys = this.input.keyboard.addKeys('A,D,E,Q,I,M,S,SPACE');
+    // Reset shared input flags so stale key holds from the mission don't carry
+    // over and cause the player to drift/move on hub load.
+    input.left = input.right = input.jump = input.interact = input.up = input.swing = false;
     this.input.keyboard.on('keydown-E', () => this._tryEnterMission());
     this.input.keyboard.on('keydown-S', () => this._swing());
     this.input.keyboard.on('keydown-J', () => this._swing());

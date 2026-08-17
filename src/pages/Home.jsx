@@ -71,7 +71,7 @@ export default function Home() {
       gameEvents.on('missionBriefing', () => setGameState('briefing')),
       gameEvents.on('missionStart', () => setGameState('transition')),
       gameEvents.on('machineReady', () => setGameState('playing')),
-      gameEvents.on('machineComplete', () => setGameState('completed')),
+      gameEvents.on('machineComplete', () => { game.completeQuest('machines'); setGameState('completed'); }),
       gameEvents.on('machineContinue', () => setGameState('playing')),
       gameEvents.on('machineExit', () => setGameState('playing')),
       // Menu modals pause the game. Closing them (closeOverlay) restores "playing".

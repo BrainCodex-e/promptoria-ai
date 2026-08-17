@@ -66,7 +66,12 @@ export default class RegionScene extends Phaser.Scene {
 
     if (this.regionId === 'machines') {
       this._machineListeners = [
-        gameEvents.on('machineContinue', () => { this.locked = false; }),
+        // Continue after the debrief → leave the mission and return to the hub.
+        // This stops the Region scene (triggering shutdown → machineExit) and
+        // starts Town fresh, so the player is back in a live, controllable hub.
+        gameEvents.on('machineContinue', () => {
+          this.scene.start('Town', { avatar: this.avatar, progress: this.progress, fromRegion: this.regionId });
+        }),
       ];
       this.events.on('shutdown', () => { (this._machineListeners || []).forEach(o => o()); gameEvents.emit('machineExit'); });
     }
