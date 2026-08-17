@@ -28,8 +28,9 @@ export default class MapScene extends Phaser.Scene {
     this.climbing = false;
     this.registry.set('activeScene', 'Map');
 
-    this.cameras.main.setBounds(0, 0, mapData.width, mapData.height);
-    this.physics.world.setBounds(0, 0, mapData.width, mapData.height);
+    this.Hcam = mapData.height + 320; // margin below ground so the camera can frame the ground higher on screen
+    this.cameras.main.setBounds(0, 0, mapData.width, this.Hcam);
+    this.physics.world.setBounds(0, 0, mapData.width, this.Hcam);
     this.cameras.main.setZoom(0.7);
     this.cameras.main.setRoundPixels(true);
 
@@ -55,9 +56,10 @@ export default class MapScene extends Phaser.Scene {
       if (!this._climbOverlap && this._lastPortal) this._enterPortal(this._lastPortal);
     });
 
-    this.cameras.main.startFollow(this.player, true, 0.12, 0.12, 0, 30);
-    // Bias the player to ~36% from the left so more of the path ahead is visible.
-    this.cameras.main.setFollowOffset(-260, 0);
+    this._updateCamera(true);
+    // Debug overlay (toggle with B) — hidden during normal gameplay
+    this.debugText = this.add.text(10, 10, '', { fontSize: '13px', fontFamily: 'monospace', color: '#00ff00', backgroundColor: '#000000cc' }).setScrollFactor(0).setDepth(100).setVisible(false);
+    this.input.keyboard.on('keydown-B', () => this.debugText.setVisible(!this.debugText.visible));
     this.events.on('resume', () => {
       input.left = input.right = input.jump = false;
       this.climbing = false;
@@ -152,8 +154,36 @@ export default class MapScene extends Phaser.Scene {
     if (input.interact) { this._tryInteract(); input.interact = false; }
     if (input.swing) { this._swing(); input.swing = false; }
 
+    this._updateCamera();
+    if (this.debugText && this.debugText.visible) {
+      const cam = this.cameras.main;
+      const vw = cam.width / cam.zoom, vh = cam.height / cam.zoom;
+      this.debugText.setText([
+        `Player World: (${Math.round(this.player.x)}, ${Math.round(this.player.y)})`,
+        `Camera: (${Math.round(cam.scrollX)}, ${Math.round(cam.scrollY)})`,
+        `Player Screen: (${Math.round(this.player.x - cam.scrollX)}, ${Math.round(this.player.y - cam.scrollY)})`,
+        `Viewport: ${Math.round(vw)}x${Math.round(vh)}`,
+      ].join('\n'));
+    }
     this._pt = (this._pt || 0) + 1;
     if (this._pt % 15 === 0) gameEvents.emit('player', { x: this.player.x });
+  }
+
+  // Explicit world-space camera follow. The player is framed at ~40% from the
+  // left and ~60% from the top, clamped to the (extended) world bounds.
+  _updateCamera(snap = false) {
+    const cam = this.cameras.main;
+    const vw = cam.width / cam.zoom;
+    const vh = cam.height / cam.zoom;
+    let tx = this.player.x - vw * 0.40;
+    let ty = this.player.y - vh * 0.60;
+    tx = Phaser.Math.Clamp(tx, 0, Math.max(0, this.mapData.width - vw));
+    ty = Phaser.Math.Clamp(ty, 0, Math.max(0, this.Hcam - vh));
+    if (snap) { cam.scrollX = tx; cam.scrollY = ty; }
+    else {
+      cam.scrollX = Phaser.Math.Linear(cam.scrollX, tx, 0.12);
+      cam.scrollY = Phaser.Math.Linear(cam.scrollY, ty, 0.12);
+    }
   }
 
   _syncBodyOffset() {
