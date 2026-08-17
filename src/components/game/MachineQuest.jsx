@@ -15,6 +15,7 @@ export default function MachineQuest() {
       gameEvents.on('machineQuestStart', () => setPhase('active')),
       gameEvents.on('machineKill', d => setKills(d.kills)),
       gameEvents.on('machineComplete', () => setPhase('complete')),
+      gameEvents.on('machineContinue', () => setPhase('done')),
       gameEvents.on('machineExit', () => { setActive(false); setPhase('enter'); setKills(0); }),
     ];
     return () => offs.forEach(o => o());
