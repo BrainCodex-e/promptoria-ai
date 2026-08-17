@@ -81,7 +81,7 @@ export default class TownScene extends Phaser.Scene {
     // no dependency on an external image (which was rendering as a missing-
     // texture checkerboard) and no white void anywhere on the map.
     const sky = this.add.graphics();
-    sky.fillGradientStyle(0x7dd3fc, 0x7dd3fc, 0xc4f0e8, 0x86efac, 1);
+    sky.fillStyle(0x7dd3fc, 1);
     sky.fillRect(0, 0, WORLD_W, WORLD_H);
     sky.setDepth(-2);
 
@@ -165,16 +165,33 @@ export default class TownScene extends Phaser.Scene {
     const allRegions = [...regions, finalRegion];
     allRegions.forEach(r => {
       const x = r.x + 70, y = GROUND_Y - 64;
-      const portal = this.add.image(x, y, 'portalSprite')
-        .setOrigin(0.5, 1).setScale(2.5).setDepth(8).setAlpha(0.75).setTint(0xb8a0d8);
+      const portal = this._drawPortal(x, y);
       const shine = this.add.sprite(x, y - 30, 'fx_shine')
         .setScale(3).setDepth(9).setAlpha(0);
-      this.add.text(x, y - 180, r.name, {
+      this.add.text(x, y - 150, r.name, {
         fontSize: '13px', fontFamily: 'Arial', color: '#fde68a',
         stroke: '#2d1b4e', strokeThickness: 4
       }).setOrigin(0.5).setDepth(14);
       this.portalList.push({ id: r.id, x, y, portal, shine, open: false });
     });
+  }
+
+  // Portal drawn entirely with graphics — no image dependency, so there is no
+  // risk of a baked-in checkerboard background showing through.
+  _drawPortal(x, y) {
+    const g = this.add.graphics().setDepth(8);
+    const w = 80, h = 120;
+    g.fillStyle(0x4a3a6e, 1);
+    g.fillRoundedRect(x - w / 2, y - h, w, h, 14);
+    g.fillStyle(0x1a1030, 1);
+    g.fillRoundedRect(x - w / 2 + 8, y - h + 8, w - 16, h - 16, 10);
+    g.fillStyle(0x7c3aed, 0.9);
+    g.fillEllipse(x, y - h / 2, w - 24, h - 28);
+    g.fillStyle(0x06b6d4, 0.85);
+    g.fillEllipse(x, y - h / 2, (w - 24) * 0.5, (h - 28) * 0.5);
+    g.lineStyle(3, 0xfde68a, 1);
+    g.strokeRoundedRect(x - w / 2, y - h, w, h, 14);
+    return g;
   }
 
   _buildNPCs() {
@@ -324,10 +341,18 @@ export default class TownScene extends Phaser.Scene {
     if (this._swinging) return;
     this._swinging = true;
     this._playBlip(280);
-    const fx = this.add.image(this.player.x + this.facing * 34, this.player.y - 44, 'fxSwing')
-      .setOrigin(0.5, 0.5).setScale(3).setDepth(13).setFlipX(this.facing < 0).setAngle(this.facing * -20);
+    const cx = this.player.x + this.facing * 34, cy = this.player.y - 44;
+    const fx = this.add.graphics().setDepth(13);
+    fx.lineStyle(5, 0x06b6d4, 1);
+    fx.beginPath();
+    fx.arc(cx, cy, 30, this.facing > 0 ? -0.9 : Math.PI - 0.9, this.facing > 0 ? 0.9 : Math.PI + 0.9, false);
+    fx.strokePath();
+    fx.lineStyle(3, 0xfde68a, 1);
+    fx.beginPath();
+    fx.arc(cx, cy, 22, this.facing > 0 ? -0.7 : Math.PI - 0.7, this.facing > 0 ? 0.7 : Math.PI + 0.7, false);
+    fx.strokePath();
     this.tweens.add({
-      targets: fx, alpha: { from: 1, to: 0 }, scale: { from: 3, to: 4.2 }, duration: 250,
+      targets: fx, alpha: { from: 1, to: 0 }, duration: 250,
       onComplete: () => fx.destroy()
     });
     this.tweens.add({
@@ -365,8 +390,7 @@ export default class TownScene extends Phaser.Scene {
       this.portalList.forEach(p => {
         p.open = p.id === 'final' ? this.unlocked.length === regions.length : this.unlocked.includes(p.id);
         if (p.portal) {
-          p.portal.setAlpha(p.open ? 1 : 0.75);
-          p.portal.setTint(p.open ? 0xffffff : 0xb8a0d8);
+          p.portal.setAlpha(p.open ? 1 : 0.55);
         }
       });
     }

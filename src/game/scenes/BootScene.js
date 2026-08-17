@@ -5,10 +5,6 @@ export default class BootScene extends Phaser.Scene {
   constructor() { super('Boot'); }
 
   preload() {
-    // Backgrounds
-    this.load.image('worldBackground', ASSETS.worldBackground);
-    this.load.image('treesBackground',  ASSETS.treesBackground);
-
     // Tilesets / atlases (loaded as images; we'll use crop regions in TownScene)
     this.load.image('worldTiles',      ASSETS.worldTiles);
     this.load.image('worldBuildings',  ASSETS.worldBuildings);
@@ -27,10 +23,6 @@ export default class BootScene extends Phaser.Scene {
 
     // Portal
     this.load.image('portalAtlas', ASSETS.portalAtlas);
-    this.load.image('portalSprite', ASSETS.portalSprite);
-
-    // Swing / attack FX
-    this.load.image('fxSwing', ASSETS.fxSwing);
 
     // FX spritesheets
     this.load.spritesheet('fx_shine',       ASSETS.fxShine,       { frameWidth: 16, frameHeight: 16 });
