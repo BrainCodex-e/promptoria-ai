@@ -1,6 +1,6 @@
 const SHEET_LAYERS = {
-  wizard: ['hero_body', 'hero_mage_dress', 'hero_mage_hair', 'hero_mage_hat'],
-  elf: ['hero_body', 'hero_elf_dress', 'hero_elf_ears', 'hero_elf_hair'],
+  wizard: ['hero_mage_body', 'hero_mage_pants', 'hero_mage_shirt', 'hero_mage_hair', 'hero_mage_hat'],
+  elf: ['hero_warrior_shield', 'hero_warrior_body', 'hero_warrior_boots', 'hero_warrior_skirt', 'hero_warrior_sleeves', 'hero_warrior_armor', 'hero_warrior_sword', 'hero_warrior_hair'],
 };
 
 const STATES = {
@@ -11,13 +11,19 @@ const STATES = {
 };
 
 export const CHARACTER_ASSETS = {
-  hero_body: '/assets/characters/body.png',
-  hero_mage_dress: '/assets/characters/mage-dress.png',
-  hero_mage_hair: '/assets/characters/mage-hair.png',
+  hero_mage_body: '/assets/characters/mage-body.png',
+  hero_mage_pants: '/assets/characters/mage-pants.png',
+  hero_mage_shirt: '/assets/characters/mage-shirt.png',
+  hero_mage_hair: '/assets/characters/mage-hair-male.png',
   hero_mage_hat: '/assets/characters/mage-hat.png',
-  hero_elf_dress: '/assets/characters/elf-dress.png',
-  hero_elf_ears: '/assets/characters/elf-ears.png',
-  hero_elf_hair: '/assets/characters/elf-hair.png',
+  hero_warrior_shield: '/assets/characters/warrior-shield.png',
+  hero_warrior_body: '/assets/characters/warrior-body.png',
+  hero_warrior_boots: '/assets/characters/warrior-boots.png',
+  hero_warrior_skirt: '/assets/characters/warrior-skirt.png',
+  hero_warrior_sleeves: '/assets/characters/warrior-sleeves.png',
+  hero_warrior_armor: '/assets/characters/warrior-armor.png',
+  hero_warrior_sword: '/assets/characters/warrior-sword.png',
+  hero_warrior_hair: '/assets/characters/warrior-hair.png',
   hero_fairy: '/assets/characters/fairy.png',
 };
 

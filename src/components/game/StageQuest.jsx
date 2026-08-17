@@ -4,6 +4,7 @@ import { STAGES, hexFromInt } from '@/lib/stages';
 import Stage2Automation from './stages/Stage2Automation';
 import Stage3Search from './stages/Stage3Search';
 import Stage4Reasoning from './stages/Stage4Reasoning';
+import Stage1ToolChoice from './stages/Stage1ToolChoice';
 
 // Unified mission controller for all 4 stages. Reuses the freeze-safe
 // mission flow already wired in Home (missionBriefing → missionStart →
@@ -32,6 +33,7 @@ export default function StageQuest() {
       gameEvents.on('missionBriefing', d => { setActive(true); setStageId(d.stageId); setPhase('briefing'); setKills(0); setPuzzleOpen(false); }),
       gameEvents.on('machineReady', () => setPhase('active')),
       gameEvents.on('machineKill', d => setKills(d.kills)),
+      gameEvents.on('stage1EvidenceReady', () => setPuzzleOpen(true)),
       gameEvents.on('stageConsole', () => { if (phaseRef.current === 'active') setPuzzleOpen(true); }),
       gameEvents.on('stageConsoleClose', () => setPuzzleOpen(false)),
       gameEvents.on('machineComplete', () => { setPuzzleOpen(false); setPhase('complete'); }),
@@ -79,16 +81,24 @@ export default function StageQuest() {
   if (phase === 'active') {
     // Stage 1 — combat tracker.
     if (stageId === 'stage1') return (
-      <div dir="rtl" style={trackerBase(accent)}>
-        <div style={{ color: accent, fontWeight: 800, fontSize: '.85rem' }}>{stage.emoji} {stage.title}</div>
-        <div style={{ color: '#7fefff', fontSize: '.76rem', fontWeight: 700 }}>{stage.hint}</div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '.4rem', marginTop: '.35rem' }}>
-          <div style={{ flex: 1, height: 10, background: '#06121f', border: `1px solid ${accent}`, borderRadius: 4, overflow: 'hidden' }}>
-            <div style={{ height: '100%', width: `${(kills / 3) * 100}%`, background: `linear-gradient(${accent},${accent}aa)` }} />
+      puzzleOpen ? (
+        <div style={overlay}>
+          <div style={{ ...card(accent), width: 'min(620px, 94vw)' }}>
+            <Stage1ToolChoice accent={accent} onSolved={() => gameEvents.emit('machineComplete', { stageId })} />
           </div>
-          <span style={{ fontWeight: 800, color: '#fde68a', fontSize: '.8rem' }}>{kills}/3</span>
         </div>
-      </div>
+      ) : (
+        <div dir="rtl" style={trackerBase(accent)}>
+          <div style={{ color: accent, fontWeight: 800, fontSize: '.85rem' }}>{stage.emoji} {stage.title}</div>
+          <div style={{ color: '#7fefff', fontSize: '.76rem', fontWeight: 700 }}>{stage.hint}</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '.4rem', marginTop: '.35rem' }}>
+            <div style={{ flex: 1, height: 10, background: '#06121f', border: `1px solid ${accent}`, borderRadius: 4, overflow: 'hidden' }}>
+              <div style={{ height: '100%', width: `${(kills / 3) * 100}%`, background: `linear-gradient(${accent},${accent}aa)` }} />
+            </div>
+            <span style={{ fontWeight: 800, color: '#fde68a', fontSize: '.8rem' }}>{kills}/3</span>
+          </div>
+        </div>
+      )
     );
     // Stages 2-4 — puzzle open at the console.
     if (puzzleOpen) {

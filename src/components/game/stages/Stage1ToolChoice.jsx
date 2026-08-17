@@ -1,0 +1,46 @@
+import React, { useState } from 'react';
+import { STAGE1_SCENARIOS, STAGE1_TOOLS, isStage1AnswerCorrect } from '@/lib/stage1Lesson';
+
+export default function Stage1ToolChoice({ accent, onSolved }) {
+  const [index, setIndex] = useState(0);
+  const [feedback, setFeedback] = useState(null);
+  const scenario = STAGE1_SCENARIOS[index];
+
+  const choose = toolId => {
+    setFeedback({ correct: isStage1AnswerCorrect(scenario.id, toolId), toolId });
+  };
+
+  const next = () => {
+    if (index === STAGE1_SCENARIOS.length - 1) onSolved();
+    else { setIndex(i => i + 1); setFeedback(null); }
+  };
+
+  return (
+    <div dir="rtl" style={{ fontFamily: 'Rubik, Arial', color: '#eaf6ff' }}>
+      <div style={{ fontSize: '1.25rem', fontWeight: 900, color: accent }}>🧰 בוחרים את הכלי הנכון</div>
+      <p style={{ color: '#cbd5e1', fontSize: '.82rem' }}>מצב {index + 1} מתוך {STAGE1_SCENARIOS.length}</p>
+      <p style={{ fontSize: '1rem', lineHeight: 1.55, fontWeight: 700 }}>{scenario.prompt}</p>
+      <div style={{ display: 'grid', gap: '.55rem' }}>
+        {STAGE1_TOOLS.map(tool => (
+          <button key={tool.id} onClick={() => choose(tool.id)} disabled={feedback?.correct} style={{
+            padding: '.7rem', borderRadius: 8, textAlign: 'right', cursor: feedback?.correct ? 'default' : 'pointer',
+            border: `2px solid ${feedback?.toolId === tool.id ? (feedback.correct ? '#22c55e' : '#fca5a5') : accent + '88'}`,
+            background: feedback?.toolId === tool.id ? (feedback.correct ? '#052e16' : '#3b0a0a') : '#0e1a2a',
+            color: '#eaf6ff', fontWeight: 800,
+          }}>{tool.label}</button>
+        ))}
+      </div>
+      {feedback && (
+        <div style={{ marginTop: '.75rem', padding: '.65rem', borderRadius: 8, background: feedback.correct ? '#052e16' : '#3b0a0a', color: feedback.correct ? '#86efac' : '#fca5a5', lineHeight: 1.45 }}>
+          <b>{feedback.correct ? '✓ נכון!' : 'עוד לא — נסו כלי אחר.'}</b>
+          {feedback.correct && <div>{scenario.explanation}</div>}
+        </div>
+      )}
+      {feedback?.correct && <div style={{ textAlign: 'center', marginTop: '.8rem' }}>
+        <button onClick={next} style={{ background: accent, color: '#06121f', border: '2px solid #eaf6ff', borderRadius: 8, padding: '.55rem 1.3rem', fontWeight: 900, cursor: 'pointer' }}>
+          {index === STAGE1_SCENARIOS.length - 1 ? 'סיום המשימה ✓' : 'למצב הבא ←'}
+        </button>
+      </div>}
+    </div>
+  );
+}

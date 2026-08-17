@@ -249,7 +249,7 @@ export default class RegionScene extends Phaser.Scene {
 
   // ── Machine World (futuristic visual layer for the "machines" region) ──────
   _buildMachineWorld() {
-    buildMachineBackground(this);
+    buildMachineBackground(this, 'stage1_bg', 676);
     this.platforms = this.physics.add.staticGroup();
     buildMachineGround(this, this.platforms);
     this.returnPortal = buildMachinePortal(this);
@@ -337,8 +337,8 @@ export default class RegionScene extends Phaser.Scene {
     if (this.locked) {
       this.player.setVelocityX(0);
     } else {
-      if (left && !right) { this.player.setVelocityX(-180); this.player.flipX = true; this.facing = -1; }
-      else if (right && !left) { this.player.setVelocityX(180); this.player.flipX = false; this.facing = 1; }
+      if (left && !right) { this.player.setVelocityX(-180); this.player.flipX = false; this.facing = -1; }
+      else if (right && !left) { this.player.setVelocityX(180); this.player.flipX = true; this.facing = 1; }
       else { this.player.setVelocityX(0); }
       if (jumpPressed && onGround) { this.player.setVelocityY(-540); this._playBlip(520); }
     }
@@ -475,7 +475,7 @@ export default class RegionScene extends Phaser.Scene {
     if (e.hp > 0) {
       this.tweens.add({ targets: e.sprite, scaleX: e.baseScale * 1.2, scaleY: e.baseScale * 1.2, duration: 80, yoyo: true });
       e.sprite.setTintFill(0xffffff);
-      this.time.delayedCall(80, () => { if (e.sprite.active) e.sprite.setTint(0x3fae5a); });
+      this.time.delayedCall(80, () => { if (e.sprite.active) e.sprite.clearTint(); });
       this._floatText(e.sprite.x, e.sprite.y - 50, '!', '#fca5a5');
     } else {
       e.alive = false;
@@ -487,7 +487,7 @@ export default class RegionScene extends Phaser.Scene {
       if (this.kills >= 3 && this.questState === 'active') {
         this.questState = 'complete';
         this.locked = true; // freeze the player behind the debrief modal
-        gameEvents.emit('machineComplete');
+        gameEvents.emit('stage1EvidenceReady');
       }
     }
   }
