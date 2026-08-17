@@ -15,6 +15,6 @@ export const WG_LOCATIONS = {
 // hidden_nest (canopy) spawns the "Unseen Specimen" elite in quest 4.
 // corrupted_heart (east) spawns the "Ancient Guardian" elite in quest 6.
 export const WG_OBJECTS = [
-  { id: 'hidden_nest',     x: 540,  y: 760, label: 'קן נסתר' },
-  { id: 'corrupted_heart', x: 3100, y: 480, label: 'לב ההשחתה' },
+  { id: 'hidden_nest',     x: 540,  y: 820, label: 'קן נסתר' },
+  { id: 'corrupted_heart', x: 3100, y: 600, label: 'לב ההשחתה' },
 ];

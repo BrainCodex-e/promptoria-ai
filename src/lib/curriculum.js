@@ -97,7 +97,7 @@ export const WG_EDU_QUESTS = [
         },
       }},
       { type: 'gameplay', objective: { kind: 'reach', location: 'west' },
-        text: 'חקרו את הצד המערבי של היער — שם נתחיל לאסוף רמזים.' },
+        text: 'חקרו את הצד המערבי של היער — שם נתחיל לגלות איפה מסתתרת הבינה המלאכותית.' },
       { type: 'teach', lines: [
         'מצאת רירבים חשודים. נראה שהם מגיבים למשהו בסביבה.',
         'נחקור אותם בהמשך. קודם — נלמד איך בכלל אוספים ידע מהעולם.',
@@ -136,7 +136,7 @@ export const WG_EDU_QUESTS = [
         },
       }},
       { type: 'gameplay', objective: { kind: 'collect', item: 'training_sample', count: 5, fromKill: 'slime', dropChance: 0.6 },
-        text: 'אספו 5 דגימות אימון מהרירבים (60% סיכוי להפלה מכל רירב).' },
+        text: 'אספו 5 דגימות נתונים מהרירבים — אלו יהפכו למאגר הנתונים (dataset) שלנו (60% הפלה).' },
       { type: 'teach', lines: [
         'אספת דגימות — אלו הדוגמאות שלנו, ה-dataset.',
         'ככל שנאסוף דוגמאות נאים יותר, כך נבין טוב יותר את הדפוס.',
@@ -191,7 +191,7 @@ export const WG_EDU_QUESTS = [
         },
       }},
       { type: 'gameplay', objective: { kind: 'collect', item: 'labeled_sample', count: 4, fromKill: 'slime', dropChance: 0.6 },
-        text: 'אספו 4 דגימות מתויגות מהרירבים במרכז היער.' },
+        text: 'אספו 4 דגימות מתויגות — לכל דגימה מאפיינים (צבע, צורה) ותווית (רעיל/בטוח) — מהרירבים.' },
       { type: 'teach', lines: [
         'הדגימות שאספת מכילות מאפיינים (צבע, צורה) ותווית (רעיל/בטוח).',
         'המודל ילמד למפות: מאפיינים → תווית.',
@@ -262,7 +262,7 @@ export const WG_EDU_QUESTS = [
         },
       }},
       { type: 'gameplay', objective: { kind: 'collect', item: 'labeled_plant', count: 5, fromKill: 'slime', dropChance: 0.6 },
-        text: 'אספו 5 דגימות צמחים מתויגות מהרירבים.' },
+        text: 'אספו 5 צמחים מתויגים מהרירבים — אלו דוגמאות האימון של הלמידה המונחית.' },
       { type: 'teach', lines: [
         'לכל דגמה יש מאפיינים ותווית.',
         'המודל לומד: מאפיינים → מודל → תווית חזויה.',
@@ -343,7 +343,7 @@ export const WG_EDU_QUESTS = [
       { type: 'gameplay', objective: { kind: 'reach', location: 'canopy' },
         text: 'טפסו לחופה הגבוהה (עלו על פלטפורמה גבוהה באמצעות גפנים/חבלים).' },
       { type: 'gameplay', objective: { kind: 'collect', item: 'inference_crystal', count: 3, fromKill: 'slime', dropChance: 0.6 },
-        text: 'אספו 3 גבישי הסקה מהרירבים ביער (60% סיכוי להפלה).' },
+        text: 'אספו 3 גבישי הסקה מהרירבים — המודל כבר אומן, ועכשיו הוא מנבא על קלטים חדשים (inference).' },
       { type: 'teach', lines: [
         'הגבישים = תוצאות הסקה. המודל כבר אומן, ועכשיו הוא מנבא על קלטים חדשים.',
       ]},

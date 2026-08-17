@@ -283,7 +283,10 @@ export default class MapGenerator {
       } else {
         m.setVelocityX(45 * dir);
       }
-      m.flipX = dir < 0;
+      // Snail-based sprites (slime/mushroom/golem) face LEFT by default — flip
+      // when moving RIGHT. Boar faces right by default — flip when moving left.
+      const facesLeft = m.getData('type') !== 'boar';
+      m.flipX = facesLeft ? dir > 0 : dir < 0;
       if (m.x > origin + range) dir = -1;
       else if (m.x < origin - range) dir = 1;
       m.setData('dir', dir);

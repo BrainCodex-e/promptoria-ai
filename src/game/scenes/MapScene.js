@@ -122,7 +122,8 @@ export default class MapScene extends Phaser.Scene {
 
     // Climbing state machine — only grab when the player intentionally presses
     // up/down while overlapping a vine/rope, so jumping past one doesn't freeze.
-    if (onClimbable && (climbUp || climbDown) && !this.climbing) {
+    if (this._climbCooldown > 0) this._climbCooldown--;
+    if (onClimbable && (climbUp || climbDown) && !this.climbing && !(this._climbCooldown > 0)) {
       this.climbing = true;
       this.player.body.setAllowGravity(false);
     }
@@ -141,14 +142,25 @@ export default class MapScene extends Phaser.Scene {
 
     // Jump (also pops off a vine/rope)
     if (jumpPressed) {
-      if (this.climbing) { this.climbing = false; this.player.body.setAllowGravity(true); this.player.setVelocityY(-540); this._playBlip(520); }
+      if (this.climbing) {
+        // Leap off the vine/rope: pop up and away in the held/facing direction,
+        // with a short cooldown so you don't instantly re-grab the same vine.
+        this.climbing = false;
+        this.player.body.setAllowGravity(true);
+        const jdir = left ? -1 : right ? 1 : this.facing;
+        this.player.setVelocityY(-500);
+        this.player.setVelocityX(jdir * 240);
+        this._climbCooldown = 18;
+        this._playBlip(520);
+      }
       else if (onGround) { this.player.setVelocityY(-540); this._playBlip(520); }
     }
 
     // Animation
     let next = 'player-idle';
-    if (!this.climbing && !onGround) next = 'player-jump';
-    else if (!this.climbing && Math.abs(this.player.body.velocity.x) > 5) next = 'player-run';
+    if (this.climbing) next = 'player-climb';
+    else if (!onGround) next = 'player-jump';
+    else if (Math.abs(this.player.body.velocity.x) > 5) next = 'player-run';
     if (this.player.anims.currentAnim?.key !== next) {
       this.player.anims.play(next, true);
       this._syncBodyOffset();
