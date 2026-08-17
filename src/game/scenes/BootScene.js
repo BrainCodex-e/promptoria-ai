@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { ASSETS } from '../assetUrls';
 import { WG_ASSETS, WG_KEYS } from '@/game/assets/whisperingGrove';
+import { CHARACTER_ASSETS, defineCharacterAnimations } from '../playerCharacter';
 
 export default class BootScene extends Phaser.Scene {
   constructor() { super('Boot'); }
@@ -12,10 +13,12 @@ export default class BootScene extends Phaser.Scene {
     this.load.image('worldTreeAssets', ASSETS.worldTreeAssets);
     this.load.image('worldRockProps',  ASSETS.worldRockProps);
 
-    // Player spritesheets — confirmed frame sizes from README
-    this.load.spritesheet('player_idle', ASSETS.playerIdle, { frameWidth: 64, frameHeight: 80 });
-    this.load.spritesheet('player_run',  ASSETS.playerRun,  { frameWidth: 80, frameHeight: 80 });
-    this.load.spritesheet('player_jump', ASSETS.playerJump, { frameWidth: 64, frameHeight: 64 });
+    // Layer-compatible hero sheets. Mage and elf use 80x64 cells; fairy uses
+    // one stable 32x32 flying loop for every movement state.
+    Object.entries(CHARACTER_ASSETS).forEach(([key, url]) => {
+      const frame = key === 'hero_fairy' ? 32 : 80;
+      this.load.spritesheet(key, url, { frameWidth: frame, frameHeight: key === 'hero_fairy' ? 32 : 64 });
+    });
 
     // NPC spritesheets
     this.load.spritesheet('creature_snail', ASSETS.creatureSnail, { frameWidth: 48, frameHeight: 32 });
@@ -39,8 +42,15 @@ export default class BootScene extends Phaser.Scene {
     this.load.image('propSign', ASSETS.propSign);
     this.load.image('hudBase',  ASSETS.hudBase);
 
-    // Machine World playable-map background (16:9 artwork)
-    this.load.image('machine_bg', ASSETS.machineWorldBg);
+    // Licensed fantasy hub art. These are individual transparent layers and
+    // props, not full atlas images rendered as scenery.
+    ['Sky', 'Mountains', 'Castle', 'ForestFar', 'ForestMid', 'ForestFront'].forEach(name => {
+      this.load.image(`town_bg_${name.toLowerCase()}`, ASSETS[`townBg${name}`]);
+    });
+    this.load.image('town_floor_tiles', ASSETS.townFloorTiles);
+    this.load.image('town_tree_oak', ASSETS.townTreeOak);
+    this.load.image('town_tree_willow', ASSETS.townTreeWillow);
+    this.load.image('town_tent', ASSETS.townTent);
 
     // Whispering Grove map assets
     // Chroma-keyed sprites (magenta background) — loaded as _raw, keyed in create()
@@ -88,6 +98,10 @@ export default class BootScene extends Phaser.Scene {
     if (tiles && !tiles.has('grass-platform')) {
       tiles.add('grass-platform', 0, 0, 0, 80, 48);
     }
+    const townTiles = this.textures.get('town_floor_tiles');
+    if (townTiles && !townTiles.has('town-ground')) {
+      townTiles.add('town-ground', 0, 16, 0, 64, 16);
+    }
     this._chromaKeyAssets();
     const data = this.registry.get('initData') || { avatar: {}, progress: {} };
     this.scene.start('Town', data);
@@ -124,12 +138,8 @@ export default class BootScene extends Phaser.Scene {
   }
 
   _defineAnims() {
-    if (this.anims.exists('player-idle')) return;
-    this.anims.create({ key: 'player-idle', frames: this.anims.generateFrameNumbers('player_idle', { start: 0, end: 3 }),  frameRate: 8,  repeat: -1 });
-    this.anims.create({ key: 'player-run',  frames: this.anims.generateFrameNumbers('player_run',  { start: 0, end: 7 }),  frameRate: 10, repeat: -1 });
-    this.anims.create({ key: 'player-jump', frames: this.anims.generateFrameNumbers('player_jump', { start: 0, end: 14 }), frameRate: 20, repeat: 0 });
-    // Climbing: reuses run frames (arms/legs pumping) at a slow rhythmic pace.
-    this.anims.create({ key: 'player-climb', frames: this.anims.generateFrameNumbers('player_run', { frames: [0, 2, 4, 6] }), frameRate: 6, repeat: -1 });
+    defineCharacterAnimations(this);
+    if (this.anims.exists('snail_walk')) return;
     this.anims.create({ key: 'snail_walk', frames: this.anims.generateFrameNumbers('creature_snail', { start: 0, end: 7 }), frameRate: 8, repeat: -1 });
     this.anims.create({ key: 'bee_fly',    frames: this.anims.generateFrameNumbers('creature_bee',   { start: 0, end: 3 }), frameRate: 8, repeat: -1 });
     this.anims.create({ key: 'boar_idle',  frames: this.anims.generateFrameNumbers('npc_boar',       { start: 0, end: 5 }), frameRate: 6, repeat: -1 });

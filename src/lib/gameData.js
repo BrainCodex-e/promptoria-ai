@@ -1,7 +1,7 @@
 export const avatars = [
-  {id:'wizard', label:'קוסם/ת', emoji:'🧙', outfit:'#7c3aed', accent:'#4c1d95'},
-  {id:'elf', label:'אלף', emoji:'🧝', outfit:'#16a34a', accent:'#14532d'},
-  {id:'fairy', label:'פיה', emoji:'🧚', outfit:'#ec4899', accent:'#831843'},
+  {id:'wizard', label:'קוסם/ת', emoji:'🧙', outfit:'#7c3aed', accent:'#4c1d95', preview:['body.png','mage-dress.png','mage-hair.png','mage-hat.png']},
+  {id:'elf', label:'אלף', emoji:'🧝', outfit:'#16a34a', accent:'#14532d', preview:['body.png','elf-dress.png','elf-ears.png','elf-hair.png']},
+  {id:'fairy', label:'פיה', emoji:'🧚', outfit:'#ec4899', accent:'#831843', preview:['fairy.png']},
 ];
 
 export const regions = [
