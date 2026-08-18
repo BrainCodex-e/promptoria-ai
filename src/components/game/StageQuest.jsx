@@ -4,7 +4,6 @@ import { STAGES, hexFromInt } from '@/lib/stages';
 import Stage2Automation from './stages/Stage2Automation';
 import Stage3Search from './stages/Stage3Search';
 import Stage4Reasoning from './stages/Stage4Reasoning';
-import Stage1ToolChoice from './stages/Stage1ToolChoice';
 
 // Unified mission controller for all 4 stages. Reuses the freeze-safe
 // mission flow already wired in Home (missionBriefing → missionStart →
@@ -24,14 +23,15 @@ export default function StageQuest() {
   const [phase, setPhase] = useState('idle'); // idle | briefing | active | complete
   const [stageId, setStageId] = useState(null);
   const [kills, setKills] = useState(0);
+  const [facts, setFacts] = useState([]);
   const [puzzleOpen, setPuzzleOpen] = useState(false);
 
   useEffect(() => {
     const offs = [
-      gameEvents.on('missionBriefing', d => { setActive(true); setStageId(d.stageId); setPhase('briefing'); setKills(0); setPuzzleOpen(false); }),
+      gameEvents.on('missionBriefing', d => { setActive(true); setStageId(d.stageId); setPhase('briefing'); setKills(0); setFacts([]); setPuzzleOpen(false); }),
       gameEvents.on('machineReady', () => setPhase('active')),
       gameEvents.on('machineKill', d => setKills(d.kills)),
-      gameEvents.on('stage1EvidenceReady', () => setPuzzleOpen(true)),
+      gameEvents.on('machineFactCollected', d => setFacts(current => [...current, d.fact])),
       gameEvents.on('stageConsole', d => {
         if (!d?.stageId || d.stageId === 'stage1') return;
         setActive(true);
@@ -41,7 +41,7 @@ export default function StageQuest() {
       }),
       gameEvents.on('stageConsoleClose', () => setPuzzleOpen(false)),
       gameEvents.on('machineComplete', () => { setPuzzleOpen(false); setPhase('complete'); }),
-      gameEvents.on('machineExit', () => { setActive(false); setPhase('idle'); setStageId(null); setKills(0); setPuzzleOpen(false); }),
+      gameEvents.on('machineExit', () => { setActive(false); setPhase('idle'); setStageId(null); setKills(0); setFacts([]); setPuzzleOpen(false); }),
     ];
     return () => offs.forEach(o => o());
   }, []);
@@ -85,24 +85,13 @@ export default function StageQuest() {
   if (phase === 'active') {
     // Stage 1 — combat tracker.
     if (stageId === 'stage1') return (
-      puzzleOpen ? (
-        <div style={overlay}>
-          <div style={{ ...card(accent), width: 'min(620px, 94vw)' }}>
-            <Stage1ToolChoice accent={accent} onSolved={() => gameEvents.emit('machineComplete', { stageId })} />
-          </div>
-        </div>
-      ) : (
         <div dir="rtl" style={trackerBase(accent)}>
           <div style={{ color: accent, fontWeight: 800, fontSize: '1rem' }}>{stage.emoji} {stage.title}</div>
           <div style={{ color: '#7fefff', fontSize: '.9rem', fontWeight: 700 }}>{stage.hint}</div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '.4rem', marginTop: '.35rem' }}>
-            <div style={{ flex: 1, height: 10, background: '#06121f', border: `1px solid ${accent}`, borderRadius: 4, overflow: 'hidden' }}>
-              <div style={{ height: '100%', width: `${(kills / 3) * 100}%`, background: `linear-gradient(${accent},${accent}aa)` }} />
-            </div>
-            <span style={{ fontWeight: 800, color: '#fde68a', fontSize: '.8rem' }}>{kills}/3</span>
-          </div>
+          <div style={{ marginTop: '.4rem', fontSize: '.85rem' }}>⚔ יצורים הובסו: <b>{kills}/3</b></div>
+          <div style={{ fontSize: '.85rem' }}>💎 גבישים נאספו: <b>{facts.length}/3</b></div>
+          {facts.length > 0 && <div style={{ marginTop: '.45rem', padding: '.45rem', border: '1px solid #22c55e', borderRadius: 6, color: '#bbf7d0', maxWidth: 310 }}>💡 {facts[facts.length - 1]}</div>}
         </div>
-      )
     );
     // Stages 2-4 — puzzle open at the console.
     if (puzzleOpen) {

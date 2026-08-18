@@ -4,7 +4,7 @@ import { input } from '../inputState';
 import { gameEvents } from '../gameEvents';
 import { buildMachineBackground, buildMachineGround, buildMachinePortal, buildMachineEnemies, updateMachineEnemies } from '../machineWorld';
 import { createPlayer, facePlayer, playPlayerState, syncPlayerVisuals } from '../playerCharacter';
-import { withCompletedStage } from '@/lib/stages';
+import { STAGE1_AI_FACTS, withCompletedStage } from '@/lib/stages';
 
 const WORLD_W = 1800, WORLD_H = 720, GROUND_Y = 580;
 const NPC_SPRITES = ['creature_snail', 'creature_bee', 'npc_boar'];
@@ -269,7 +269,11 @@ export default class RegionScene extends Phaser.Scene {
     this.player.y = 600; // align feet with the machine ground collider
     this.enemies = buildMachineEnemies(this);
     this.enemies.forEach(e => this.physics.add.collider(e.sprite, this.platforms));
+    this.factDrops = this.physics.add.group();
+    this.physics.add.collider(this.factDrops, this.platforms);
+    this.physics.add.overlap(this.player, this.factDrops, (_player, drop) => this._collectFact(drop));
     this.kills = 0;
+    this.factsCollected = 0;
     this.questState = 'active';
     this.locked = false;
     this.attacking = false;
@@ -491,13 +495,32 @@ export default class RegionScene extends Phaser.Scene {
       this._playBlip(700);
       this.tweens.add({ targets: e.sprite, alpha: 0, scaleX: 0.2, scaleY: 0.2, duration: 300, onComplete: () => e.sprite.destroy() });
       this._floatText(e.sprite.x, e.sprite.y - 50, '-1', '#fde047');
+      this._dropFact(e.sprite.x, e.sprite.y - 30, this.kills);
       this.kills++;
       gameEvents.emit('machineKill', { kills: this.kills, total: 3 });
-      if (this.kills >= 3 && this.questState === 'active') {
-        this.questState = 'complete';
-        this.locked = true; // freeze the player behind the debrief modal
-        gameEvents.emit('stage1EvidenceReady');
-      }
+    }
+  }
+
+  _dropFact(x, y, factIndex) {
+    const drop = this.factDrops.create(x, y, 'item_gem', 0)
+      .setScale(2.4).setDepth(12).setBounce(0.35).setVelocity(Phaser.Math.Between(-45, 45), -180);
+    drop.factIndex = factIndex;
+    drop.play('gem_spin');
+    this._floatText(x, y - 20, 'גביש ידע!', '#67e8f9');
+  }
+
+  _collectFact(drop) {
+    if (!drop.active || drop.collected) return;
+    drop.collected = true;
+    const fact = STAGE1_AI_FACTS[drop.factIndex];
+    drop.destroy();
+    this.factsCollected++;
+    this._playBlip(820);
+    gameEvents.emit('machineFactCollected', { fact, collected: this.factsCollected, total: STAGE1_AI_FACTS.length });
+    if (this.factsCollected >= STAGE1_AI_FACTS.length && this.questState === 'active') {
+      this.questState = 'complete';
+      this.locked = true;
+      this.time.delayedCall(900, () => gameEvents.emit('machineComplete', { stageId: this.regionId }));
     }
   }
 
