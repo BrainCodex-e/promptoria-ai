@@ -21,7 +21,7 @@ export default function Stage3Search({ accent, onSolved, onClose }) {
     if (r.code) {
       setWrong(null);
       setDone(true);
-      setTimeout(onSolved, 600);
+      onSolved();
     } else {
       setWrong(r.id);
     }

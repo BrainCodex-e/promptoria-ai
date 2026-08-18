@@ -8,4 +8,7 @@ export class Bus {
     });
   }
 }
-export const gameEvents = new Bus();
+const BUS_KEY = Symbol.for('promptoria.gameEvents');
+export const gameEvents = globalThis[BUS_KEY] || new Bus();
+globalThis[BUS_KEY] = gameEvents;
+Object.setPrototypeOf(gameEvents, Bus.prototype);

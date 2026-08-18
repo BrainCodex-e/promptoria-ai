@@ -77,6 +77,8 @@ export const STAGES = [
   },
 ];
 
+export const AUTOMATION_SEQUENCE = [0, 2, 0, 4];
+
 // status: 'completed' | 'available' | 'locked'
 export function stageStatus(completed, id) {
   if (!completed) completed = [];
@@ -84,6 +86,11 @@ export function stageStatus(completed, id) {
   const idx = STAGES.findIndex(s => s.id === id);
   if (idx <= 0) return 'available';
   return completed.includes(STAGES[idx - 1].id) ? 'available' : 'locked';
+}
+
+export function withCompletedStage(progress = {}, id) {
+  const completed = progress.completed || [];
+  return completed.includes(id) ? progress : { ...progress, completed: [...completed, id] };
 }
 
 export function hexFromInt(c) { return '#' + c.toString(16).padStart(6, '0'); }

@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { AUTOMATION_SEQUENCE as SEQ } from '@/lib/stages';
 
 // Stage 2 — Automation. The player observes a repeating switch sequence,
 // performs it once manually, then activates the Automation Module so the
 // machine runs the sequence by itself. Teaches: repetitive rule-based work
 // should be automated.
-const SEQ = [0, 1, 2, 3];
-const COLORS = ['#facc15', '#38bdf8', '#f472b6', '#a78bfa'];
+const SWITCHES = [0, 1, 2, 3, 4];
+const COLORS = ['#facc15', '#38bdf8', '#f472b6', '#a78bfa', '#34d399'];
 
 export default function Stage2Automation({ accent, onSolved, onClose }) {
   const [phase, setPhase] = useState('watch'); // watch | do | automate | done
@@ -64,6 +65,9 @@ export default function Stage2Automation({ accent, onSolved, onClose }) {
     );
   };
 
+  const switchRow = <div dir="ltr" style={{ display: 'flex', gap: '.6rem', justifyContent: 'center', margin: '1rem 0' }}>{SWITCHES.map(switchBtn)}</div>;
+  const sequence = <b dir="ltr" style={{ color: accent, unicodeBidi: 'isolate' }}>1 → 3 → 1 → 5</b>;
+
   return (
     <div dir="rtl" style={{ fontFamily: 'Rubik, Arial', color: '#eaf6ff' }}>
       <div style={{ fontSize: '1.2rem', fontWeight: 900, color: accent, marginBottom: '.3rem' }}>🔄 אוטומציה</div>
@@ -71,7 +75,7 @@ export default function Stage2Automation({ accent, onSolved, onClose }) {
       {phase === 'watch' && (
         <>
           <p style={{ lineHeight: 1.5, fontSize: '.92rem' }}>המכונה מבצעת את אותה סדרת מתגים שוב ושוב. צפו בתבנית החוזרת.</p>
-          <div style={{ display: 'flex', gap: '.6rem', justifyContent: 'center', margin: '1rem 0' }}>{SEQ.map(switchBtn)}</div>
+          {switchRow}
           <div style={{ textAlign: 'center' }}>
             <button onClick={() => setPhase('do')} style={{ background: accent, color: '#06121f', border: '2px solid #eaf6ff', borderRadius: 8, padding: '.5rem 1.2rem', fontWeight: 800, cursor: 'pointer' }}>הבנתי — אבצע ידנית ←</button>
           </div>
@@ -80,19 +84,19 @@ export default function Stage2Automation({ accent, onSolved, onClose }) {
 
       {phase === 'do' && (
         <>
-          <p style={{ lineHeight: 1.5, fontSize: '.92rem' }}>הפעילו את המתגים באותו סדר: <b style={{ color: accent }}>1 → 2 → 3 → 4</b>. בצעו את הרצף פעם אחת.</p>
-          <div style={{ display: 'flex', gap: '.6rem', justifyContent: 'center', margin: '1rem 0' }}>{SEQ.map(switchBtn)}</div>
+          <p style={{ lineHeight: 1.5, fontSize: '.92rem' }}>הפעילו את המתגים באותו סדר: {sequence}. בצעו את הרצף פעם אחת.</p>
+          {switchRow}
           {err && <p style={{ color: '#fca5a5', fontWeight: 700, textAlign: 'center' }}>סדר שגוי — נסו שוב.</p>}
-          <p style={{ fontSize: '.8rem', color: '#94a3b8', textAlign: 'center' }}>הושלמו: {pressed.length}/4</p>
+          <p style={{ fontSize: '.8rem', color: '#94a3b8', textAlign: 'center' }}>הושלמו: {pressed.length}/{SEQ.length}</p>
         </>
       )}
 
       {phase === 'automate' && (
         <>
           <p style={{ lineHeight: 1.5, fontSize: '.92rem' }}>ביצעתם את הרצף ידנית. עכשיו המשימה ברורה וחוזרנית — הפעילו את <b style={{ color: accent }}>מודול האוטומציה</b> כדי שהמכונה תריץ אותו לבד.</p>
-          <div style={{ display: 'flex', gap: '.6rem', justifyContent: 'center', margin: '1rem 0' }}>{SEQ.map(switchBtn)}</div>
+          {switchRow}
           <div style={{ textAlign: 'center' }}>
-            <button onClick={() => { setPhase('done'); setTimeout(onSolved, 500); }} style={{ background: accent, color: '#06121f', border: '2px solid #eaf6ff', borderRadius: 8, padding: '.6rem 1.4rem', fontWeight: 800, fontSize: '1rem', cursor: 'pointer', boxShadow: `0 0 14px ${accent}99` }}>⚡ הפעילו מודול אוטומציה</button>
+            <button onClick={() => { setPhase('done'); onSolved(); }} style={{ background: accent, color: '#06121f', border: '2px solid #eaf6ff', borderRadius: 8, padding: '.6rem 1.4rem', fontWeight: 800, fontSize: '1rem', cursor: 'pointer', boxShadow: `0 0 14px ${accent}99` }}>⚡ הפעילו מודול אוטומציה</button>
           </div>
         </>
       )}
