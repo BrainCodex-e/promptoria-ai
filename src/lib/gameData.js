@@ -1,7 +1,7 @@
 export const avatars = [
   {id:'wizard', label:'קוסם', description:'מטיל קסמים חכם', emoji:'🧙‍♂️', actionLabel:'קסם', outfit:'#7c3aed', accent:'#4c1d95', preview:['mage-body.png','mage-pants.png','mage-shirt.png','mage-hair-male.png','mage-hat.png']},
   {id:'elf', label:'לוחמת', description:'לוחמת אמיצה בשריון', emoji:'🛡️', actionLabel:'חרב', outfit:'#2563eb', accent:'#1e3a8a', preview:['warrior-shield.png','warrior-body.png','warrior-boots.png','warrior-skirt.png','warrior-sleeves.png','warrior-armor.png','warrior-sword.png','warrior-hair.png']},
-  {id:'archer', label:'קשת', description:'Bowmaster זריזה בשריון צנוע', emoji:'🏹', actionLabel:'קשת', outfit:'#15803d', accent:'#14532d', preview:['archer.png']},
+  {id:'archer', label:'קשת', description:'קשת מיומן', emoji:'🏹', actionLabel:'קשת', outfit:'#15803d', accent:'#14532d', preview:['archer.png']},
   {id:'dwarf', label:'גמד לוחם', description:'מגן קשוח עם גרזן', emoji:'🪓', actionLabel:'גרזן', outfit:'#b45309', accent:'#78350f', preview:['dwarf-body.png','dwarf-boots.png','dwarf-pants.png','dwarf-shirt.png','dwarf-axe.png','dwarf-hair.png']},
 ];
 

@@ -40,6 +40,7 @@ export default function Home() {
     const offs = [
       gameEvents.on('locked', d => setToast({ text: (d && d.id && d.id.startsWith('stage')) ? '🔒 השלב נעול — השלימו את השלב הקודם כדי לפתוח.' : (d.id === 'final' ? 'מגדל האשליות נעול — אספו את כל שבע אבני החוכמה.' : 'השער נעול — השלימו את המשימה אצל הדמות.'), t: Date.now() })),
       gameEvents.on('collect', d => { game.collectScroll(d.id); setToast({ text: '📜 ' + d.text, t: Date.now() }); }),
+      gameEvents.on('machineFactCollected', d => { game.collectFactItem(d.item); setToast({ text: `🎒 ${d.item.name} נוסף לתרמיל!`, t: Date.now() }); }),
       gameEvents.on('nearby', setNearby),
       gameEvents.on('player', d => setPlayerX(d.x)),
       gameEvents.on('subtitle', s => setSubtitle({ text: s, t: Date.now() })),

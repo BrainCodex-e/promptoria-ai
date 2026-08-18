@@ -22,6 +22,13 @@ export default function InventoryPanel({ onClose }) {
             );
           })}
         </div>
+        <h3>פריטי מידע על AI</h3>
+        <p>נאספו {game.player.factItems.length} מתוך 5 פריטים במשימת גבישי הידע.</p>
+        <div className="fact-items">
+          {game.player.factItems.length ? game.player.factItems.map(item => (
+            <article key={item.id} className="fact-item"><span>💎</span><div><b>{item.name}</b><p>{item.fact}</p></div></article>
+          )) : <p>עדיין אין כאן פריטי מידע. יצורי השלב הראשון מחזיקים אותם.</p>}
+        </div>
         <h3>תגים</h3>
         <div className="inv-grid">
           {all.map(r => {

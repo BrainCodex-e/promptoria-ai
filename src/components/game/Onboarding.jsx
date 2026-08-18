@@ -23,6 +23,7 @@ export default function Onboarding() {
             <span>🧠<b>חשיבה עם AI</b><small>לשקול אפשרויות ולא לסמוך בעיניים עצומות</small></span>
           </div>
           <p className="story"><b>איך משחקים?</b> הולכים עם WASD או החצים, קופצים, חוקרים ולוחצים E ליד דמויות ומכונות.</p>
+          <p className="journey-time">⏱ משך ההרפתקה המתוכנן: 20–30 דקות</p>
           <button className="pixel-button" onClick={() => setStep('avatar')}>הבנתי — לבחירת דמות ←</button>
         </> : <>
           <fieldset>
