@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { AUTOMATION_SEQUENCE as SEQ } from '@/lib/stages';
+import { AUTOMATION_SEQUENCE as SEQ, matchesAutomationSequence } from '@/lib/stages';
 
 // Stage 2 — Automation. The player observes a repeating switch sequence,
-// performs it once manually, then activates the Automation Module so the
+// enters it into a locked chest, then activates the Automation Module so the
 // machine runs the sequence by itself. Teaches: repetitive rule-based work
 // should be automated.
 const SWITCHES = [0, 1, 2, 3, 4];
@@ -11,7 +11,7 @@ const COLORS = ['#facc15', '#38bdf8', '#f472b6', '#a78bfa', '#34d399'];
 export default function Stage2Automation({ accent, onSolved, onClose }) {
   const [phase, setPhase] = useState('watch'); // watch | do | automate | done
   const [lit, setLit] = useState(-1);
-  const [pressed, setPressed] = useState([]);
+  const [code, setCode] = useState('');
   const [err, setErr] = useState(false);
   const timers = useRef([]);
 
@@ -31,34 +31,28 @@ export default function Stage2Automation({ accent, onSolved, onClose }) {
     return () => { timers.current.forEach(clearTimeout); timers.current = []; };
   }, [phase]);
 
-  const clickSwitch = (idx) => {
-    if (phase !== 'do') return;
-    const next = [...pressed, idx];
-    if (next[next.length - 1] !== SEQ[next.length - 1]) {
-      setErr(true);
-      setPressed([]);
-      timers.current.push(setTimeout(() => setErr(false), 600));
-      return;
-    }
-    setPressed(next);
-    if (next.length === SEQ.length) {
+  const checkCode = (event) => {
+    event.preventDefault();
+    if (matchesAutomationSequence(code)) {
+      setErr(false);
       setPhase('automate');
+    } else {
+      setErr(true);
     }
   };
 
   const switchBtn = (idx) => {
     const isLit = lit === idx;
-    const isPressed = pressed.includes(idx);
     return (
       <button
         key={idx}
-        onClick={() => clickSwitch(idx)}
-        disabled={phase !== 'do'}
+        type="button"
+        disabled
         style={{
           width: 64, height: 84, borderRadius: 10, border: `3px solid ${accent}`,
-          background: isLit ? COLORS[idx] : (isPressed ? COLORS[idx] + '99' : '#0e1a2a'),
+          background: isLit ? COLORS[idx] : '#0e1a2a',
           boxShadow: isLit ? `0 0 18px ${COLORS[idx]}` : 'none',
-          cursor: phase === 'do' ? 'pointer' : 'default',
+          cursor: 'default',
           transition: 'background .1s, box-shadow .1s', color: '#06121f', fontWeight: 800, fontSize: '.9rem',
         }}
       >{idx + 1}</button>
@@ -66,7 +60,6 @@ export default function Stage2Automation({ accent, onSolved, onClose }) {
   };
 
   const switchRow = <div dir="ltr" style={{ display: 'flex', gap: '.6rem', justifyContent: 'center', margin: '1rem 0' }}>{SWITCHES.map(switchBtn)}</div>;
-  const sequence = <b dir="ltr" style={{ color: accent, unicodeBidi: 'isolate' }}>1 → 3 → 1 → 5</b>;
 
   return (
     <div dir="rtl" style={{ fontFamily: 'Rubik, Arial', color: '#eaf6ff' }}>
@@ -77,24 +70,42 @@ export default function Stage2Automation({ accent, onSolved, onClose }) {
           <p style={{ lineHeight: 1.5, fontSize: '.92rem' }}>המכונה מבצעת את אותה סדרת מתגים שוב ושוב. צפו בתבנית החוזרת.</p>
           {switchRow}
           <div style={{ textAlign: 'center' }}>
-            <button onClick={() => setPhase('do')} style={{ background: accent, color: '#06121f', border: '2px solid #eaf6ff', borderRadius: 8, padding: '.5rem 1.2rem', fontWeight: 800, cursor: 'pointer' }}>הבנתי — אבצע ידנית ←</button>
+            <button onClick={() => { setCode(''); setErr(false); setPhase('do'); }} style={{ background: accent, color: '#06121f', border: '2px solid #eaf6ff', borderRadius: 8, padding: '.5rem 1.2rem', fontWeight: 800, cursor: 'pointer' }}>אני מוכן/ה לפתוח את התיבה ←</button>
           </div>
         </>
       )}
 
       {phase === 'do' && (
         <>
-          <p style={{ lineHeight: 1.5, fontSize: '.92rem' }}>הפעילו את המתגים באותו סדר: {sequence}. בצעו את הרצף פעם אחת.</p>
-          {switchRow}
-          {err && <p style={{ color: '#fca5a5', fontWeight: 700, textAlign: 'center' }}>סדר שגוי — נסו שוב.</p>}
-          <p style={{ fontSize: '.8rem', color: '#94a3b8', textAlign: 'center' }}>הושלמו: {pressed.length}/{SEQ.length}</p>
+          <p style={{ lineHeight: 1.5, fontSize: '.92rem' }}>הקלידו בתיבה את ארבעת מספרי המתגים לפי הסדר שראיתם.</p>
+          <form onSubmit={checkCode} style={{ textAlign: 'center' }}>
+            <div style={{ width: 'min(300px, 100%)', margin: '1rem auto', padding: '1rem', background: 'linear-gradient(#6b4423,#3f2815)', border: '4px solid #d4a017', borderRadius: 12, boxShadow: 'inset 0 0 0 3px #2c1810, 5px 5px 0 #06121f' }}>
+              <div style={{ fontSize: '1.8rem', marginBottom: '.35rem' }}>🔐</div>
+              <label htmlFor="automation-code" style={{ display: 'block', color: '#fde68a', fontWeight: 800, marginBottom: '.4rem' }}>תיבת הקוד</label>
+              <input
+                id="automation-code"
+                dir="ltr"
+                inputMode="numeric"
+                autoComplete="off"
+                maxLength={SEQ.length}
+                value={code}
+                onChange={event => { setCode(event.target.value.replace(/[^1-5]/g, '').slice(0, SEQ.length)); setErr(false); }}
+                aria-describedby={err ? 'automation-error' : undefined}
+                style={{ width: 150, padding: '.55rem', textAlign: 'center', letterSpacing: '.65rem', fontSize: '1.35rem', fontWeight: 900, color: '#fef3c7', background: '#140d08', border: `3px solid ${err ? '#f87171' : accent}`, borderRadius: 7 }}
+              />
+            </div>
+            {err && <p id="automation-error" style={{ color: '#fca5a5', fontWeight: 700 }}>הקוד לא פתח את התיבה. צפו שוב ונסו מחדש.</p>}
+            <div style={{ display: 'flex', gap: '.6rem', justifyContent: 'center', flexWrap: 'wrap' }}>
+              <button type="submit" disabled={code.length !== SEQ.length} style={{ background: accent, color: '#06121f', border: '2px solid #eaf6ff', borderRadius: 8, padding: '.5rem 1.2rem', fontWeight: 800, cursor: code.length === SEQ.length ? 'pointer' : 'not-allowed', opacity: code.length === SEQ.length ? 1 : .5 }}>🔓 בדיקת הקוד</button>
+              <button type="button" onClick={() => { setCode(''); setErr(false); setPhase('watch'); }} style={{ background: '#1e293b', color: '#eaf6ff', border: `2px solid ${accent}`, borderRadius: 8, padding: '.5rem 1rem', fontWeight: 700, cursor: 'pointer' }}>צפייה נוספת בתבנית</button>
+            </div>
+          </form>
         </>
       )}
 
       {phase === 'automate' && (
         <>
-          <p style={{ lineHeight: 1.5, fontSize: '.92rem' }}>ביצעתם את הרצף ידנית. עכשיו המשימה ברורה וחוזרנית — הפעילו את <b style={{ color: accent }}>מודול האוטומציה</b> כדי שהמכונה תריץ אותו לבד.</p>
-          {switchRow}
+          <p style={{ lineHeight: 1.6, fontSize: '1rem', background: '#102a43', border: `2px solid ${accent}`, borderRadius: 8, padding: '.8rem' }}><b style={{ color: accent }}>מהי אוטומציה?</b><br />אוטומציה היא כשנותנים למחשב סדר פעולות קבוע, והוא מבצע אותו לבד בכל פעם. הוא לא מנחש — הוא פשוט חוזר על הכללים שנתנו לו.</p>
           <div style={{ textAlign: 'center' }}>
             <button onClick={() => { setPhase('done'); onSolved(); }} style={{ background: accent, color: '#06121f', border: '2px solid #eaf6ff', borderRadius: 8, padding: '.6rem 1.4rem', fontWeight: 800, fontSize: '1rem', cursor: 'pointer', boxShadow: `0 0 14px ${accent}99` }}>⚡ הפעילו מודול אוטומציה</button>
           </div>

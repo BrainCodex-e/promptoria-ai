@@ -79,6 +79,10 @@ export const STAGES = [
 
 export const AUTOMATION_SEQUENCE = [0, 2, 0, 4];
 
+export function matchesAutomationSequence(code) {
+  return String(code) === AUTOMATION_SEQUENCE.map(step => step + 1).join('');
+}
+
 // status: 'completed' | 'available' | 'locked'
 export function stageStatus(completed, id) {
   if (!completed) completed = [];
