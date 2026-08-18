@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { Bus, gameEvents } from '../src/game/gameEvents.js';
 import { facePlayer } from '../src/game/playerCharacter.js';
-import { AUTOMATION_SEQUENCE, stageStatus, withCompletedStage } from '../src/lib/stages.js';
+import { AUTOMATION_SEQUENCE, matchesAutomationSequence, stageStatus, withCompletedStage } from '../src/lib/stages.js';
 
 const bus = new Bus();
 let delivered = false;
@@ -24,6 +24,8 @@ assert.equal(openedStage, 'stage2', 'the console event must identify the puzzle 
 const returnedProgress = withCompletedStage({ completed: ['stage1'] }, 'stage2');
 assert.equal(stageStatus(returnedProgress.completed, 'stage3'), 'available', 'completing Stage 2 must unlock Stage 3 immediately');
 assert.deepEqual(AUTOMATION_SEQUENCE, [0, 2, 0, 4], 'Stage 2 should use the non-trivial 1, 3, 1, 5 pattern');
+assert.equal(matchesAutomationSequence('1315'), true, 'the Stage 2 chest must accept the observed pattern');
+assert.equal(matchesAutomationSequence('1234'), false, 'the Stage 2 chest must reject a wrong pattern');
 
 for (const [avatarId, direction, expectedFlip] of [
   ['wizard', 1, true], ['elf', 1, true], ['dwarf', 1, true], ['archer', 1, true],
