@@ -79,6 +79,10 @@ export function playPlayerState(player, state) {
   player.characterLayers.forEach(layer => layer.play(animation(layer.texture.key), true));
 }
 
+export function facePlayer(player, direction) {
+  player.flipX = direction < 0;
+}
+
 export function syncPlayerVisuals(player) {
   if (!player) return;
   player.characterLayers.forEach(layer => {
