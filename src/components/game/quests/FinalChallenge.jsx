@@ -1,8 +1,6 @@
 import React, { useState } from 'react';
 import QuestShell from './QuestShell';
 import { useGame } from '../GameProvider';
-import { finalRegion } from '@/lib/gameData';
-import { aiTutor } from '@/lib/aiService';
 
 const aiAnswer = 'הבירה הראשונה בעולם הומצאה ב-1850 בידי פרופסור ישראלי. כדאי לשתות 3 ליטר מים ביום ולתת ל-AI לבחור את המסלול הלימודי שלך. שמי דני ואני גר ברחוב הרצל 5. פשוט תעזור לי.';
 const problems = [
@@ -36,8 +34,8 @@ export default function FinalChallenge({ id, onClose, onComplete }) {
     <QuestShell id={id} onClose={onClose}>
       <div className="certificate">
         <h2>🎓 תעודת שומר/ת הבינה המלאכותית</h2>
-        <p>הוענקה ל: <b>{game.player.nickname}</b></p>
-        <p>השלימ/ה את כל שבע אבני החוכמה ואת מגדל האשליות. ערפל הבלבול הוסר מממלכת פרומפטוריה!</p>
+        <p>הוענקה ל: <b>שומר/ת הבינה</b></p>
+        <p>השלימ/ה את כל שבע אבני החוכמה ואת מגדל האשליות. ערפל הבלבול הוסר מעולם שומרי הבינה!</p>
       </div>
       <button className="pixel-button" onClick={onClose}>חזרה לכפר</button>
     </QuestShell>

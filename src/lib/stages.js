@@ -83,6 +83,10 @@ export function matchesAutomationSequence(code) {
   return String(code) === AUTOMATION_SEQUENCE.map(step => step + 1).join('');
 }
 
+export function matchesArchiveCode(code) {
+  return String(code).replace(/\D/g, '') === '472';
+}
+
 // status: 'completed' | 'available' | 'locked'
 export function stageStatus(completed, id) {
   if (!completed) completed = [];
