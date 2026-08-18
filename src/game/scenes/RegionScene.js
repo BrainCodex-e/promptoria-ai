@@ -4,7 +4,7 @@ import { input } from '../inputState';
 import { gameEvents } from '../gameEvents';
 import { buildMachineBackground, buildMachineGround, buildMachinePortal, buildMachineEnemies, updateMachineEnemies } from '../machineWorld';
 import { createPlayer, facePlayer, playPlayerState, syncPlayerVisuals } from '../playerCharacter';
-import { STAGE1_AI_FACTS, withCompletedStage } from '@/lib/stages';
+import { STAGE1_FACT_ITEMS, withCompletedStage } from '@/lib/stages';
 
 const WORLD_W = 1800, WORLD_H = 720, GROUND_Y = 580;
 const NPC_SPRITES = ['creature_snail', 'creature_bee', 'npc_boar'];
@@ -497,7 +497,7 @@ export default class RegionScene extends Phaser.Scene {
       this._floatText(e.sprite.x, e.sprite.y - 50, '-1', '#fde047');
       this._dropFact(e.sprite.x, e.sprite.y - 30, this.kills);
       this.kills++;
-      gameEvents.emit('machineKill', { kills: this.kills, total: 3 });
+      gameEvents.emit('machineKill', { kills: this.kills, total: STAGE1_FACT_ITEMS.length });
     }
   }
 
@@ -512,15 +512,15 @@ export default class RegionScene extends Phaser.Scene {
   _collectFact(drop) {
     if (!drop.active || drop.collected) return;
     drop.collected = true;
-    const fact = STAGE1_AI_FACTS[drop.factIndex];
+    const item = STAGE1_FACT_ITEMS[drop.factIndex];
     drop.destroy();
     this.factsCollected++;
     this._playBlip(820);
-    gameEvents.emit('machineFactCollected', { fact, collected: this.factsCollected, total: STAGE1_AI_FACTS.length });
-    if (this.factsCollected >= STAGE1_AI_FACTS.length && this.questState === 'active') {
-      this.questState = 'complete';
+    gameEvents.emit('machineFactCollected', { item, collected: this.factsCollected, total: STAGE1_FACT_ITEMS.length });
+    if (this.factsCollected >= STAGE1_FACT_ITEMS.length && this.questState === 'active') {
+      this.questState = 'quiz';
       this.locked = true;
-      this.time.delayedCall(900, () => gameEvents.emit('machineComplete', { stageId: this.regionId }));
+      this.time.delayedCall(700, () => gameEvents.emit('stage1QuizReady'));
     }
   }
 

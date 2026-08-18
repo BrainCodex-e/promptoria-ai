@@ -52,7 +52,7 @@ export function buildMachinePortal(scene) {
 }
 
 export function buildMachineEnemies(scene) {
-  const defs = [{ x: 560, range: 70 }, { x: 880, range: 70 }, { x: 1180, range: 70 }];
+  const defs = [460, 690, 920, 1150, 1380].map(x => ({ x, range: 60 }));
   return defs.map(d => {
     const sp = scene.physics.add.sprite(d.x, GROUND_Y, 'creature_snail')
       .setOrigin(0.5, 1).setScale(2).setCollideWorldBounds(true).setDepth(6);

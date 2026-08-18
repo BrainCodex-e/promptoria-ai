@@ -54,6 +54,7 @@
 }
 
 @layer base {
+  html { font-size: 18px; }
   * { @apply border-border; }
   body { @apply bg-background text-foreground; font-family: var(--font-body); }
   button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
@@ -74,6 +75,7 @@
   .pixel-title { font-size: clamp(1.8rem, 5vw, 2.8rem); font-weight: 900; color: #4c1d95; }
   .onboarding-subtitle { color: #6d28d9; font-weight: 700; margin-top: .25rem; }
   .story { margin: 1rem 0; color: #3b0764; line-height: 1.5; }
+  .journey-time { margin: .8rem 0; padding: .55rem; background: #fef3c7; border: 2px solid #d97706; border-radius: 8px; color: #78350f; font-weight: 800; }
   .learn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .65rem; margin: 1rem 0; text-align: right; }
   .learn-grid span { display: grid; grid-template-columns: 2rem 1fr; align-items: center; gap: .15rem .4rem; background: #eef2ff; border: 2px solid #8b5cf6; border-radius: 8px; padding: .65rem; font-size: 1.35rem; }
   .learn-grid b, .learn-grid small { grid-column: 2; font-size: .9rem; }
@@ -158,6 +160,10 @@
   .modal-bg { position: absolute; inset: 0; z-index: 45; background: rgba(30,27,75,.6); display: grid; place-items: center; padding: 1rem; }
   .modal-bg .pixel-panel { max-height: 90vh; overflow: auto; max-width: 720px; width: 100%; }
   .map-grid, .inv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .7rem; margin-top: .8rem; }
+  .fact-items { display: grid; gap: .6rem; margin: .6rem 0 1rem; }
+  .fact-item { display: flex; gap: .7rem; align-items: flex-start; background: #ecfeff; border: 3px solid #0891b2; border-radius: 8px; padding: .75rem; }
+  .fact-item > span { font-size: 1.8rem; }
+  .fact-item p { margin: .25rem 0 0; line-height: 1.5; }
   .map-node { display: flex; flex-direction: column; gap: .3rem; border: 3px solid #4c1d95; background: #dbeafe; padding: .7rem; border-radius: 8px; }
   .map-node span { display: flex; align-items: center; gap: .3rem; font-size: .85rem; }
   .locked { opacity: .6; filter: grayscale(.6); }
@@ -258,6 +264,7 @@
   .wg-chain .wg-return { list-style: none; color: #b45309; font-weight: 800; font-size: .78rem; }
 
 @media (max-width: 700px) {
+  html { font-size: 17px; }
   .learn-grid { grid-template-columns: 1fr; }
   .hud-tc { display: none; }
   .hud-top { padding: .4rem; }
