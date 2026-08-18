@@ -34,6 +34,16 @@ export function isStage1QuizAnswerCorrect(question, answer) {
   return question?.answer === answer;
 }
 
+export const STAGE3_RAG_FRAGMENTS = [
+  { id: 'retrieve', letter: 'R', title: 'Retrieval — אחזור', text: 'מחפשים מידע במקורות אמינים.' },
+  { id: 'augment', letter: 'A', title: 'Augmented — העשרה', text: 'מצרפים את המידע שמצאנו לבקשה.' },
+  { id: 'generate', letter: 'G', title: 'Generation — יצירה', text: 'המודל יוצר תשובה שמבוססת על המקורות.' },
+];
+
+export function matchesRagMethod(answer) {
+  return String(answer).trim().toUpperCase() === 'RAG';
+}
+
 // The 4-stage progression. The hub shows one portal per stage; only stage1 is
 // available at the start. Completing a stage unlocks the next one. Status is
 // derived from the player's `completed` array — there is no separate progress
@@ -71,41 +81,42 @@ export const STAGES = [
       'אוטומציה = טריגר שמתחיל את התהליך + פעולה שהמחשב מבצע.',
       'השתמשו בה לתזכורות, שגרות וגיבויים; AI נחוץ רק כשאחד הצעדים דורש יצירה או שיקול מידע.',
     ],
+    reward: { id: 'automation-charm', icon: '⚡', name: 'קמע האוטומציה', description: 'מזכרת מבניית טריגר ופעולה שחוזרים לבד.' },
   },
   {
     id: 'stage3',
-    title: 'חיפוש ושליפה',
-    subtitle: 'Search / Retrieval',
+    title: 'מסלול ה־RAG',
+    subtitle: 'Retrieval Augmented Generation',
     emoji: '🔎',
     portalX: 1160,
     color: 0x22c55e,
-    hint: 'גשו לארכיון ולחצו E',
+    hint: 'קפצו בין הפלטפורמות ואספו 3 חלקי RAG',
     brief: [
-      { tag: 'בעיה', text: 'המכונה דורשת קוד הגדרה — אבל אנחנו לא יודעים אותו.' },
-      { tag: 'הגישה הנכונה', text: 'חפשו בארכיון המידע. הקוד כבר קיים באחד הרשומות.' },
-      { tag: 'למה?', text: 'התשובה כבר קיימת — אין צורך להמציא אותה או להסיק אותה מאפס.' },
+      { tag: 'האתגר', text: 'שלושה גבישים שמסבירים שיטת AI הוחבאו על מסלול פלטפורמות.' },
+      { tag: 'המשימה', text: 'קפצו, אספו את R, A ו־G לפי הדרך, ואז הגיעו לקונסולה שבקצה.' },
+      { tag: 'מה נלמד?', text: 'RAG עוזר ל־AI לחפש מידע רלוונטי לפני שהוא מנסח תשובה.' },
     ],
     recap: [
-      'התשובה כבר הייתה קיימת בארכיון — רק שלפתם אותה.',
-      'כשהתשובה קיימת, שלפו אותה לפני שתנסו להסיק מאפס.',
+      'RAG = אחזור מידע, צירופו לבקשה, ואז יצירת תשובה המבוססת עליו.',
+      'גם תשובה שמבוססת על מקורות צריך לבדוק לפני שסומכים עליה.',
     ],
   },
   {
     id: 'stage4',
-    title: 'היסק AI',
-    subtitle: 'AI Reasoning',
+    title: 'מעבדת הפרומפטים',
+    subtitle: 'Creative AI',
     emoji: '🧠',
     portalX: 1600,
     color: 0xa855f7,
-    hint: 'גשו למתכנן המסלול ולחצו E',
+    hint: 'גשו למחולל המפה ולחצו E',
     brief: [
-      { tag: 'בעיה', text: 'מקטע פגוע עם מספר מסלולים אפשריים. אין כלל אחד קבוע שפותר.' },
-      { tag: 'למה היסק?', text: 'הפתרון דורש שילוב מידע, שקלול של פשרות, השוואת אפשרויות ושיקול דעת.' },
-      { tag: 'הגישה', text: 'קראו את הרמזים, שקלו את הגורמים (סכנה, זמן, אנרגיה, נזק) ובחרו את המסלול הבטוח.' },
+      { tag: 'כוח יצירתי', text: 'AI יכול להציע תמונה, סיפור או מסלול — אבל הוא צריך פרומפט ברור.' },
+      { tag: 'המשימה', text: 'בנו פרומפט למפת הרפתקה בעזרת מטרה, קהל, פרטים וסגנון.' },
+      { tag: 'האחריות שלכם', text: 'בדקו את התוצאה ובחרו בעצמכם את המסלול שמתאים למטרה.' },
     ],
     recap: [
-      'שילבתם מספר גורמים ובחרתם את המסלול הבטוח ביותר.',
-      'AI מועיל כשמשימה דורשת היסק על פני גורמים מרובים, לא רק ביצוע כלל קבוע.',
+      'פרומפט טוב כולל מטרה, קהל, פרטים וסגנון או מגבלות.',
+      'AI מציע רעיונות; האדם בודק, משנה ובוחר את התוצאה המתאימה.',
     ],
   },
 ];
@@ -114,10 +125,6 @@ export const AUTOMATION_SEQUENCE = [0, 2, 0, 4];
 
 export function matchesAutomationSequence(code) {
   return String(code) === AUTOMATION_SEQUENCE.map(step => step + 1).join('');
-}
-
-export function matchesArchiveCode(code) {
-  return String(code).replace(/\D/g, '') === '472';
 }
 
 // status: 'completed' | 'available' | 'locked'

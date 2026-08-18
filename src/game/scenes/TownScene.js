@@ -145,7 +145,8 @@ export default class TownScene extends Phaser.Scene {
     if (jumpPressed && onGround) { this.player.setVelocityY(-540); this._playBlip(520); }
 
     let next = 'idle';
-    if (!onGround) next = 'jump';
+    if (this.time.now < (this.player.attackUntil || 0)) next = 'attack';
+    else if (!onGround) next = 'jump';
     else if (Math.abs(this.player.body.velocity.x) > 5) next = 'run';
     playPlayerState(this.player, next);
     syncPlayerVisuals(this.player);

@@ -9,6 +9,7 @@ const STATES = {
   run:   { start: 20, end: 27, frameRate: 10, repeat: -1 },
   jump:  { start: 30, end: 33, frameRate: 10, repeat: 0 },
   climb: { start: 10, end: 17, frameRate: 6,  repeat: -1 },
+  attack: { start: 50, end: 55, frameRate: 16, repeat: 0 },
 };
 
 export const CHARACTER_ASSETS = {
@@ -48,6 +49,7 @@ export function defineCharacterAnimations(scene) {
     run: { start: 22, end: 29, frameRate: 10, repeat: -1 },
     jump: { start: 22, end: 22, frameRate: 1, repeat: 0 },
     climb: { start: 22, end: 29, frameRate: 8, repeat: -1 },
+    attack: { start: 11, end: 21, frameRate: 28, repeat: 0 },
   };
   Object.entries(archerStates).forEach(([state, config]) => {
     const key = `hero_archer-${state}`;
@@ -97,6 +99,8 @@ export function attackStyleFor(avatarId) {
 }
 
 export function playCharacterAttack(scene, player, direction, depth = 40) {
+  player.attackUntil = scene.time.now + 380;
+  playPlayerState(player, 'attack');
   const style = attackStyleFor(player.avatarId);
   const fx = scene.add.graphics().setPosition(player.x + direction * 28, player.y - 44).setDepth(depth);
   if (style === 'magic') {
