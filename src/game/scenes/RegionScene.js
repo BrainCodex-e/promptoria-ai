@@ -4,7 +4,7 @@ import { input } from '../inputState';
 import { gameEvents } from '../gameEvents';
 import { buildMachineBackground, buildMachineGround, buildMachinePortal, buildMachineEnemies, updateMachineEnemies } from '../machineWorld';
 import { createPlayer, facePlayer, playCharacterAttack, playPlayerState, syncPlayerVisuals } from '../playerCharacter';
-import { STAGE1_FACT_ITEMS, withCompletedStage } from '@/lib/stages';
+import { STAGE1_FACT_ITEMS, STAGE3_RAG_FRAGMENTS, withCompletedStage } from '@/lib/stages';
 
 const WORLD_W = 1800, WORLD_H = 720, GROUND_Y = 580;
 const NPC_SPRITES = ['creature_snail', 'creature_bee', 'npc_boar'];
@@ -295,7 +295,8 @@ export default class RegionScene extends Phaser.Scene {
     this._buildPlayer();
     this.physics.add.collider(this.player, this.platforms);
     this.player.y = 600; // align feet with the machine ground collider
-    this._buildConsole();
+    if (this.regionId === 'stage3') this._buildStage3JumpQuest();
+    this._buildConsole(this.regionId === 'stage3' ? 1640 : 1000);
     this.questState = 'active';
     this.locked = false;
     this.attacking = false;
@@ -308,8 +309,8 @@ export default class RegionScene extends Phaser.Scene {
     return map[this.regionId] || 0x00f2ff;
   }
 
-  _buildConsole() {
-    const x = 1000, y = GROUND_Y;
+  _buildConsole(x = 1000) {
+    const y = GROUND_Y;
     const accent = this._stageAccent();
     const g = this.add.graphics().setDepth(8);
     g.fillStyle(0x2a3a4a, 1); g.fillRect(x - 32, y - 84, 64, 84);
@@ -323,6 +324,34 @@ export default class RegionScene extends Phaser.Scene {
     this.add.text(x, y - 104, 'קונסולה', { fontSize: '14px', fontFamily: 'Arial', color: '#7fefff', stroke: '#0b1026', strokeThickness: 3 }).setOrigin(0.5).setDepth(10);
     this.add.text(x, y - 122, 'לחצו E', { fontSize: '12px', fontFamily: 'Arial', color: '#fde68a', stroke: '#0b1026', strokeThickness: 3 }).setOrigin(0.5).setDepth(10).setAlpha(0.8);
     if (!this.reducedMotion) this.tweens.add({ targets: g, alpha: { from: 1, to: 0.82 }, duration: 1100, yoyo: true, repeat: -1 });
+  }
+
+  _buildStage3JumpQuest() {
+    const defs = [[420, 500, 150], [650, 410, 140], [880, 330, 150], [1110, 410, 150], [1360, 330, 150]];
+    defs.forEach(([x, y, width]) => {
+      this.add.rectangle(x, y, width, 22, 0x14532d).setStrokeStyle(4, 0x4ade80).setDepth(7);
+      const body = this.physics.add.staticImage(x, y, 'pixel').setDisplaySize(width, 22).setVisible(false).refreshBody();
+      this.platforms.add(body);
+    });
+    this.stage3Collected = [];
+    this.stage3Fragments = this.physics.add.group({ allowGravity: false, immovable: true });
+    [[420, 460], [880, 290], [1360, 290]].forEach(([x, y], index) => {
+      const fragment = this.stage3Fragments.create(x, y, 'item_key', 0).setScale(2.8).setDepth(12);
+      fragment.fragmentIndex = index;
+      fragment.play('key_spin');
+    });
+    this.physics.add.overlap(this.player, this.stage3Fragments, (_player, fragment) => this._collectStage3Fragment(fragment));
+  }
+
+  _collectStage3Fragment(fragment) {
+    if (!fragment.active || this.stage3Collected.includes(fragment.fragmentIndex)) return;
+    const item = STAGE3_RAG_FRAGMENTS[fragment.fragmentIndex];
+    const { x, y } = fragment;
+    this.stage3Collected.push(fragment.fragmentIndex);
+    fragment.destroy();
+    this._playBlip(820);
+    this._floatText(x, y, `${item.letter} — ${item.text}`, '#86efac');
+    gameEvents.emit('stage3FragmentCollected', { item, collected: this.stage3Collected.length, total: STAGE3_RAG_FRAGMENTS.length });
   }
 
   _updateMachineCamera() {
@@ -357,7 +386,8 @@ export default class RegionScene extends Phaser.Scene {
     }
 
     let next = 'idle';
-    if (!onGround) next = 'jump';
+    if (this.time.now < (this.player.attackUntil || 0)) next = 'attack';
+    else if (!onGround) next = 'jump';
     else if (Math.abs(this.player.body.velocity.x) > 5) next = 'run';
     playPlayerState(this.player, next);
     syncPlayerVisuals(this.player);
@@ -404,7 +434,13 @@ export default class RegionScene extends Phaser.Scene {
   _tryInteract() {
     if (this._lastNPC) { this._playBlip(330); gameEvents.emit('interact', { npcKey: this._lastNPC.npcKey, id: this._lastNPC.id }); return; }
     // Stages 2-4: E near the console opens the stage puzzle (React overlay).
-    if (this._lastConsole) { this._playBlip(440); gameEvents.emit('stageConsole', { stageId: this.regionId }); }
+    if (this._lastConsole) {
+      if (this.regionId === 'stage3' && this.stage3Collected.length < STAGE3_RAG_FRAGMENTS.length) {
+        this._floatText(this.console.x, this.console.y - 110, `חסרים ${STAGE3_RAG_FRAGMENTS.length - this.stage3Collected.length} חלקים`, '#fde68a');
+        return;
+      }
+      this._playBlip(440); gameEvents.emit('stageConsole', { stageId: this.regionId });
+    }
   }
 
   _tryReturn() {

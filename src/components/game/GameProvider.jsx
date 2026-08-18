@@ -1,13 +1,14 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { xpPerLevel, questXp, scrollXp, finalXp, regions } from '@/lib/gameData';
 import { WG_EDU_QUESTS, currentGameplayObjective, EDU_QUEST_XP } from '@/lib/curriculum';
+import { STAGES } from '@/lib/stages';
 
 const GameContext = createContext(null);
 const KEY = 'promptoria-v2';
 
 const freshEdu = { questIndex: -1, stepIndex: 0, progress: { kills: 0, collected: 0, locations: [], objects: [], elite: false } };
 const defaultState = {
-  nickname: '', avatarId: 'wizard', xp: 0, completed: [], inventory: [], factItems: [],
+  nickname: '', avatarId: 'wizard', xp: 0, completed: [], inventory: [], factItems: [], stageRewards: [],
   scrolls: [], finalDone: false, settings: { muted: false, reducedMotion: false },
   edu: { ...freshEdu },
   knowledge: {},
@@ -38,8 +39,12 @@ export function GameProvider({ children }) {
   // Stage progression (stage1..stage4). Stages aren't regions, so this only
   // records completion + XP — no region item lookup.
   const completeStage = (id) => setPlayer(p => {
-    if (!id || p.completed.includes(id)) return p;
-    return { ...p, xp: p.xp + questXp, completed: [...p.completed, id] };
+    if (!id) return p;
+    const reward = STAGES.find(stage => stage.id === id)?.reward;
+    const completed = p.completed.includes(id);
+    const hasReward = !reward || p.stageRewards.some(item => item.id === reward.id);
+    if (completed && hasReward) return p;
+    return { ...p, xp: p.xp + (completed ? 0 : questXp), completed: completed ? p.completed : [...p.completed, id], stageRewards: hasReward ? p.stageRewards : [...p.stageRewards, reward] };
   });
   const collectScroll = (id) => setPlayer(p => p.scrolls.includes(id) ? p : { ...p, xp: p.xp + scrollXp, scrolls: [...p.scrolls, id] });
   const collectFactItem = (item) => setPlayer(p => !item || p.factItems.some(saved => saved.id === item.id) ? p : { ...p, factItems: [...p.factItems, item] });

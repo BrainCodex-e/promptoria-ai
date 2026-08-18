@@ -29,13 +29,15 @@ export default function StageQuest() {
   const [quizIndex, setQuizIndex] = useState(0);
   const [quizAnswer, setQuizAnswer] = useState(null);
   const [puzzleOpen, setPuzzleOpen] = useState(false);
+  const [stage3Fragments, setStage3Fragments] = useState([]);
 
   useEffect(() => {
     const offs = [
-      gameEvents.on('missionBriefing', d => { setActive(true); setStageId(d.stageId); setPhase('briefing'); setKills(0); setFacts([]); setQuizReady(false); setQuizQuestions([]); setQuizIndex(0); setQuizAnswer(null); setPuzzleOpen(false); }),
+      gameEvents.on('missionBriefing', d => { setActive(true); setStageId(d.stageId); setPhase('briefing'); setKills(0); setFacts([]); setStage3Fragments([]); setQuizReady(false); setQuizQuestions([]); setQuizIndex(0); setQuizAnswer(null); setPuzzleOpen(false); }),
       gameEvents.on('machineReady', () => setPhase('active')),
       gameEvents.on('machineKill', d => setKills(d.kills)),
       gameEvents.on('machineFactCollected', d => setFacts(current => [...current, d.item])),
+      gameEvents.on('stage3FragmentCollected', d => setStage3Fragments(current => current.some(item => item.id === d.item.id) ? current : [...current, d.item])),
       gameEvents.on('stage1QuizReady', () => { setQuizQuestions(pickStage1Questions()); setQuizIndex(0); setQuizAnswer(null); setQuizReady(true); }),
       gameEvents.on('stageConsole', d => {
         if (!d?.stageId || d.stageId === 'stage1') return;
@@ -46,7 +48,7 @@ export default function StageQuest() {
       }),
       gameEvents.on('stageConsoleClose', () => setPuzzleOpen(false)),
       gameEvents.on('machineComplete', () => { setPuzzleOpen(false); setPhase('complete'); }),
-      gameEvents.on('machineExit', () => { setActive(false); setPhase('idle'); setStageId(null); setKills(0); setFacts([]); setQuizReady(false); setQuizQuestions([]); setQuizIndex(0); setQuizAnswer(null); setPuzzleOpen(false); }),
+      gameEvents.on('machineExit', () => { setActive(false); setPhase('idle'); setStageId(null); setKills(0); setFacts([]); setStage3Fragments([]); setQuizReady(false); setQuizQuestions([]); setQuizIndex(0); setQuizAnswer(null); setPuzzleOpen(false); }),
     ];
     return () => offs.forEach(o => o());
   }, []);
@@ -122,11 +124,12 @@ export default function StageQuest() {
     }
     // Stages 2-4 — puzzle open at the console.
     if (puzzleOpen) {
-      const Puzzle = stageId === 'stage2' ? Stage2Automation : stageId === 'stage3' ? Stage3Search : Stage4Reasoning;
+      const puzzleProps = { accent, onSolved: () => gameEvents.emit('machineComplete', { stageId }), onClose: () => { setPuzzleOpen(false); gameEvents.emit('stageConsoleClose'); } };
+      const puzzle = stageId === 'stage2' ? <Stage2Automation {...puzzleProps} /> : stageId === 'stage3' ? <Stage3Search {...puzzleProps} fragments={stage3Fragments} /> : <Stage4Reasoning {...puzzleProps} />;
       return (
         <div style={overlay} dir="rtl">
           <div style={{ ...card(accent), width: 'min(640px, 94vw)' }}>
-            <Puzzle accent={accent} onSolved={() => gameEvents.emit('machineComplete', { stageId })} onClose={() => { setPuzzleOpen(false); gameEvents.emit('stageConsoleClose'); }} />
+            {puzzle}
           </div>
         </div>
       );
@@ -136,6 +139,7 @@ export default function StageQuest() {
       <div dir="rtl" style={trackerBase(accent)}>
         <div style={{ color: accent, fontWeight: 800, fontSize: '1rem' }}>{stage.emoji} {stage.title}</div>
         <div style={{ color: '#7fefff', fontSize: '.9rem', fontWeight: 700 }}>{stage.hint}</div>
+        {stageId === 'stage3' && <div style={{ marginTop: '.4rem', fontSize: '.95rem' }}>🔑 חלקי RAG: <b>{stage3Fragments.length}/3</b>{stage3Fragments.length > 0 && <div style={{ color: '#bbf7d0', marginTop: '.3rem' }}>{stage3Fragments.at(-1).title}: {stage3Fragments.at(-1).text}</div>}</div>}
       </div>
     );
   }

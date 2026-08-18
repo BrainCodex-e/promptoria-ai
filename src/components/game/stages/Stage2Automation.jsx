@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { AUTOMATION_SEQUENCE as SEQ, matchesAutomationSequence } from '@/lib/stages';
+import { ASSETS } from '@/game/assetUrls';
 
 // Stage 2 — Automation. The player observes a repeating switch sequence,
 // enters it into a locked chest, then activates the Automation Module so the
@@ -18,6 +19,7 @@ export default function Stage2Automation({ accent, onSolved, onClose }) {
   const [lit, setLit] = useState(-1);
   const [code, setCode] = useState('');
   const [err, setErr] = useState(false);
+  const [chestOpen, setChestOpen] = useState(false);
   const timers = useRef([]);
 
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
@@ -130,8 +132,12 @@ export default function Stage2Automation({ accent, onSolved, onClose }) {
         <>
           <p style={{ lineHeight: 1.6, fontSize: '1rem', background: '#102a43', border: `2px solid ${accent}`, borderRadius: 8, padding: '.8rem' }}><b style={{ color: accent }}>מה למדנו?</b><br />אוטומציה בנויה מ־<b>טריגר</b> (מתי להתחיל) ומ־<b>פעולה</b> (מה לבצע). היא חוסכת זמן, מונעת שכחה ומטפלת במשימות שחוזרות. AI מתאים כשצריך ליצור או לשקול מידע; אוטומציה רגילה מצוינת כשיש כלל ברור.</p>
           <div style={{ textAlign: 'center' }}>
-            <button onClick={() => { setPhase('done'); onSolved(); }} style={{ background: accent, color: '#06121f', border: '2px solid #eaf6ff', borderRadius: 8, padding: '.6rem 1.4rem', fontWeight: 800, fontSize: '1rem', cursor: 'pointer', boxShadow: `0 0 14px ${accent}99` }}>⚡ הפעילו מודול אוטומציה</button>
+            <button aria-label="פתיחת תיבת הפרס" onClick={() => setChestOpen(true)} disabled={chestOpen} style={{ background: '#3f2815', border: `4px solid ${accent}`, borderRadius: 12, padding: '1rem', cursor: chestOpen ? 'default' : 'pointer', boxShadow: chestOpen ? `0 0 32px ${accent}` : '5px 5px 0 #06121f' }}>
+              <span style={{ display: 'block', width: 96, height: 96, backgroundImage: `url(${ASSETS.itemChest})`, backgroundSize: '400% 100%', backgroundPosition: chestOpen ? '100% 0' : '0 0', imageRendering: 'pixelated' }} />
+              <b style={{ color: '#fde68a', fontSize: '1.05rem' }}>{chestOpen ? '✨ התיבה נפתחה!' : 'לחצו לפתיחת הפרס'}</b>
+            </button>
           </div>
+          {chestOpen && <div style={{ marginTop: '.8rem', padding: '.8rem', textAlign: 'center', background: '#052e16', border: '2px solid #22c55e', borderRadius: 8 }}><div style={{ fontSize: '2rem' }}>⚡</div><b style={{ color: '#fde68a', fontSize: '1.2rem' }}>קיבלתם: קמע האוטומציה</b><p>המזכרת נשמרת בתרמיל ומזכירה: טריגר מתחיל, פעולה מתבצעת.</p><button onClick={() => { setPhase('done'); onSolved(); }} style={{ background: accent, color: '#06121f', border: '2px solid #eaf6ff', borderRadius: 8, padding: '.6rem 1.4rem', fontWeight: 900, cursor: 'pointer' }}>לקחת את הפרס ←</button></div>}
         </>
       )}
 

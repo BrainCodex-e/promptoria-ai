@@ -29,6 +29,10 @@ export default function InventoryPanel({ onClose }) {
             <article key={item.id} className="fact-item"><span>💎</span><div><b>{item.name}</b><p>{item.fact}</p></div></article>
           )) : <p>עדיין אין כאן פריטי מידע. יצורי השלב הראשון מחזיקים אותם.</p>}
         </div>
+        <h3>פרסי מסע</h3>
+        <div className="fact-items">
+          {game.player.stageRewards.length ? game.player.stageRewards.map(item => <article key={item.id} className="fact-item"><span>{item.icon}</span><div><b>{item.name}</b><p>{item.description}</p></div></article>) : <p>פתחו תיבות מיוחדות במשימות כדי למצוא פרסים.</p>}
+        </div>
         <h3>תגים</h3>
         <div className="inv-grid">
           {all.map(r => {

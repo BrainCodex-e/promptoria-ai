@@ -156,7 +156,8 @@ export default class MapScene extends Phaser.Scene {
 
     // Animation
     let next = 'idle';
-    if (this.climbing) next = 'climb';
+    if (this.time.now < (this.player.attackUntil || 0)) next = 'attack';
+    else if (this.climbing) next = 'climb';
     else if (!onGround) next = 'jump';
     else if (Math.abs(this.player.body.velocity.x) > 5) next = 'run';
     playPlayerState(this.player, next);
