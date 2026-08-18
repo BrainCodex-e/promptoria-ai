@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { gameEvents } from '@/game/gameEvents';
 import { STAGES, hexFromInt } from '@/lib/stages';
 import Stage2Automation from './stages/Stage2Automation';
@@ -25,8 +25,6 @@ export default function StageQuest() {
   const [stageId, setStageId] = useState(null);
   const [kills, setKills] = useState(0);
   const [puzzleOpen, setPuzzleOpen] = useState(false);
-  const phaseRef = useRef('idle');
-  useEffect(() => { phaseRef.current = phase; }, [phase]);
 
   useEffect(() => {
     const offs = [
@@ -34,7 +32,13 @@ export default function StageQuest() {
       gameEvents.on('machineReady', () => setPhase('active')),
       gameEvents.on('machineKill', d => setKills(d.kills)),
       gameEvents.on('stage1EvidenceReady', () => setPuzzleOpen(true)),
-      gameEvents.on('stageConsole', () => { if (phaseRef.current === 'active') setPuzzleOpen(true); }),
+      gameEvents.on('stageConsole', d => {
+        if (!d?.stageId || d.stageId === 'stage1') return;
+        setActive(true);
+        setStageId(d.stageId);
+        setPhase('active');
+        setPuzzleOpen(true);
+      }),
       gameEvents.on('stageConsoleClose', () => setPuzzleOpen(false)),
       gameEvents.on('machineComplete', () => { setPuzzleOpen(false); setPhase('complete'); }),
       gameEvents.on('machineExit', () => { setActive(false); setPhase('idle'); setStageId(null); setKills(0); setPuzzleOpen(false); }),
