@@ -4,6 +4,7 @@ import { input } from '../inputState';
 import { gameEvents } from '../gameEvents';
 import { buildMachineBackground, buildMachineGround, buildMachinePortal, buildMachineEnemies, updateMachineEnemies } from '../machineWorld';
 import { createPlayer, facePlayer, playPlayerState, syncPlayerVisuals } from '../playerCharacter';
+import { withCompletedStage } from '@/lib/stages';
 
 const WORLD_W = 1800, WORLD_H = 720, GROUND_Y = 580;
 const NPC_SPRITES = ['creature_snail', 'creature_bee', 'npc_boar'];
@@ -81,7 +82,8 @@ export default class RegionScene extends Phaser.Scene {
         gameEvents.on('machineContinue', () => {
           this.locked = false;
           if (this.scene.isPaused()) this.scene.resume();
-          this.scene.start('Town', { avatar: this.avatar, progress: this.progress, fromRegion: this.regionId });
+          const progress = withCompletedStage(this.progress, this.regionId);
+          this.scene.start('Town', { avatar: this.avatar, progress, fromRegion: this.regionId });
         }),
       ];
       this.events.on('shutdown', () => { (this._machineListeners || []).forEach(o => o()); gameEvents.emit('machineExit'); });
