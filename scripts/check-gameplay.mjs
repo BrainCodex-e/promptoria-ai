@@ -16,6 +16,11 @@ assert.equal(delivered, true, 'a stale scene must not block the current mission 
 const reloadedEvents = (await import('../src/game/gameEvents.js?hmr-check')).gameEvents;
 assert.equal(reloadedEvents, gameEvents, 'hot reload must keep one shared event bus');
 
+let openedStage = null;
+bus.on('stageConsole', d => { openedStage = d.stageId; });
+bus.emit('stageConsole', { stageId: 'stage2' });
+assert.equal(openedStage, 'stage2', 'the console event must identify the puzzle that should open');
+
 const returnedProgress = withCompletedStage({ completed: ['stage1'] }, 'stage2');
 assert.equal(stageStatus(returnedProgress.completed, 'stage3'), 'available', 'completing Stage 2 must unlock Stage 3 immediately');
 assert.deepEqual(AUTOMATION_SEQUENCE, [0, 2, 0, 4], 'Stage 2 should use the non-trivial 1, 3, 1, 5 pattern');
