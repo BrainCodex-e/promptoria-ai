@@ -3,7 +3,7 @@ import { regions, finalRegion } from '@/lib/gameData';
 import { input } from '../inputState';
 import { gameEvents } from '../gameEvents';
 import { buildMachineBackground, buildMachineGround, buildMachinePortal, buildMachineEnemies, updateMachineEnemies } from '../machineWorld';
-import { createPlayer, facePlayer, playPlayerState, syncPlayerVisuals } from '../playerCharacter';
+import { createPlayer, facePlayer, playCharacterAttack, playPlayerState, syncPlayerVisuals } from '../playerCharacter';
 import { STAGE1_FACT_ITEMS, withCompletedStage } from '@/lib/stages';
 
 const WORLD_W = 1800, WORLD_H = 720, GROUND_Y = 580;
@@ -419,28 +419,7 @@ export default class RegionScene extends Phaser.Scene {
     if (this._swinging) return;
     this._swinging = true;
     this._playBlip(280);
-    const dir = this.facing;
-    const cx = this.player.x + dir * 30, cy = this.player.y - 44;
-    const a0 = dir > 0 ? -1.25 : Math.PI + 1.25;
-    const a1 = dir > 0 ? 1.25 : Math.PI - 1.25;
-    const fx = this.add.graphics().setDepth(13);
-    const sweep = { t: 0 };
-    this.tweens.add({
-      targets: sweep, t: 1, duration: 260, ease: 'Quad.out',
-      onUpdate: () => {
-        fx.clear();
-        const cur = Phaser.Math.Linear(a0, a1, sweep.t);
-        const span = 1.1;
-        fx.lineStyle(14, 0x06b6d4, 0.18);
-        fx.beginPath(); fx.arc(cx, cy, 42, cur - span, cur + span, false); fx.strokePath();
-        fx.lineStyle(8, 0x22d3ee, 0.85);
-        fx.beginPath(); fx.arc(cx, cy, 40, cur - span, cur + span, false); fx.strokePath();
-        fx.lineStyle(4, 0xffffff, 0.95);
-        fx.beginPath(); fx.arc(cx, cy, 40, cur - span * 0.6, cur + span * 0.6, false); fx.strokePath();
-      },
-      onComplete: () => fx.destroy(),
-    });
-    this.tweens.add({ targets: this.player, angle: { from: 0, to: dir * -18 }, duration: 110, yoyo: true, ease: 'Quad.out' });
+    playCharacterAttack(this, this.player, this.facing, 13);
     this.time.delayedCall(320, () => { if (this.player) this.player.setAngle(0); this._swinging = false; });
   }
 
@@ -452,28 +431,7 @@ export default class RegionScene extends Phaser.Scene {
     this.attackCooldown = 18; // ~300 ms cooldown
     this._playBlip(280);
     const dir = this.facing;
-    const cx = this.player.x + dir * 30, cy = this.player.y - 44;
-    const a0 = dir > 0 ? -1.25 : Math.PI + 1.25;
-    const a1 = dir > 0 ? 1.25 : Math.PI - 1.25;
-    // Animated sweeping blade — re-drawn each frame along the arc.
-    const fx = this.add.graphics().setDepth(13);
-    const sweep = { t: 0 };
-    this.tweens.add({
-      targets: sweep, t: 1, duration: 280, ease: 'Quad.out',
-      onUpdate: () => {
-        fx.clear();
-        const cur = Phaser.Math.Linear(a0, a1, sweep.t);
-        const span = 1.1;
-        fx.lineStyle(14, 0x00f2ff, 0.22);
-        fx.beginPath(); fx.arc(cx, cy, 44, cur - span, cur + span, false); fx.strokePath();
-        fx.lineStyle(8, 0x22d3ee, 0.9);
-        fx.beginPath(); fx.arc(cx, cy, 42, cur - span, cur + span, false); fx.strokePath();
-        fx.lineStyle(4, 0xffffff, 0.95);
-        fx.beginPath(); fx.arc(cx, cy, 42, cur - span * 0.6, cur + span * 0.6, false); fx.strokePath();
-      },
-      onComplete: () => fx.destroy(),
-    });
-    this.tweens.add({ targets: this.player, angle: { from: 0, to: dir * -18 }, duration: 110, yoyo: true, ease: 'Quad.out' });
+    playCharacterAttack(this, this.player, dir, 13);
     const hitX = this.player.x + dir * 40;
     (this.enemies || []).forEach(e => {
       if (!e.alive || !e.sprite.active) return;

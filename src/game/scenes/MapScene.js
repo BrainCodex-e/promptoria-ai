@@ -4,7 +4,7 @@ import MapGenerator from '@/game/MapGenerator';
 import { input } from '../inputState';
 import { gameEvents } from '../gameEvents';
 import { WG_LOCATIONS, WG_OBJECTS } from '@/lib/whisperingGroveQuests';
-import { createPlayer, facePlayer, playPlayerState, syncPlayerVisuals } from '../playerCharacter';
+import { createPlayer, facePlayer, playCharacterAttack, playPlayerState, syncPlayerVisuals } from '../playerCharacter';
 
 /**
  * Generic data-driven map scene. Loads any map by id via the MapGenerator and
@@ -289,12 +289,7 @@ export default class MapScene extends Phaser.Scene {
     this._swinging = true;
     this._playBlip(280);
     const cx = this.player.x + this.facing * 34, cy = this.player.y - 44;
-    const fx = this.add.graphics().setDepth(13);
-    fx.lineStyle(5, 0x06b6d4, 1);
-    fx.beginPath();
-    fx.arc(cx, cy, 30, this.facing > 0 ? -0.9 : Math.PI - 0.9, this.facing > 0 ? 0.9 : Math.PI + 0.9, false);
-    fx.strokePath();
-    this.tweens.add({ targets: fx, alpha: { from: 1, to: 0 }, duration: 250, onComplete: () => fx.destroy() });
+    playCharacterAttack(this, this.player, this.facing, 13);
 
     this.gen.monsters.forEach(m => {
       if (!m.getData('alive') || !m.active) return;
@@ -326,10 +321,7 @@ export default class MapScene extends Phaser.Scene {
       }
     });
 
-    this.tweens.add({
-      targets: this.player, angle: { from: 0, to: this.facing * -15 }, duration: 90, yoyo: true, ease: 'Quad.out',
-      onComplete: () => { this.player.setAngle(0); this._swinging = false; }
-    });
+    this.time.delayedCall(330, () => { if (this.player) this.player.setAngle(0); this._swinging = false; });
   }
 
   _floatText(x, y, text, color) {
