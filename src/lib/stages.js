@@ -1,3 +1,9 @@
+export const STAGE1_AI_FACTS = [
+  'AI לומד מדוגמאות ומחפש בהן דפוסים — הוא לא חושב בדיוק כמו אדם.',
+  'AI יכול לטעות גם כשהתשובה שלו נשמעת בטוחה, ולכן חשוב לבדוק מידע.',
+  'לא משתפים עם AI שם מלא, כתובת, סיסמה או מידע אישי אחר.',
+];
+
 // The 4-stage progression. The hub shows one portal per stage; only stage1 is
 // available at the start. Completing a stage unlocks the next one. Status is
 // derived from the player's `completed` array — there is no separate progress
@@ -5,21 +11,18 @@
 export const STAGES = [
   {
     id: 'stage1',
-    title: 'פתרון ישיר',
-    subtitle: 'Direct Solution',
+    title: 'גבישי הידע',
+    subtitle: 'AI Fact Hunt',
     emoji: '⚙',
     portalX: 280,
     color: 0x00f2ff,
-    hint: 'הסירו 3 מכשולים ואז בחרו את הכלי המתאים',
+    hint: 'הביסו יצורים ואספו 3 גבישי ידע',
     brief: [
-      { tag: 'בעיה', text: 'שלושה מזיקי ערפל חוסמים את שביל הסדנה.' },
-      { tag: 'שאלת הכלי', text: 'לפני שמפעילים AI, בודקים: האם הבעיה ברורה ויש לה פעולה ישירה?' },
-      { tag: 'המשימה', text: 'הסירו את המכשולים בעזרת החרב (J), ואז התאימו כלי לשלושה מצבים מהחיים.' },
+      { tag: 'הסיפור', text: 'יצורי הערפל גנבו שלושה גבישים שמכילים עובדות חשובות על AI.' },
+      { tag: 'המשימה', text: 'הביסו כל יצור בעזרת מקש J. כל יצור יפיל גביש ידע זוהר.' },
+      { tag: 'חשוב', text: 'הקרב לא מספיק: לכו אל הגביש ואספו אותו כדי לחשוף את העובדה שבתוכו.' },
     ],
-    recap: [
-      'בחרתם בין פעולה ישירה, חיפוש במקור אמין ועזרת AI לפי סוג המשימה.',
-      'AI מתאים לעבודה פתוחה כמו יצירת שאלות תרגול — לא לכל בעיה קטנה ולא למידע חי שחייב מקור עדכני.',
-    ],
+    recap: STAGE1_AI_FACTS,
   },
   {
     id: 'stage2',
