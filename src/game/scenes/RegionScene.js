@@ -333,7 +333,7 @@ export default class RegionScene extends Phaser.Scene {
   // ─── Update loop ──────────────────────────────────────────────────────────
 
   update() {
-    if (!this.player) return;
+    if (!this.player || !this.player.body) return;
     const left = input.left || this.cursors.left.isDown || this.keys.A.isDown;
     const right = input.right || this.cursors.right.isDown || this.keys.D.isDown;
     const jumpHeld = input.jump || this.cursors.space.isDown || this.keys.SPACE.isDown;
