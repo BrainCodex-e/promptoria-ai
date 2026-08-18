@@ -49,7 +49,7 @@ export default class TownScene extends Phaser.Scene {
 
     // START MISSION (from the hub briefing modal) → swap to the Region scene
     // for the chosen stage. The stageId is carried on the missionStart event.
-    this._missionStart = gameEvents.on('missionStart', (d) => {
+    const offMissionStart = gameEvents.on('missionStart', (d) => {
       // Guard against a stale listener from a destroyed game (Phaser doesn't
       // always fire scene `shutdown` on game.destroy, so this listener can
       // outlive its SceneManager — calling scene.start then throws).
@@ -57,9 +57,8 @@ export default class TownScene extends Phaser.Scene {
       this._playBlip(440);
       this.scene.start('Region', { regionId: d.stageId, avatar: this.avatar, progress: this.progress });
     });
-    const removeMissionStart = () => { if (this._missionStart) { this._missionStart(); this._missionStart = null; } };
-    this.events.on('shutdown', removeMissionStart);
-    this.events.on('destroy', removeMissionStart);
+    this.events.once('shutdown', offMissionStart);
+    this.events.once('destroy', offMissionStart);
 
     // Follow the player horizontally only; vertical is clamped by bounds so the
     // background's foreground ground stays aligned with the invisible collider.

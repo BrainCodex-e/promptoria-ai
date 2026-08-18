@@ -5,7 +5,7 @@ import { STAGES, stageStatus } from '@/lib/stages';
 
 export default function GameHUD({ nearby, playerX, onOpen }) {
   const game = useGame();
-  const avatar = avatars.find(a => a.id === game.player.avatarId) || avatars[0];
+  const avatar = avatars.find(a => a.id === (game.player.avatarId === 'fairy' ? 'archer' : game.player.avatarId)) || avatars[0];
   const completed = game.player.completed || [];
   const allDone = STAGES.every(s => completed.includes(s.id));
   const currentStage = STAGES.find(s => stageStatus(completed, s.id) === 'available');
@@ -15,7 +15,7 @@ export default function GameHUD({ nearby, playerX, onOpen }) {
   const HUB_W = 1800;
   const slots = [
     { key: 'E', label: nearby?.questObject ? 'בחינה' : 'אינטראקציה', on: !!(nearby?.npc || nearby?.questObject) },
-    { key: 'J', label: 'חרב', on: true, act: () => {} },
+    { key: 'J', label: avatar.actionLabel, on: true, act: () => {} },
     { key: '↑', label: 'שער', on: !!nearby?.portal },
     { key: 'Q', label: 'משימות', on: true, act: () => onOpen('questlog') },
     { key: 'I', label: 'תרמיל', on: true, act: () => onOpen('inventory') },

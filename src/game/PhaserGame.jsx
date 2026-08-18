@@ -10,7 +10,7 @@ export default function PhaserGame({ progress, avatarId, paused, muted, reducedM
   const ref = useRef(null);
   const gameRef = useRef(null);
   useEffect(() => {
-    const avatar = avatars.find(a => a.id === avatarId) || avatars[0];
+    const avatar = avatars.find(a => a.id === (avatarId === 'fairy' ? 'archer' : avatarId)) || avatars[0];
     const game = new Phaser.Game({
       type: Phaser.AUTO,
       parent: ref.current,

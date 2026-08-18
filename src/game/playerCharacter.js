@@ -1,6 +1,7 @@
 const SHEET_LAYERS = {
   wizard: ['hero_mage_body', 'hero_mage_pants', 'hero_mage_shirt', 'hero_mage_hair', 'hero_mage_hat'],
   elf: ['hero_warrior_shield', 'hero_warrior_body', 'hero_warrior_boots', 'hero_warrior_skirt', 'hero_warrior_sleeves', 'hero_warrior_armor', 'hero_warrior_sword', 'hero_warrior_hair'],
+  dwarf: ['hero_dwarf_body', 'hero_dwarf_boots', 'hero_dwarf_pants', 'hero_dwarf_shirt', 'hero_dwarf_axe', 'hero_dwarf_hair'],
 };
 
 const STATES = {
@@ -24,11 +25,17 @@ export const CHARACTER_ASSETS = {
   hero_warrior_armor: '/assets/characters/warrior-armor.png',
   hero_warrior_sword: '/assets/characters/warrior-sword.png',
   hero_warrior_hair: '/assets/characters/warrior-hair.png',
-  hero_fairy: '/assets/characters/fairy.png',
+  hero_archer: '/assets/characters/archer.png',
+  hero_dwarf_body: '/assets/characters/dwarf-body.png',
+  hero_dwarf_boots: '/assets/characters/dwarf-boots.png',
+  hero_dwarf_pants: '/assets/characters/dwarf-pants.png',
+  hero_dwarf_shirt: '/assets/characters/dwarf-shirt.png',
+  hero_dwarf_axe: '/assets/characters/dwarf-axe.png',
+  hero_dwarf_hair: '/assets/characters/dwarf-hair.png',
 };
 
 export function defineCharacterAnimations(scene) {
-  Object.keys(CHARACTER_ASSETS).filter(key => key !== 'hero_fairy').forEach(texture => {
+  Object.keys(CHARACTER_ASSETS).filter(key => key !== 'hero_archer').forEach(texture => {
     Object.entries(STATES).forEach(([state, config]) => {
       const key = `${texture}-${state}`;
       if (!scene.anims.exists(key)) {
@@ -36,35 +43,37 @@ export function defineCharacterAnimations(scene) {
       }
     });
   });
-  if (!scene.anims.exists('hero_fairy-fly')) {
-    scene.anims.create({
-      key: 'hero_fairy-fly',
-      frames: scene.anims.generateFrameNumbers('hero_fairy', { start: 0, end: 7 }),
-      frameRate: 10,
-      repeat: -1,
-    });
-  }
+  const archerStates = {
+    idle: { start: 0, end: 4, frameRate: 8, repeat: -1 },
+    run: { start: 22, end: 29, frameRate: 10, repeat: -1 },
+    jump: { start: 22, end: 22, frameRate: 1, repeat: 0 },
+    climb: { start: 22, end: 29, frameRate: 8, repeat: -1 },
+  };
+  Object.entries(archerStates).forEach(([state, config]) => {
+    const key = `hero_archer-${state}`;
+    if (!scene.anims.exists(key)) scene.anims.create({ key, frames: scene.anims.generateFrameNumbers('hero_archer', config), ...config });
+  });
 }
 
 export function createPlayer(scene, x, y, { avatar, scale, depth }) {
-  const avatarId = avatar?.id === 'elf' || avatar?.id === 'fairy' ? avatar.id : 'wizard';
-  const isFairy = avatarId === 'fairy';
-  const layers = isFairy ? ['hero_fairy'] : SHEET_LAYERS[avatarId];
-  const visualScale = isFairy ? scale * 2 : scale;
+  const requestedId = avatar?.id === 'fairy' ? 'archer' : avatar?.id;
+  const avatarId = ['wizard', 'elf', 'archer', 'dwarf'].includes(requestedId) ? requestedId : 'wizard';
+  const isArcher = avatarId === 'archer';
+  const layers = isArcher ? ['hero_archer'] : SHEET_LAYERS[avatarId];
+  const visualScaleY = avatarId === 'dwarf' ? scale * 0.82 : scale;
   const player = scene.physics.add.sprite(x, y, layers[0])
     .setOrigin(0.5, 1)
-    .setScale(visualScale)
+    .setScale(scale, visualScaleY)
     .setCollideWorldBounds(true)
     .setBounce(0)
     .setDepth(depth);
 
-  player.body.setSize(isFairy ? 14 : 28, isFairy ? 32 : 64)
-    .setOffset(isFairy ? 9 : 26, 0);
+  player.body.setSize(28, 64).setOffset(isArcher ? 18 : 26, 0);
   player.avatarId = avatarId;
   player.characterLayers = layers.slice(1).map((texture, index) => (
     scene.add.sprite(x, y, texture)
       .setOrigin(0.5, 1)
-      .setScale(visualScale)
+      .setScale(scale, visualScaleY)
       .setDepth(depth + index + 1)
   ));
   playPlayerState(player, 'idle');
@@ -74,13 +83,13 @@ export function createPlayer(scene, x, y, { avatar, scale, depth }) {
 export function playPlayerState(player, state) {
   if (!player || player.characterState === state) return;
   player.characterState = state;
-  const animation = texture => player.avatarId === 'fairy' ? 'hero_fairy-fly' : `${texture}-${state}`;
+  const animation = texture => player.avatarId === 'archer' ? `hero_archer-${state}` : `${texture}-${state}`;
   player.play(animation(player.texture.key), true);
   player.characterLayers.forEach(layer => layer.play(animation(layer.texture.key), true));
 }
 
 export function facePlayer(player, direction) {
-  player.flipX = direction < 0;
+  player.flipX = direction > 0;
 }
 
 export function syncPlayerVisuals(player) {
