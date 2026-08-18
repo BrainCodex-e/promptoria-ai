@@ -89,7 +89,7 @@ export function playPlayerState(player, state) {
 }
 
 export function facePlayer(player, direction) {
-  player.flipX = direction > 0;
+  player.flipX = player.avatarId === 'archer' ? direction < 0 : direction > 0;
 }
 
 export function syncPlayerVisuals(player) {

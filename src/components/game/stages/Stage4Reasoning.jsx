@@ -1,76 +1,41 @@
 import React, { useState } from 'react';
 
-// Stage 4 — AI Reasoning. The player chooses the safest route through a
-// damaged section by combining several clues (danger, time, energy, damage).
-// There is no single fixed rule — this is where reasoning is appropriate.
 const ROUTES = [
-  { id: 'A', name: 'מסלול A — צינור עליון', danger: 'נמוכה', time: 'ארוך', energy: 'גבוה', damage: 'ללא', safe: false },
-  { id: 'B', name: 'מסלול B — מעבר ישיר', danger: 'גבוהה', time: 'קצר', energy: 'נמוך', damage: 'מכונה פגומה באמצע', safe: false },
-  { id: 'C', name: 'מסלול C — עוקף מקורר', danger: 'נמוכה', time: 'בינוני', energy: 'בינוני', damage: 'ללא', safe: true },
-  { id: 'D', name: 'מסלול D — מנהרה תת-קרקעית', danger: 'בינונית', time: 'קצר', energy: 'גבוה', damage: 'סדקים', safe: false },
+  { id: 'A', name: 'צינור עליון', facts: 'סכנה נמוכה · זמן ארוך · אנרגיה גבוהה', safe: false, why: 'האנרגיה מוגבלת, והמסלול הזה צורך יותר מדי.' },
+  { id: 'B', name: 'מעבר ישיר', facts: 'סכנה גבוהה · זמן קצר · מכונה פגומה', safe: false, why: 'הדרך קצרה, אבל המכונה הפגומה עלולה לקרוס.' },
+  { id: 'C', name: 'מעקף מקורר', facts: 'סכנה נמוכה · זמן בינוני · אנרגיה בינונית', safe: true },
+  { id: 'D', name: 'מנהרה', facts: 'סכנה בינונית · זמן קצר · סדקים בקירות', safe: false, why: 'הסדקים הופכים את המנהרה לבחירה מסוכנת.' },
 ];
-
-const CLUES = [
-  'האנרגיה במערכת מוגבלת — יש להימנע ממסלולים צורכי אנרגיה גבוהה.',
-  'במעבר הישיר יש מכונה פגומה שעלולה לקרוס.',
-  'המסלול העוקף מקורר וללא נזק מבני — זמן המעבר סביר.',
-];
+const CLUES = ['⚡ האנרגיה במערכת מוגבלת', '🔧 במעבר הישיר יש מכונה פגומה', '❄️ המעקף מקורר וללא נזק מבני'];
 
 export default function Stage4Reasoning({ accent, onSolved, onClose }) {
+  const [evidence, setEvidence] = useState([]);
   const [picked, setPicked] = useState(null);
-  const [tried, setTried] = useState([]);
-
-  const choose = (r) => {
-    if (picked && picked.safe) return;
-    setPicked(r);
-    if (r.safe) {
-      setTimeout(onSolved, 600);
-    } else {
-      setTried(t => t.includes(r.id) ? t : [...t, r.id]);
-    }
-  };
+  const ready = evidence.length === CLUES.length;
 
   return (
     <div dir="rtl" style={{ fontFamily: 'Rubik, Arial', color: '#eaf6ff' }}>
-      <div style={{ fontSize: '1.2rem', fontWeight: 900, color: accent, marginBottom: '.3rem' }}>🧠 היסק AI</div>
-      <p style={{ fontSize: '.88rem', lineHeight: 1.5, marginBottom: '.5rem' }}>בחרו את המסלול הבטוח ביותר דרך המקטע הפגוע. שקלו את כל הגורמים יחד.</p>
-
-      <div style={{ background: '#1e1b4b', border: `2px solid ${accent}`, borderRadius: 8, padding: '.5rem .7rem', marginBottom: '.6rem' }}>
-        <div style={{ fontWeight: 800, fontSize: '.82rem', color: accent, marginBottom: '.2rem' }}>רמזים</div>
-        <ul style={{ margin: 0, paddingInlineStart: '1.1rem', fontSize: '.8rem', lineHeight: 1.5 }}>
-          {CLUES.map((c, i) => <li key={i}>{c}</li>)}
-        </ul>
+      <div style={{ fontSize: '1.45rem', fontWeight: 900, color: accent }}>🧠 לוח ההחלטות</div>
+      <p style={{ fontSize: '1rem', lineHeight: 1.55 }}><b>המטרה:</b> אספו את שלושת הרמזים, השוו בין המסלולים ובחרו בדרך הבטוחה. החלטה טובה נשענת על ראיות.</p>
+      <div style={{ display: 'flex', gap: '.5rem', flexWrap: 'wrap', marginBottom: '.8rem' }}>
+        {CLUES.map((clue, index) => <button key={clue} onClick={() => setEvidence(current => current.includes(index) ? current : [...current, index])} style={{ flex: 1, minWidth: 150, padding: '.7rem', borderRadius: 8, border: `2px solid ${evidence.includes(index) ? '#22c55e' : accent}`, background: evidence.includes(index) ? '#052e16' : '#102a43', color: '#eaf6ff', fontWeight: 800, cursor: 'pointer' }}>{evidence.includes(index) ? '✓ ' : '🔍 '}{clue}</button>)}
       </div>
-
-      <div style={{ display: 'grid', gap: '.5rem' }}>
-        {ROUTES.map(r => {
-          const isPicked = picked && picked.id === r.id && r.safe;
-          const isWrong = tried.includes(r.id) && !(picked && picked.id === r.id && r.safe);
-          return (
-            <button
-              key={r.id}
-              onClick={() => choose(r)}
-              disabled={picked && picked.safe}
-              style={{
-                textAlign: 'right', cursor: (picked && picked.safe) ? 'default' : 'pointer', padding: '.55rem .75rem', borderRadius: 8,
-                border: `2px solid ${isPicked ? '#22c55e' : isWrong ? '#fca5a5' : accent + '88'}`,
-                background: isPicked ? '#052e16' : isWrong ? '#3b0a0a' : '#0e1a2a',
-              }}
-            >
-              <div style={{ fontWeight: 800, fontSize: '.85rem', color: isPicked ? '#86efac' : isWrong ? '#fca5a5' : accent }}>{r.name}</div>
-              <div style={{ fontSize: '.76rem', color: '#cbd5e1' }}>סכנה: {r.danger} · זמן: {r.time} · אנרגיה: {r.energy} · נזק: {r.damage}</div>
-              {isWrong && <div style={{ fontSize: '.76rem', color: '#fca5a5', marginTop: '.15rem' }}>✗ לא בטוח — שקלו שוב את הרמזים</div>}
-              {isPicked && <div style={{ fontSize: '.76rem', color: '#86efac', marginTop: '.15rem' }}>✓ המסלול הבטוח ביותר</div>}
-            </button>
-          );
+      {!ready && <p style={{ color: '#fde68a', fontWeight: 800 }}>אספו עוד {CLUES.length - evidence.length} רמזים לפני שבוחרים.</p>}
+      <div style={{ display: 'grid', gap: '.55rem' }}>
+        {ROUTES.map(route => {
+          const selected = picked?.id === route.id;
+          return <button key={route.id} onClick={() => setPicked(route)} disabled={!ready || picked?.safe} style={{ textAlign: 'right', padding: '.7rem', borderRadius: 8, border: `2px solid ${selected ? (route.safe ? '#22c55e' : '#fca5a5') : accent + '88'}`, background: selected ? (route.safe ? '#052e16' : '#3b0a0a') : '#0e1a2a', color: '#eaf6ff', opacity: ready ? 1 : .55, cursor: ready ? 'pointer' : 'not-allowed' }}>
+            <b style={{ color: selected ? (route.safe ? '#86efac' : '#fca5a5') : accent }}>מסלול {route.id} — {route.name}</b>
+            <span style={{ display: 'block', color: '#cbd5e1', marginTop: '.2rem' }}>{route.facts}</span>
+            {selected && !route.safe && <span style={{ display: 'block', color: '#fca5a5', marginTop: '.25rem' }}>לא הפעם: {route.why}</span>}
+          </button>;
         })}
       </div>
-
-      {picked && picked.safe && <p style={{ color: '#22c55e', fontWeight: 800, textAlign: 'center', marginTop: '.6rem' }}>✓ עברתם במסלול הבטוח!</p>}
-
-      <div style={{ marginTop: '.8rem', textAlign: 'center' }}>
-        <button onClick={onClose} style={{ background: 'none', border: 'none', color: '#94a3b8', textDecoration: 'underline', cursor: 'pointer', fontSize: '.8rem' }}>סגירה</button>
-      </div>
+      {picked?.safe && <div style={{ marginTop: '.8rem', padding: '.8rem', background: '#052e16', border: '2px solid #22c55e', borderRadius: 8, lineHeight: 1.5 }}>
+        <b style={{ color: '#86efac' }}>✓ החלטה מבוססת ראיות!</b><br />חשיבה עם AI יכולה לעזור להשוות כמה גורמים, אבל אדם צריך לבדוק את העובדות ולאשר החלטה חשובה.
+        <div style={{ textAlign: 'center', marginTop: '.7rem' }}><button onClick={onSolved} style={{ background: accent, color: '#06121f', border: '2px solid #eaf6ff', borderRadius: 8, padding: '.6rem 1.2rem', fontWeight: 900, cursor: 'pointer' }}>אישור המסלול ←</button></div>
+      </div>}
+      <div style={{ marginTop: '.8rem', textAlign: 'center' }}><button onClick={onClose} style={{ background: 'none', border: 'none', color: '#94a3b8', textDecoration: 'underline', cursor: 'pointer' }}>סגירה</button></div>
     </div>
   );
 }

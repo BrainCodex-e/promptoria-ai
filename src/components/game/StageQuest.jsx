@@ -11,13 +11,13 @@ import Stage1ToolChoice from './stages/Stage1ToolChoice';
 // machineReady → machineComplete → machineContinue → machineExit).
 // Stage 1 is combat (kill tracker); stages 2-4 open a puzzle at a console.
 const overlay = { position: 'absolute', inset: 0, zIndex: 50, display: 'grid', placeItems: 'center', background: 'rgba(8,16,26,0.72)', fontFamily: 'Rubik, Arial, sans-serif', padding: '1rem' };
-const card = (accent) => ({ width: 'min(560px, 92vw)', maxHeight: '90vh', overflow: 'auto', background: 'linear-gradient(#0e1a2a,#14203a)', border: `2px solid ${accent}`, borderRadius: 12, boxShadow: `0 0 24px ${accent}55, 6px 6px 0 #06121f`, padding: '1.2rem 1.4rem', color: '#eaf6ff', textAlign: 'right' });
-const btn = (accent) => ({ background: `linear-gradient(${accent},${accent}aa)`, color: '#06121f', border: '2px solid #eaf6ff', borderRadius: 8, padding: '.6rem 1.6rem', fontWeight: 800, fontSize: '1rem', cursor: 'pointer' });
-const h = { color: '#7fefff', fontWeight: 800, margin: '.5rem 0 .2rem', fontSize: '1rem' };
-const p = { margin: '.3rem 0', lineHeight: 1.5, fontSize: '.95rem' };
+const card = (accent) => ({ width: 'min(680px, 94vw)', maxHeight: '90vh', overflow: 'auto', background: 'linear-gradient(#0e1a2a,#14203a)', border: `3px solid ${accent}`, borderRadius: 12, boxShadow: `0 0 24px ${accent}55, 6px 6px 0 #06121f`, padding: '1.5rem 1.7rem', color: '#eaf6ff', textAlign: 'right' });
+const btn = (accent) => ({ background: `linear-gradient(${accent},${accent}aa)`, color: '#06121f', border: '2px solid #eaf6ff', borderRadius: 8, padding: '.75rem 1.8rem', fontWeight: 800, fontSize: '1.08rem', cursor: 'pointer' });
+const h = { color: '#7fefff', fontWeight: 800, margin: '.65rem 0 .2rem', fontSize: '1.08rem' };
+const p = { margin: '.35rem 0', lineHeight: 1.6, fontSize: '1.04rem' };
 const tag = (accent) => ({ display: 'inline-block', background: accent, color: '#1a1208', fontWeight: 800, borderRadius: 4, padding: '0 .4rem', fontSize: '.78rem', marginLeft: '.3rem' });
 
-const trackerBase = (accent) => ({ position: 'absolute', top: 64, left: '.5rem', zIndex: 22, pointerEvents: 'none', background: 'linear-gradient(#0e1a2a,#14203a)', border: `2px solid ${accent}`, borderRadius: 10, boxShadow: `0 0 14px ${accent}55`, padding: '.5rem .8rem', color: '#eaf6ff', fontFamily: 'Rubik, Arial', minWidth: 210 });
+const trackerBase = (accent) => ({ position: 'absolute', top: 82, left: '.65rem', zIndex: 22, pointerEvents: 'none', background: 'linear-gradient(#0e1a2a,#14203a)', border: `3px solid ${accent}`, borderRadius: 10, boxShadow: `0 0 14px ${accent}55`, padding: '.7rem 1rem', color: '#eaf6ff', fontFamily: 'Rubik, Arial', minWidth: 285 });
 
 export default function StageQuest() {
   const [active, setActive] = useState(false);
@@ -54,7 +54,7 @@ export default function StageQuest() {
   if (phase === 'briefing') return (
     <div style={overlay} dir="rtl">
       <div style={card(accent)}>
-        <div style={{ fontSize: '1.4rem', fontWeight: 900, color: accent }}>{stage.emoji} {stage.title}</div>
+        <div style={{ fontSize: '1.7rem', fontWeight: 900, color: accent }}>{stage.emoji} {stage.title}</div>
         <div style={{ color: '#7fefff', fontWeight: 700, marginBottom: '.5rem' }}>{stage.subtitle}</div>
         {stage.brief.map((b, i) => (
           <div key={i}>
@@ -93,8 +93,8 @@ export default function StageQuest() {
         </div>
       ) : (
         <div dir="rtl" style={trackerBase(accent)}>
-          <div style={{ color: accent, fontWeight: 800, fontSize: '.85rem' }}>{stage.emoji} {stage.title}</div>
-          <div style={{ color: '#7fefff', fontSize: '.76rem', fontWeight: 700 }}>{stage.hint}</div>
+          <div style={{ color: accent, fontWeight: 800, fontSize: '1rem' }}>{stage.emoji} {stage.title}</div>
+          <div style={{ color: '#7fefff', fontSize: '.9rem', fontWeight: 700 }}>{stage.hint}</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '.4rem', marginTop: '.35rem' }}>
             <div style={{ flex: 1, height: 10, background: '#06121f', border: `1px solid ${accent}`, borderRadius: 4, overflow: 'hidden' }}>
               <div style={{ height: '100%', width: `${(kills / 3) * 100}%`, background: `linear-gradient(${accent},${accent}aa)` }} />
@@ -118,8 +118,8 @@ export default function StageQuest() {
     // Hint: walk to the console and press E.
     return (
       <div dir="rtl" style={trackerBase(accent)}>
-        <div style={{ color: accent, fontWeight: 800, fontSize: '.85rem' }}>{stage.emoji} {stage.title}</div>
-        <div style={{ color: '#7fefff', fontSize: '.76rem', fontWeight: 700 }}>{stage.hint}</div>
+        <div style={{ color: accent, fontWeight: 800, fontSize: '1rem' }}>{stage.emoji} {stage.title}</div>
+        <div style={{ color: '#7fefff', fontSize: '.9rem', fontWeight: 700 }}>{stage.hint}</div>
       </div>
     );
   }

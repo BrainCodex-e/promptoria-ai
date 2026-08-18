@@ -28,7 +28,7 @@ export default function GameHUD({ nearby, playerX, onOpen }) {
         <div className="hud-tl">
           <span className="hud-avatar">{avatar.emoji}</span>
           <div>
-            <b>{game.player.nickname}</b>
+            <b>{avatar.label}</b>
             <div className="xp-wrap"><span>דרגה {game.level}</span><div className="xp-track"><i style={{ width: game.xpPct + '%' }} /></div></div>
           </div>
         </div>

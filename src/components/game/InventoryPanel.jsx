@@ -34,8 +34,8 @@ export default function InventoryPanel({ onClose }) {
         {game.player.finalDone && (
           <div className="certificate">
             <h2>🎓 תעודת שומר/ת הבינה המלאכותית</h2>
-            <p>הוענקה ל: <b>{game.player.nickname}</b></p>
-            <p>השלימ/ה את כל שבע אבני החוכמה ואת מגדל האשליות בממלכת פרומפטוריה.</p>
+            <p>הוענקה ל: <b>שומר/ת הבינה</b></p>
+            <p>השלימ/ה את כל שבע אבני החוכמה ואת מגדל האשליות במשחק שומרי הבינה.</p>
           </div>
         )}
       </div>

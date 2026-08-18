@@ -29,7 +29,7 @@ export function GameProvider({ children }) {
   const [player, setPlayer] = useState(load);
   useEffect(() => { localStorage.setItem(KEY, JSON.stringify(player)); }, [player]);
 
-  const start = (nickname, avatarId) => setPlayer(p => ({ ...p, nickname, avatarId }));
+  const start = (avatarId) => setPlayer(p => ({ ...p, nickname: 'שומר/ת הבינה', avatarId }));
   const completeQuest = (id) => setPlayer(p => {
     if (p.completed.includes(id)) return p;
     const r = regions.find(x => x.id === id);
