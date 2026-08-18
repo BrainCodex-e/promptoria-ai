@@ -3,7 +3,7 @@ import { regions, finalRegion } from '@/lib/gameData';
 import { input } from '../inputState';
 import { gameEvents } from '../gameEvents';
 import { buildMachineBackground, buildMachineGround, buildMachinePortal, buildMachineEnemies, updateMachineEnemies } from '../machineWorld';
-import { createPlayer, playPlayerState, syncPlayerVisuals } from '../playerCharacter';
+import { createPlayer, facePlayer, playPlayerState, syncPlayerVisuals } from '../playerCharacter';
 
 const WORLD_W = 1800, WORLD_H = 720, GROUND_Y = 580;
 const NPC_SPRITES = ['creature_snail', 'creature_bee', 'npc_boar'];
@@ -79,6 +79,8 @@ export default class RegionScene extends Phaser.Scene {
         // This stops the Region scene (triggering shutdown → machineExit) and
         // starts Town fresh, so the player is back in a live, controllable hub.
         gameEvents.on('machineContinue', () => {
+          this.locked = false;
+          if (this.scene.isPaused()) this.scene.resume();
           this.scene.start('Town', { avatar: this.avatar, progress: this.progress, fromRegion: this.regionId });
         }),
       ];
@@ -342,8 +344,8 @@ export default class RegionScene extends Phaser.Scene {
     if (this.locked) {
       this.player.setVelocityX(0);
     } else {
-      if (left && !right) { this.player.setVelocityX(-180); this.player.flipX = true; this.facing = -1; }
-      else if (right && !left) { this.player.setVelocityX(180); this.player.flipX = false; this.facing = 1; }
+      if (left && !right) { this.player.setVelocityX(-180); facePlayer(this.player, -1); this.facing = -1; }
+      else if (right && !left) { this.player.setVelocityX(180); facePlayer(this.player, 1); this.facing = 1; }
       else { this.player.setVelocityX(0); }
       if (jumpPressed && onGround) { this.player.setVelocityY(-540); this._playBlip(520); }
     }

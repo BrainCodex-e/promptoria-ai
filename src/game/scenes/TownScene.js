@@ -3,7 +3,7 @@ import { input } from '../inputState';
 import { gameEvents } from '../gameEvents';
 import { buildMachinePortal } from '../machineHub';
 import { STAGES, stageStatus } from '@/lib/stages';
-import { createPlayer, playPlayerState, syncPlayerVisuals } from '../playerCharacter';
+import { createPlayer, facePlayer, playPlayerState, syncPlayerVisuals } from '../playerCharacter';
 
 // Central fantasy hub. Gameplay remains deliberately simple: one walkable
 // path and four mission entrances, with licensed layered pixel art behind it.
@@ -133,8 +133,8 @@ export default class TownScene extends Phaser.Scene {
     this._jumpHeld = jumpHeld;
     const onGround = this.player.body.blocked.down;
 
-    if (left && !right) { this.player.setVelocityX(-180); this.player.flipX = true; this.facing = -1; }
-    else if (right && !left) { this.player.setVelocityX(180); this.player.flipX = false; this.facing = 1; }
+    if (left && !right) { this.player.setVelocityX(-180); facePlayer(this.player, -1); this.facing = -1; }
+    else if (right && !left) { this.player.setVelocityX(180); facePlayer(this.player, 1); this.facing = 1; }
     else { this.player.setVelocityX(0); }
 
     if (jumpPressed && onGround) { this.player.setVelocityY(-540); this._playBlip(520); }
