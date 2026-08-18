@@ -92,6 +92,30 @@ export function facePlayer(player, direction) {
   player.flipX = player.avatarId === 'archer' ? direction < 0 : direction > 0;
 }
 
+export function attackStyleFor(avatarId) {
+  return ({ wizard: 'magic', elf: 'sword', archer: 'arrow', dwarf: 'axe' })[avatarId] || 'sword';
+}
+
+export function playCharacterAttack(scene, player, direction, depth = 40) {
+  const style = attackStyleFor(player.avatarId);
+  const fx = scene.add.graphics().setPosition(player.x + direction * 28, player.y - 44).setDepth(depth);
+  if (style === 'magic') {
+    fx.fillStyle(0xa855f7, 0.35); fx.fillCircle(0, 0, 18);
+    fx.fillStyle(0xe9d5ff, 1); fx.fillCircle(0, 0, 9);
+    scene.tweens.add({ targets: fx, x: fx.x + direction * 105, alpha: 0, scale: 1.5, duration: 300, onComplete: () => fx.destroy() });
+  } else if (style === 'arrow') {
+    fx.lineStyle(5, 0xfef3c7, 1); fx.lineBetween(-direction * 18, 0, direction * 20, 0);
+    fx.fillStyle(0x22c55e, 1); fx.fillTriangle(direction * 28, 0, direction * 16, -7, direction * 16, 7);
+    scene.tweens.add({ targets: fx, x: fx.x + direction * 125, alpha: 0, duration: 260, onComplete: () => fx.destroy() });
+  } else {
+    const axe = style === 'axe';
+    fx.lineStyle(axe ? 13 : 8, axe ? 0xf59e0b : 0x22d3ee, 0.95);
+    fx.beginPath(); fx.arc(0, 0, axe ? 46 : 40, direction > 0 ? -1.2 : Math.PI - 1.2, direction > 0 ? 1.2 : Math.PI + 1.2, false); fx.strokePath();
+    scene.tweens.add({ targets: fx, alpha: 0, scale: axe ? 1.3 : 1.15, duration: axe ? 330 : 260, onComplete: () => fx.destroy() });
+  }
+  scene.tweens.add({ targets: player, angle: { from: 0, to: direction * (style === 'axe' ? -24 : -15) }, duration: 100, yoyo: true, ease: 'Quad.out' });
+}
+
 export function syncPlayerVisuals(player) {
   if (!player) return;
   player.characterLayers.forEach(layer => {

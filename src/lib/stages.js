@@ -12,18 +12,26 @@ export const STAGE1_FACT_ITEMS = STAGE1_AI_FACTS.map((fact, index) => ({
   fact,
 }));
 
-export const STAGE1_QUIZ = {
-  question: 'AI נתן תשובה שנשמעת בטוחה מאוד. מה כדאי לעשות?',
-  options: [
-    { id: 'trust', text: 'לסמוך עליה מיד כי AI נשמע בטוח' },
-    { id: 'verify', text: 'לבדוק את המידע במקור אמין לפני שמשתמשים בו' },
-    { id: 'share', text: 'לשלוח ל-AI מידע אישי כדי שישתכנע' },
-  ],
-  answer: 'verify',
-};
+export const STAGE1_QUESTION_POOL = [
+  { id: 'verify', question: 'AI נתן תשובה שנשמעת בטוחה מאוד. מה כדאי לעשות?', options: ['לסמוך עליה מיד', 'לבדוק במקור אמין', 'לשתף מידע אישי'], answer: 'לבדוק במקור אמין' },
+  { id: 'privacy', question: 'איזה מידע לא שולחים לצ׳אט AI?', options: ['נושא לתרגול', 'כתובת הבית והסיסמה', 'בקשה לסיפור'], answer: 'כתובת הבית והסיסמה' },
+  { id: 'patterns', question: 'איך AI לומד בדרך כלל?', options: ['מדוגמאות ודפוסים', 'מקסם', 'הוא כבר יודע הכול'], answer: 'מדוגמאות ודפוסים' },
+  { id: 'prompt', question: 'מה עוזר לקבל תשובה שימושית יותר?', options: ['פרומפט ברור עם מטרה', 'לכתוב רק עזרה', 'לשלוח סיסמה'], answer: 'פרומפט ברור עם מטרה' },
+  { id: 'responsibility', question: 'מי אחראי לבדוק ולבחור את התוצאה?', options: ['האדם שמשתמש בכלי', 'רק המחשב', 'אף אחד'], answer: 'האדם שמשתמש בכלי' },
+  { id: 'study', question: 'איך AI יכול לעזור בלמידה?', options: ['להכין שאלות תרגול שנבדוק', 'להיבחן במקומנו', 'להחליט הכול בשבילנו'], answer: 'להכין שאלות תרגול שנבדוק' },
+];
 
-export function isStage1QuizAnswerCorrect(answer) {
-  return answer === STAGE1_QUIZ.answer;
+export function pickStage1Questions(count = 3, random = Math.random) {
+  const shuffled = [...STAGE1_QUESTION_POOL];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  return shuffled.slice(0, Math.min(count, shuffled.length));
+}
+
+export function isStage1QuizAnswerCorrect(question, answer) {
+  return question?.answer === answer;
 }
 
 // The 4-stage progression. The hub shows one portal per stage; only stage1 is
@@ -55,13 +63,13 @@ export const STAGES = [
     color: 0xfacc15,
     hint: 'גשו לקונסולה ולחצו E',
     brief: [
-      { tag: 'בעיה', text: 'מכונה מתקלקלת כי סדרת המתגים חוזרת על עצמה שוב ושוב.' },
-      { tag: 'למה אוטומציה?', text: 'המשימה בנויה מכללים קבועים, צעדים חוזרים, קלט צפוי ופלט צפוי.' },
-      { tag: 'הגישה', text: 'גלו את התבנית החוזרת, בצעו אותה פעם אחת ידנית, ואז הפעילו את מודול האוטומציה.' },
+      { tag: 'כוח העל', text: 'אוטומציה גורמת למחשב לבצע בשבילנו משימות שחוזרות — בזמן הנכון ובלי שנזכור כל פעם.' },
+      { tag: 'בחיים שלכם', text: 'אפשר לבנות תזכורת להכנת תיק, שגרת קריאה, רשימת מטלות או גיבוי קבצים.' },
+      { tag: 'המשימה', text: 'בנו אוטומציה יומיומית עם טריגר ופעולה, ואז השתמשו באותו רעיון כדי לתקן את המכונה.' },
     ],
     recap: [
-      'אותו תהליך מדויק חוזר שוב ושוב — ולכן כדאי לאטמט אותו.',
-      'השתמשו באוטומציה לעבודה חוזרנית מבוססת-כללים.',
+      'אוטומציה = טריגר שמתחיל את התהליך + פעולה שהמחשב מבצע.',
+      'השתמשו בה לתזכורות, שגרות וגיבויים; AI נחוץ רק כשאחד הצעדים דורש יצירה או שיקול מידע.',
     ],
   },
   {

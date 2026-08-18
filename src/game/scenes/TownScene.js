@@ -3,7 +3,7 @@ import { input } from '../inputState';
 import { gameEvents } from '../gameEvents';
 import { buildMachinePortal } from '../machineHub';
 import { STAGES, stageStatus } from '@/lib/stages';
-import { createPlayer, facePlayer, playPlayerState, syncPlayerVisuals } from '../playerCharacter';
+import { createPlayer, facePlayer, playCharacterAttack, playPlayerState, syncPlayerVisuals } from '../playerCharacter';
 
 // Central fantasy hub. Gameplay remains deliberately simple: one walkable
 // path and four mission entrances, with licensed layered pixel art behind it.
@@ -198,34 +198,7 @@ export default class TownScene extends Phaser.Scene {
     if (this._swinging) return;
     this._swinging = true;
     this._playBlip(280);
-    const dir = this.facing;
-    const cx = this.player.x + dir * 30, cy = this.player.y - 44;
-    const a0 = dir > 0 ? -1.25 : Math.PI + 1.25;
-    const a1 = dir > 0 ? 1.25 : Math.PI - 1.25;
-
-    // The slash graphic is re-drawn each frame along an arc to simulate a
-    // sweeping blade (a static arc that just fades looks lifeless).
-    const fx = this.add.graphics().setDepth(40);
-    const sweep = { t: 0 };
-    this.tweens.add({
-      targets: sweep, t: 1, duration: 260, ease: 'Quad.out',
-      onUpdate: () => {
-        fx.clear();
-        const cur = Phaser.Math.Linear(a0, a1, sweep.t);
-        const span = 1.1;
-        // outer glow
-        fx.lineStyle(14, 0x06b6d4, 0.18);
-        fx.beginPath(); fx.arc(cx, cy, 42, cur - span, cur + span, false); fx.strokePath();
-        // bright blade
-        fx.lineStyle(8, 0x22d3ee, 0.85);
-        fx.beginPath(); fx.arc(cx, cy, 40, cur - span, cur + span, false); fx.strokePath();
-        // white core
-        fx.lineStyle(4, 0xffffff, 0.95);
-        fx.beginPath(); fx.arc(cx, cy, 40, cur - span * 0.6, cur + span * 0.6, false); fx.strokePath();
-      },
-      onComplete: () => fx.destroy(),
-    });
-    this.tweens.add({ targets: this.player, angle: { from: 0, to: dir * -18 }, duration: 110, yoyo: true, ease: 'Quad.out' });
+    playCharacterAttack(this, this.player, this.facing);
     this.time.delayedCall(320, () => { if (this.player) this.player.setAngle(0); this._swinging = false; });
   }
 

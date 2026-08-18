@@ -7,9 +7,14 @@ import { AUTOMATION_SEQUENCE as SEQ, matchesAutomationSequence } from '@/lib/sta
 // should be automated.
 const SWITCHES = [0, 1, 2, 3, 4];
 const COLORS = ['#facc15', '#38bdf8', '#f472b6', '#a78bfa', '#34d399'];
+const TRIGGERS = ['בכל יום לימודים בשעה 17:00', 'כשאני מגיע/ה הביתה', 'בכל יום שישי בבוקר'];
+const ACTIONS = ['להזכיר לי להכין את התיק למחר', 'להפעיל טיימר של 20 דקות לקריאה', 'להציג את רשימת המטלות השבועית'];
 
 export default function Stage2Automation({ accent, onSolved, onClose }) {
-  const [phase, setPhase] = useState('watch'); // watch | do | automate | done
+  const [phase, setPhase] = useState('discover'); // discover | watch | do | automate | done
+  const [trigger, setTrigger] = useState(TRIGGERS[0]);
+  const [action, setAction] = useState(ACTIONS[0]);
+  const [simulated, setSimulated] = useState(false);
   const [lit, setLit] = useState(-1);
   const [code, setCode] = useState('');
   const [err, setErr] = useState(false);
@@ -65,9 +70,27 @@ export default function Stage2Automation({ accent, onSolved, onClose }) {
     <div dir="rtl" style={{ fontFamily: 'Rubik, Arial', color: '#eaf6ff' }}>
       <div style={{ fontSize: '1.2rem', fontWeight: 900, color: accent, marginBottom: '.3rem' }}>🔄 אוטומציה</div>
 
+      {phase === 'discover' && (
+        <>
+          <p style={{ lineHeight: 1.6 }}><b style={{ color: accent }}>אוטומציה היא כוח־על למשימות חוזרות:</b> בוחרים אירוע שמתחיל אותה, פעולה שהמחשב יבצע, ואז היא פועלת שוב לבד.</p>
+          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) auto minmax(0,1fr)', alignItems: 'end', gap: '.6rem', background: '#06121f', border: `2px solid ${accent}`, borderRadius: 10, padding: '.8rem' }}>
+            <label><b>1. מתי זה יקרה?</b><select value={trigger} onChange={event => { setTrigger(event.target.value); setSimulated(false); }} style={{ display: 'block', width: '100%', marginTop: '.35rem', padding: '.55rem', borderRadius: 6, color: '#111827' }}>{TRIGGERS.map(value => <option key={value}>{value}</option>)}</select></label>
+            <span style={{ color: accent, fontSize: '1.5rem', fontWeight: 900 }}>←</span>
+            <label><b>2. מה יקרה?</b><select value={action} onChange={event => { setAction(event.target.value); setSimulated(false); }} style={{ display: 'block', width: '100%', marginTop: '.35rem', padding: '.55rem', borderRadius: 6, color: '#111827' }}>{ACTIONS.map(value => <option key={value}>{value}</option>)}</select></label>
+          </div>
+          <div style={{ textAlign: 'center', marginTop: '.7rem' }}><button onClick={() => setSimulated(true)} style={{ background: accent, color: '#06121f', border: '2px solid #eaf6ff', borderRadius: 8, padding: '.6rem 1.2rem', fontWeight: 900, cursor: 'pointer' }}>▶ הרצת האוטומציה לשלושה ימים</button></div>
+          {simulated && <div style={{ marginTop: '.8rem', padding: '.8rem', background: '#052e16', border: '2px solid #22c55e', borderRadius: 8 }}>
+            {['יום ראשון', 'יום שני', 'יום שלישי'].map(day => <div key={day} style={{ margin: '.25rem 0' }}>✓ {day}: {trigger} ← {action}</div>)}
+            <p style={{ color: '#bbf7d0', lineHeight: 1.55 }}><b>זה הקסם:</b> בנינו את הכלל פעם אחת והמחשב חזר עליו. לא צריך AI כדי לבצע כלל קבוע — אבל אפשר לשלב AI בתוך פעולה יצירתית.</p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.35rem', color: '#fde68a' }}><span>⏰ תזכורות</span><span>📚 שגרת לימוד</span><span>🧹 מטלות</span><span>☁️ גיבוי קבצים</span></div>
+            <div style={{ textAlign: 'center', marginTop: '.7rem' }}><button onClick={() => setPhase('watch')} style={{ background: accent, color: '#06121f', border: '2px solid #eaf6ff', borderRadius: 8, padding: '.6rem 1.2rem', fontWeight: 900, cursor: 'pointer' }}>עכשיו נתקן את המכונה ←</button></div>
+          </div>}
+        </>
+      )}
+
       {phase === 'watch' && (
         <>
-          <p style={{ lineHeight: 1.5, fontSize: '.92rem' }}>המכונה מבצעת את אותה סדרת מתגים שוב ושוב. צפו בתבנית החוזרת.</p>
+          <p style={{ lineHeight: 1.5, fontSize: '.92rem' }}>בדיוק כמו התזכורת שבניתם, גם המכונה צריכה כלל קבוע. צפו בתבנית החוזרת.</p>
           {switchRow}
           <div style={{ textAlign: 'center' }}>
             <button onClick={() => { setCode(''); setErr(false); setPhase('do'); }} style={{ background: accent, color: '#06121f', border: '2px solid #eaf6ff', borderRadius: 8, padding: '.5rem 1.2rem', fontWeight: 800, cursor: 'pointer' }}>אני מוכן/ה לפתוח את התיבה ←</button>
@@ -105,7 +128,7 @@ export default function Stage2Automation({ accent, onSolved, onClose }) {
 
       {phase === 'automate' && (
         <>
-          <p style={{ lineHeight: 1.6, fontSize: '1rem', background: '#102a43', border: `2px solid ${accent}`, borderRadius: 8, padding: '.8rem' }}><b style={{ color: accent }}>מהי אוטומציה?</b><br />אוטומציה היא כשנותנים למחשב סדר פעולות קבוע, והוא מבצע אותו לבד בכל פעם. הוא לא מנחש — הוא פשוט חוזר על הכללים שנתנו לו.</p>
+          <p style={{ lineHeight: 1.6, fontSize: '1rem', background: '#102a43', border: `2px solid ${accent}`, borderRadius: 8, padding: '.8rem' }}><b style={{ color: accent }}>מה למדנו?</b><br />אוטומציה בנויה מ־<b>טריגר</b> (מתי להתחיל) ומ־<b>פעולה</b> (מה לבצע). היא חוסכת זמן, מונעת שכחה ומטפלת במשימות שחוזרות. AI מתאים כשצריך ליצור או לשקול מידע; אוטומציה רגילה מצוינת כשיש כלל ברור.</p>
           <div style={{ textAlign: 'center' }}>
             <button onClick={() => { setPhase('done'); onSolved(); }} style={{ background: accent, color: '#06121f', border: '2px solid #eaf6ff', borderRadius: 8, padding: '.6rem 1.4rem', fontWeight: 800, fontSize: '1rem', cursor: 'pointer', boxShadow: `0 0 14px ${accent}99` }}>⚡ הפעילו מודול אוטומציה</button>
           </div>

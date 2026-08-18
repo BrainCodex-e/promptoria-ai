@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { gameEvents } from '@/game/gameEvents';
-import { STAGES, STAGE1_FACT_ITEMS, STAGE1_QUIZ, hexFromInt, isStage1QuizAnswerCorrect } from '@/lib/stages';
+import { STAGES, STAGE1_FACT_ITEMS, hexFromInt, isStage1QuizAnswerCorrect, pickStage1Questions } from '@/lib/stages';
 import Stage2Automation from './stages/Stage2Automation';
 import Stage3Search from './stages/Stage3Search';
 import Stage4Reasoning from './stages/Stage4Reasoning';
@@ -25,16 +25,18 @@ export default function StageQuest() {
   const [kills, setKills] = useState(0);
   const [facts, setFacts] = useState([]);
   const [quizReady, setQuizReady] = useState(false);
+  const [quizQuestions, setQuizQuestions] = useState([]);
+  const [quizIndex, setQuizIndex] = useState(0);
   const [quizAnswer, setQuizAnswer] = useState(null);
   const [puzzleOpen, setPuzzleOpen] = useState(false);
 
   useEffect(() => {
     const offs = [
-      gameEvents.on('missionBriefing', d => { setActive(true); setStageId(d.stageId); setPhase('briefing'); setKills(0); setFacts([]); setQuizReady(false); setQuizAnswer(null); setPuzzleOpen(false); }),
+      gameEvents.on('missionBriefing', d => { setActive(true); setStageId(d.stageId); setPhase('briefing'); setKills(0); setFacts([]); setQuizReady(false); setQuizQuestions([]); setQuizIndex(0); setQuizAnswer(null); setPuzzleOpen(false); }),
       gameEvents.on('machineReady', () => setPhase('active')),
       gameEvents.on('machineKill', d => setKills(d.kills)),
       gameEvents.on('machineFactCollected', d => setFacts(current => [...current, d.item])),
-      gameEvents.on('stage1QuizReady', () => setQuizReady(true)),
+      gameEvents.on('stage1QuizReady', () => { setQuizQuestions(pickStage1Questions()); setQuizIndex(0); setQuizAnswer(null); setQuizReady(true); }),
       gameEvents.on('stageConsole', d => {
         if (!d?.stageId || d.stageId === 'stage1') return;
         setActive(true);
@@ -44,7 +46,7 @@ export default function StageQuest() {
       }),
       gameEvents.on('stageConsoleClose', () => setPuzzleOpen(false)),
       gameEvents.on('machineComplete', () => { setPuzzleOpen(false); setPhase('complete'); }),
-      gameEvents.on('machineExit', () => { setActive(false); setPhase('idle'); setStageId(null); setKills(0); setFacts([]); setQuizReady(false); setQuizAnswer(null); setPuzzleOpen(false); }),
+      gameEvents.on('machineExit', () => { setActive(false); setPhase('idle'); setStageId(null); setKills(0); setFacts([]); setQuizReady(false); setQuizQuestions([]); setQuizIndex(0); setQuizAnswer(null); setPuzzleOpen(false); }),
     ];
     return () => offs.forEach(o => o());
   }, []);
@@ -87,23 +89,27 @@ export default function StageQuest() {
 
   if (phase === 'active') {
     // Stage 1 — combat tracker.
-    if (stageId === 'stage1') return (
+    if (stageId === 'stage1') {
+      const question = quizQuestions[quizIndex];
+      const correct = isStage1QuizAnswerCorrect(question, quizAnswer);
+      const lastQuestion = quizIndex === quizQuestions.length - 1;
+      return (
       quizReady ? <div style={overlay} dir="rtl"><div style={card(accent)}>
         <div style={{ fontSize: '1.55rem', fontWeight: 900, color: accent }}>🎒 בודקים מה אספנו</div>
-        <p style={p}>חמשת פריטי המידע נשמרו בתרמיל. עכשיו השתמשו במה שלמדתם:</p>
-        <div style={{ display: 'grid', gap: '.35rem' }}>{facts.map(item => <div key={item.id} style={{ padding: '.45rem .6rem', background: '#102a43', borderRadius: 6 }}><b style={{ color: '#67e8f9' }}>💎 {item.name}:</b> {item.fact}</div>)}</div>
-        <div style={{ background: '#06121f', border: `2px solid ${accent}`, borderRadius: 8, padding: '.8rem', margin: '.8rem 0' }}>
-          <b style={{ fontSize: '1.1rem' }}>{STAGE1_QUIZ.question}</b>
+        <p style={p}>חמשת פריטי המידע נשמרו בתרמיל. ענו נכון על שלוש שאלות שונות כדי לסיים.</p>
+        <details style={{ background: '#102a43', border: `2px solid ${accent}`, borderRadius: 8, padding: '.55rem .7rem', marginBottom: '.7rem' }}><summary style={{ cursor: 'pointer', fontWeight: 800 }}>🎒 פתיחת כיס המידע בתרמיל</summary><div style={{ display: 'grid', gap: '.35rem', marginTop: '.5rem' }}>{facts.map(item => <div key={item.id}><b style={{ color: '#67e8f9' }}>{item.name}:</b> {item.fact}</div>)}</div></details>
+        <div style={{ color: '#fde68a', fontWeight: 800 }}>שאלה {quizIndex + 1} מתוך {quizQuestions.length}</div>
+        {question && <div style={{ background: '#06121f', border: `2px solid ${accent}`, borderRadius: 8, padding: '.8rem', margin: '.8rem 0' }}>
+          <b style={{ fontSize: '1.1rem' }}>{question.question}</b>
           <div style={{ display: 'grid', gap: '.55rem', marginTop: '.7rem' }}>
-            {STAGE1_QUIZ.options.map(option => {
-              const selected = quizAnswer === option.id;
-              const correct = selected && isStage1QuizAnswerCorrect(option.id);
-              return <button key={option.id} onClick={() => setQuizAnswer(option.id)} style={{ textAlign: 'right', padding: '.75rem', borderRadius: 8, border: `2px solid ${selected ? (correct ? '#22c55e' : '#f87171') : accent}`, background: selected ? (correct ? '#052e16' : '#3b0a0a') : '#14203a', color: '#eaf6ff', fontSize: '1rem', fontWeight: 800, cursor: 'pointer' }}>{option.text}</button>;
+            {question.options.map(option => {
+              const selected = quizAnswer === option;
+              return <button key={option} onClick={() => setQuizAnswer(option)} style={{ textAlign: 'right', padding: '.75rem', borderRadius: 8, border: `2px solid ${selected ? (correct ? '#22c55e' : '#f87171') : accent}`, background: selected ? (correct ? '#052e16' : '#3b0a0a') : '#14203a', color: '#eaf6ff', fontSize: '1rem', fontWeight: 800, cursor: 'pointer' }}>{option}</button>;
             })}
           </div>
-        </div>
-        {quizAnswer && !isStage1QuizAnswerCorrect(quizAnswer) && <p style={{ color: '#fca5a5', fontWeight: 800 }}>עוד לא. קראו שוב את גביש הבדיקה ונסו פעם נוספת.</p>}
-        {isStage1QuizAnswerCorrect(quizAnswer) && <div style={{ background: '#052e16', border: '2px solid #22c55e', borderRadius: 8, padding: '.8rem' }}><b style={{ color: '#86efac' }}>✓ נכון! תשובה בטוחה עדיין צריכה בדיקה.</b><div style={{ textAlign: 'center', marginTop: '.7rem' }}><button style={btn(accent)} onClick={() => gameEvents.emit('machineComplete', { stageId })}>סיום המשימה ←</button></div></div>}
+        </div>}
+        {quizAnswer && !correct && <p style={{ color: '#fca5a5', fontWeight: 800 }}>עוד לא. בדקו את פריטי המידע בתרמיל ונסו שוב.</p>}
+        {correct && <div style={{ background: '#052e16', border: '2px solid #22c55e', borderRadius: 8, padding: '.8rem' }}><b style={{ color: '#86efac' }}>✓ נכון!</b><div style={{ textAlign: 'center', marginTop: '.7rem' }}><button style={btn(accent)} onClick={() => { if (lastQuestion) gameEvents.emit('machineComplete', { stageId }); else { setQuizIndex(index => index + 1); setQuizAnswer(null); } }}>{lastQuestion ? 'סיום המשימה ←' : 'לשאלה הבאה ←'}</button></div></div>}
       </div></div> :
         <div dir="rtl" style={trackerBase(accent)}>
           <div style={{ color: accent, fontWeight: 800, fontSize: '1rem' }}>{stage.emoji} {stage.title}</div>
@@ -113,6 +119,7 @@ export default function StageQuest() {
           {facts.length > 0 && <div style={{ marginTop: '.45rem', padding: '.5rem', border: '1px solid #22c55e', borderRadius: 6, color: '#bbf7d0', maxWidth: 340 }}><b>💎 {facts[facts.length - 1].name}</b><br />{facts[facts.length - 1].fact}</div>}
         </div>
     );
+    }
     // Stages 2-4 — puzzle open at the console.
     if (puzzleOpen) {
       const Puzzle = stageId === 'stage2' ? Stage2Automation : stageId === 'stage3' ? Stage3Search : Stage4Reasoning;

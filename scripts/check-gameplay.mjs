@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { Bus, gameEvents } from '../src/game/gameEvents.js';
-import { facePlayer } from '../src/game/playerCharacter.js';
-import { AUTOMATION_SEQUENCE, STAGE1_AI_FACTS, STAGE1_FACT_ITEMS, isStage1QuizAnswerCorrect, matchesArchiveCode, matchesAutomationSequence, stageStatus, withCompletedStage } from '../src/lib/stages.js';
+import { attackStyleFor, facePlayer } from '../src/game/playerCharacter.js';
+import { AUTOMATION_SEQUENCE, STAGE1_AI_FACTS, STAGE1_FACT_ITEMS, STAGE1_QUESTION_POOL, isStage1QuizAnswerCorrect, matchesArchiveCode, matchesAutomationSequence, pickStage1Questions, stageStatus, withCompletedStage } from '../src/lib/stages.js';
 
 const bus = new Bus();
 let delivered = false;
@@ -31,8 +31,12 @@ assert.equal(matchesArchiveCode('220'), false, 'the Stage 3 console must reject 
 assert.equal(STAGE1_AI_FACTS.length, 5, 'each Stage 1 creature needs one AI fact drop');
 assert.equal(new Set(STAGE1_AI_FACTS).size, 5, 'Stage 1 fact drops must teach five different facts');
 assert.equal(STAGE1_FACT_ITEMS.length, STAGE1_AI_FACTS.length, 'every AI fact needs a backpack item');
-assert.equal(isStage1QuizAnswerCorrect('verify'), true, 'the Stage 1 quiz must accept source verification');
-assert.equal(isStage1QuizAnswerCorrect('trust'), false, 'the Stage 1 quiz must reject blind trust');
+const pickedQuestions = pickStage1Questions(3, () => 0.25);
+assert.equal(pickedQuestions.length, 3, 'Stage 1 must ask three questions');
+assert.equal(new Set(pickedQuestions.map(question => question.id)).size, 3, 'Stage 1 must not repeat a question in one run');
+assert.ok(STAGE1_QUESTION_POOL.length > pickedQuestions.length, 'Stage 1 needs a larger pool so runs can differ');
+assert.equal(isStage1QuizAnswerCorrect(pickedQuestions[0], pickedQuestions[0].answer), true, 'the Stage 1 quiz must accept the stored answer');
+assert.equal(isStage1QuizAnswerCorrect(pickedQuestions[0], 'wrong'), false, 'the Stage 1 quiz must reject a wrong answer');
 
 for (const [avatarId, direction, expectedFlip] of [
   ['wizard', 1, true], ['elf', 1, true], ['dwarf', 1, true], ['archer', 1, false],
@@ -42,5 +46,7 @@ for (const [avatarId, direction, expectedFlip] of [
   facePlayer(player, direction);
   assert.equal(player.flipX, expectedFlip, `${avatarId} faces the wrong direction`);
 }
+
+assert.deepEqual(['wizard', 'elf', 'archer', 'dwarf'].map(attackStyleFor), ['magic', 'sword', 'arrow', 'axe'], 'each character needs a distinct attack effect');
 
 console.log('Gameplay event delivery and avatar facing checks passed.');
