@@ -1,6 +1,11 @@
-Mage and warrior layers:
+Mage, warrior, and dwarf layers (including axe):
 GandalfHardcore, "FREE - 2D Pixel Art Male and Female Character - Sidescroller"
 https://gandalfhardcore.itch.io/2d-pixel-art-male-and-female-character
+Permitted in commercial and non-commercial games; do not redistribute the source assets.
+
+Archer:
+GandalfHardcore, "FREE - 2D Pixel Art Archer Character - Sidescroller"
+https://gandalfhardcore.itch.io/pixel-art-archer-character
 Permitted in commercial and non-commercial games; do not redistribute the source assets.
 
 Fantasy hub map:

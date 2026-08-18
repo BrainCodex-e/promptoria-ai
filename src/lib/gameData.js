@@ -1,7 +1,8 @@
 export const avatars = [
-  {id:'wizard', label:'קוסם', emoji:'🧙‍♂️', outfit:'#7c3aed', accent:'#4c1d95', preview:['mage-body.png','mage-pants.png','mage-shirt.png','mage-hair-male.png','mage-hat.png']},
-  {id:'elf', label:'לוחמת', emoji:'🛡️', outfit:'#2563eb', accent:'#1e3a8a', preview:['warrior-shield.png','warrior-body.png','warrior-boots.png','warrior-skirt.png','warrior-sleeves.png','warrior-armor.png','warrior-sword.png','warrior-hair.png']},
-  {id:'fairy', label:'פיית היער', emoji:'🧚', outfit:'#ec4899', accent:'#831843', preview:['fairy.png']},
+  {id:'wizard', label:'קוסם', emoji:'🧙‍♂️', actionLabel:'קסם', outfit:'#7c3aed', accent:'#4c1d95', preview:['mage-body.png','mage-pants.png','mage-shirt.png','mage-hair-male.png','mage-hat.png']},
+  {id:'elf', label:'לוחמת', emoji:'🛡️', actionLabel:'חרב', outfit:'#2563eb', accent:'#1e3a8a', preview:['warrior-shield.png','warrior-body.png','warrior-boots.png','warrior-skirt.png','warrior-sleeves.png','warrior-armor.png','warrior-sword.png','warrior-hair.png']},
+  {id:'archer', label:'קשתית', emoji:'🏹', actionLabel:'קשת', outfit:'#15803d', accent:'#14532d', preview:['archer.png']},
+  {id:'dwarf', label:'גמד לוחם', emoji:'🪓', actionLabel:'גרזן', outfit:'#b45309', accent:'#78350f', preview:['dwarf-body.png','dwarf-boots.png','dwarf-pants.png','dwarf-shirt.png','dwarf-axe.png','dwarf-hair.png']},
 ];
 
 export const regions = [

@@ -13,11 +13,9 @@ export default class BootScene extends Phaser.Scene {
     this.load.image('worldTreeAssets', ASSETS.worldTreeAssets);
     this.load.image('worldRockProps',  ASSETS.worldRockProps);
 
-    // Layer-compatible hero sheets. Mage and elf use 80x64 cells; fairy uses
-    // one stable 32x32 flying loop for every movement state.
+    // Layer-compatible heroes use 80x64 cells; the archer uses 64x64 cells.
     Object.entries(CHARACTER_ASSETS).forEach(([key, url]) => {
-      const frame = key === 'hero_fairy' ? 32 : 80;
-      this.load.spritesheet(key, url, { frameWidth: frame, frameHeight: key === 'hero_fairy' ? 32 : 64 });
+      this.load.spritesheet(key, url, { frameWidth: key === 'hero_archer' ? 64 : 80, frameHeight: 64 });
     });
 
     // NPC spritesheets
