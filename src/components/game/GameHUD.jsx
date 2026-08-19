@@ -16,6 +16,7 @@ export default function GameHUD({ nearby, playerX, health, onOpen }) {
   const slots = [
     { key: 'E', label: nearby?.questObject ? 'בחינה' : 'אינטראקציה', on: !!(nearby?.npc || nearby?.questObject) },
     { key: 'J', label: avatar.actionLabel, on: true, act: () => {} },
+    { key: '↓', label: 'התכופפות', on: true, act: () => {} },
     { key: '↑', label: 'שער', on: !!nearby?.portal },
     { key: 'Q', label: 'משימות', on: true, act: () => onOpen('questlog') },
     { key: 'I', label: 'תרמיל', on: true, act: () => onOpen('inventory') },

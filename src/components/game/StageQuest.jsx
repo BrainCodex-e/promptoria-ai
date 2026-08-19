@@ -121,7 +121,7 @@ export default function StageQuest() {
           <ol style={{ margin: '.45rem 1.2rem .45rem 0', padding: 0 }}>{bossClaim.sources.map((source, index) => <li key={`${bossHealth.phase}-${index}`} style={{ marginBottom: '.25rem' }}>{source.text}</li>)}</ol>
           <div style={{ color: bossClaim.feedback.startsWith('מקור חזק') ? '#86efac' : '#fbcfe8', fontWeight: 700 }}>{bossClaim.feedback}</div>
         </>}
-        <div style={{ marginTop: '.45rem', color: '#7fefff' }}>E לבחירת מקור · J/S לתקיפה · רווח לקפיצה</div>
+        <div style={{ marginTop: '.45rem', color: '#7fefff' }}>E לבחירת מקור · J/S לתקיפה · רווח לקפיצה · ↓ להתכופפות</div>
       </div>
     );
     // Stage 1 — combat tracker.

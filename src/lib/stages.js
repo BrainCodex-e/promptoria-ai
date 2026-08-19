@@ -100,12 +100,15 @@ export const STAGE6_TASKS = [
 ];
 
 export function shuffleStage6Tasks(random = Math.random) {
-  const shuffled = [...STAGE6_TASKS];
-  for (let i = shuffled.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-  }
-  return shuffled;
+  const groups = ['ai', 'human'].map(gate => STAGE6_TASKS.filter(task => task.gate === gate));
+  groups.forEach(group => {
+    for (let i = group.length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1));
+      [group[i], group[j]] = [group[j], group[i]];
+    }
+  });
+  if (random() < 0.5) groups.reverse();
+  return groups[0].flatMap((task, index) => [task, groups[1][index]]);
 }
 
 export function isStage6PlacementCorrect(task, gate) { return task?.gate === gate; }
@@ -130,6 +133,7 @@ export const FINAL_BOSS = {
   brief: [
     { tag: 'הסכנה', text: 'שומר ההזיות מציג טענות שנשמעות בטוחות. אל תתקפו לפני שבדקתם מקור.' },
     { tag: 'המשימה', text: 'בכל שלב בחרו מקור אמין ב־E. כשהמגן נשבר, פגעו בבוס שלוש פעמים בעזרת J או S.' },
+    { tag: 'התחמקות', text: 'קפצו מעל קליע נמוך והתכופפו בחץ למטה מתחת לקליע גבוה.' },
     { tag: 'הניצחון', text: 'עברו שלושה סבבים, התחמקו מהקליעים והורידו תשע נקודות חיים.' },
   ],
   recap: [

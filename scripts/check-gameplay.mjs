@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { Bus, gameEvents } from '../src/game/gameEvents.js';
-import { attackReachFor, attackStyleFor, facePlayer } from '../src/game/playerCharacter.js';
+import { attackReachFor, attackStyleFor, bossAttackConnects, facePlayer, setPlayerCrouching } from '../src/game/playerCharacter.js';
 import { canOfferAssist, maxHealthFor, nextHealth } from '../src/game/playerHealth.js';
 import { BOSS_CLAIMS, STAGES, STAGE1_AI_FACTS, STAGE1_FACT_ITEMS, STAGE1_QUESTION_POOL, STAGE3_RAG_FRAGMENTS, STAGE4_BRIEFS, STAGE6_TASKS, bossStatus, createAutomationSequence, isStage1QuizAnswerCorrect, isStage6PlacementCorrect, matchesAutomationSequence, matchesRagMethod, pickStage1Questions, shuffleStage6Tasks, stage4ResultFor, stage6GateForPosition, stageStatus, withCompletedStage } from '../src/lib/stages.js';
 
@@ -51,6 +51,7 @@ for (const brief of STAGE4_BRIEFS) {
 }
 assert.equal(STAGE6_TASKS.length, 6, 'Stage 6 needs six physical task crystals');
 assert.deepEqual(shuffleStage6Tasks(() => 0).map(task => task.id).sort(), STAGE6_TASKS.map(task => task.id).sort(), 'Stage 6 randomization must preserve every task');
+assert.equal(shuffleStage6Tasks(() => 0).every((task, index, tasks) => index === 0 || task.gate !== tasks[index - 1].gate), true, 'Stage 6 task types must alternate instead of revealing a positional answer');
 assert.equal(STAGE6_TASKS.filter(task => task.gate === 'ai').length, 3, 'Stage 6 needs three AI-help tasks');
 assert.equal(STAGE6_TASKS.filter(task => task.gate === 'human').length, 3, 'Stage 6 needs three human-decision tasks');
 assert.equal(isStage6PlacementCorrect(STAGE6_TASKS[0], 'ai'), true, 'an AI-help task must accept the AI gate');
@@ -88,6 +89,21 @@ for (const [avatarId, direction, expectedFlip] of [
 assert.deepEqual(['wizard', 'elf', 'archer', 'dwarf'].map(attackStyleFor), ['magic', 'sword', 'arrow', 'axe'], 'each character needs a distinct attack effect');
 assert.equal(attackReachFor('wizard') > attackReachFor('elf'), true, 'mage attacks must reach farther than melee attacks');
 assert.equal(attackReachFor('archer') > attackReachFor('wizard'), true, 'archer arrows must have the longest reach');
-assert.equal(attackReachFor('dwarf'), attackReachFor('elf'), 'melee reach must stay unchanged');
+assert.equal(attackReachFor('dwarf') >= 140, true, 'dwarf axe attacks need practical melee reach');
+assert.equal(attackReachFor('elf') >= 130, true, 'warrior sword attacks need practical melee reach');
+assert.equal(bossAttackConnects('elf', 1140, 1470, 1), true, 'melee classes must hit the visible front edge of the boss');
+assert.equal(bossAttackConnects('wizard', 1050, 1470, 1), true, 'mage attacks must hit the boss from a safe range');
+assert.equal(bossAttackConnects('archer', 1000, 1470, 1), true, 'archer attacks must hit the boss from the longest range');
+const crouchLayer = { baseScale: { x: 2, y: 2 }, setScale(x, y) { this.scale = [x, y]; return this; } };
+const crouchPlayer = {
+  baseScale: { x: 2, y: 2 }, bodyOffsetX: 26, characterLayers: [crouchLayer],
+  setScale(x, y) { this.scale = [x, y]; return this; },
+  body: { setSize(width, height) { this.size = [width, height]; return this; }, setOffset(x, y) { this.offset = [x, y]; return this; } },
+};
+setPlayerCrouching(crouchPlayer, true);
+assert.deepEqual(crouchPlayer.body.size, [28, 34], 'crouching must shrink the damage body');
+assert.deepEqual(crouchLayer.scale, [2, 1.4], 'all character art layers must crouch together');
+setPlayerCrouching(crouchPlayer, false);
+assert.deepEqual(crouchPlayer.body.size, [28, 64], 'standing must restore the normal damage body');
 
 console.log('Gameplay event delivery and avatar facing checks passed.');

@@ -3,7 +3,7 @@ import { regions, finalRegion } from '@/lib/gameData';
 import { input } from '../inputState';
 import { gameEvents } from '../gameEvents';
 import { buildMachineBackground, buildMachineGround, buildMachinePortal, buildMachineEnemies, updateMachineEnemies } from '../machineWorld';
-import { attackReachFor, createPlayer, facePlayer, playCharacterAttack, playPlayerState, syncPlayerVisuals } from '../playerCharacter';
+import { attackReachFor, bossAttackConnects, createPlayer, facePlayer, playCharacterAttack, playPlayerState, setPlayerCrouching, syncPlayerVisuals } from '../playerCharacter';
 import { BOSS_CLAIMS, STAGE1_FACT_ITEMS, STAGE3_RAG_FRAGMENTS, isStage6PlacementCorrect, shuffleStage6Tasks, stage6GateForPosition, withCompletedStage } from '@/lib/stages';
 import { damagePlayer, setupPlayerHealth, syncPlayerHealth } from '../playerHealth';
 
@@ -43,6 +43,7 @@ export default class RegionScene extends Phaser.Scene {
   }
 
   create() {
+    this.physics.world.resume();
     const all = [...regions, finalRegion];
     this.region = all.find(r => r.id === this.regionId) || all[0];
     const idx = all.indexOf(this.region);
@@ -111,7 +112,7 @@ export default class RegionScene extends Phaser.Scene {
 
     if (this.isStage) { this.cameras.main.setZoom(1.0); }
     else { this.cameras.main.startFollow(this.player, true, 0.1, 0.1, 0, 40); }
-    this.events.on('resume', () => { input.left = input.right = input.jump = false; });
+    this.events.on('resume', () => { input.left = input.right = input.down = input.jump = false; });
   }
 
   // ─── World building ───────────────────────────────────────────────────────
@@ -507,7 +508,7 @@ export default class RegionScene extends Phaser.Scene {
     this.stage6Crystals = shuffleStage6Tasks().map((task, index) => {
       const x = 500 + index * 175;
       const sprite = this.add.sprite(x, GROUND_Y - 42, 'item_gem', index % 5).setScale(3).setDepth(12).play('gem_spin');
-      const number = this.add.text(x, GROUND_Y - 92, `${index + 1}`, { fontSize: '22px', fontFamily: 'Arial', fontStyle: 'bold', color: '#ffffff', stroke: '#06121f', strokeThickness: 5 }).setOrigin(0.5).setDepth(13);
+      const number = this.add.text(x, GROUND_Y - 92, '?', { fontSize: '22px', fontFamily: 'Arial', fontStyle: 'bold', color: '#ffffff', stroke: '#06121f', strokeThickness: 5 }).setOrigin(0.5).setDepth(13);
       return { id: task.id, task, x, homeX: x, sprite, number, placed: false };
     });
     this.stage6Seal = this._stage6Gate('seal', 900, 'חותם הסיום', 0x86efac);
@@ -535,7 +536,7 @@ export default class RegionScene extends Phaser.Scene {
     this.questState = 'active'; this.locked = false; this.attacking = false; this.attackCooldown = 0;
     this._startBossPhase();
     this.bossProjectileTimer = this.time.addEvent({
-      delay: this.registry.get('assist:boss') ? 1900 : 1450,
+      delay: this.registry.get('assist:boss') ? 2400 : 1850,
       loop: true,
       callback: () => this._telegraphBossProjectile(),
     });
@@ -571,9 +572,9 @@ export default class RegionScene extends Phaser.Scene {
     this.bossShield.setAlpha(0.15);
     this.bossProjectiles.clear(true, true);
     this._playCue('shield');
-    gameEvents.emit('bossClaim', { phase: this.bossPhase + 1, claim: this.bossClaims[this.bossPhase].claim, sources: this.bossPedestals.map(p => p.source), feedback: 'מקור חזק! המגן נשבר ל־8 שניות — פגעו שלוש פעמים ב־J או S.' });
+    gameEvents.emit('bossClaim', { phase: this.bossPhase + 1, claim: this.bossClaims[this.bossPhase].claim, sources: this.bossPedestals.map(p => p.source), feedback: 'מקור חזק! המגן נשבר ל־10 שניות — פגעו שלוש פעמים ב־J או S.' });
     this.bossWindowTimer?.remove(false);
-    this.bossWindowTimer = this.time.delayedCall(8000, () => {
+    this.bossWindowTimer = this.time.delayedCall(10000, () => {
       if (this.locked || this.bossShielded) return;
       this.bossHealth += this.bossHitsThisPhase;
       this.bossHitsThisPhase = 0;
@@ -602,7 +603,7 @@ export default class RegionScene extends Phaser.Scene {
     this.attacking = true; this.attackCooldown = 18;
     playCharacterAttack(this, this.player, this.facing, 13); this._playBlip(280);
     if (this.bossShielded) this._floatText(this.boss.x, GROUND_Y - 260, 'המגן פעיל — בדקו מקור!', '#fde68a');
-    else if ((this.boss.x - this.player.x) * this.facing >= 0 && (this.boss.x - this.player.x) * this.facing < attackReachFor(this.player.avatarId, 190)) {
+    else if (bossAttackConnects(this.player.avatarId, this.player.x, this.boss.x, this.facing)) {
       this.bossHealth--; this.bossHitsThisPhase++; this._emitBossHealth(); this._playBlip(700);
       this.tweens.add({ targets: this.boss, alpha: 0.35, duration: 80, yoyo: true });
       if (this.bossHealth === 0) this._completeBoss();
@@ -636,7 +637,8 @@ export default class RegionScene extends Phaser.Scene {
   }
 
   _interactStage6(object) {
-    if (object.id === 'seal' && this.stage6Done === this.stage6Crystals.length) {
+    if (object.id === 'seal' && this.stage6Done === this.stage6Crystals.length && !this.stage6Finished) {
+      this.stage6Finished = true;
       gameEvents.emit('machineComplete', { stageId: 'stage6' });
       return;
     }
@@ -661,7 +663,7 @@ export default class RegionScene extends Phaser.Scene {
     gameEvents.emit('stage6Progress', { completed: this.stage6Done, message: `נכון: ${crystal.task.explanation}` });
     if (this.stage6Done === this.stage6Crystals.length) {
       this.stage6Seal.art.setVisible(true);
-      gameEvents.emit('stage6Progress', { completed: this.stage6Done, message: 'כל הגבישים מוינו. גשו לחותם שבמרכז ולחצו E.' });
+      gameEvents.emit('stage6Progress', { completed: this.stage6Done, message: 'כל הגבישים מוינו! חזרו למרכז ועברו דרך חותם הסיום הירוק.' });
     }
   }
 
@@ -700,18 +702,20 @@ export default class RegionScene extends Phaser.Scene {
     if (!this.player || !this.player.body) return;
     const left = input.left || this.cursors.left.isDown || this.keys.A.isDown;
     const right = input.right || this.cursors.right.isDown || this.keys.D.isDown;
+    const crouching = (input.down || this.cursors.down.isDown) && this.player.body.blocked.down;
     const jumpHeld = input.jump || this.cursors.space.isDown || this.keys.SPACE.isDown;
     const jumpPressed = jumpHeld && !this._jumpHeld;
     this._jumpHeld = jumpHeld;
     const onGround = this.player.body.blocked.down;
 
-    if (this.locked) {
+    setPlayerCrouching(this.player, crouching);
+    if (this.locked || crouching) {
       this.player.setVelocityX(0);
     } else {
       if (left && !right) { this.player.setVelocityX(-180); facePlayer(this.player, -1); this.facing = -1; }
       else if (right && !left) { this.player.setVelocityX(180); facePlayer(this.player, 1); this.facing = 1; }
       else { this.player.setVelocityX(0); }
-      if (jumpPressed && onGround) { this.player.setVelocityY(-540); this._playBlip(520); }
+      if (jumpPressed && onGround && !crouching) { this.player.setVelocityY(-540); this._playBlip(520); }
     }
 
     let next = 'idle';
@@ -727,7 +731,7 @@ export default class RegionScene extends Phaser.Scene {
       if (safe) this.stage3Safe = { x: safe[0], y: safe[1] };
     }
 
-    if (!this.locked && onGround && left !== right) {
+    if (!this.locked && !crouching && onGround && left !== right) {
       this.dustSprite.setPosition(this.player.x, this.player.y);
       this.dustSprite.setAlpha(0.8).play('dust', true);
     } else this.dustSprite.setAlpha(0);
@@ -782,6 +786,7 @@ export default class RegionScene extends Phaser.Scene {
         gameEvents.emit('stage6Progress', { completed: this.stage6Done, message: `גביש: ${nextObject.task.text}. לחצו E כדי להרים.` });
       }
       this._lastStage6Object = nextObject;
+      if (this.stage6Done === this.stage6Crystals.length && Math.abs(this.player.x - this.stage6Seal.x) < 70) this._interactStage6(this.stage6Seal);
     }
     if (this.isBoss) {
       const nearest = this.bossPedestals.reduce((best, pedestal) => Math.abs(pedestal.x - this.player.x) < Math.abs((best?.x ?? Infinity) - this.player.x) ? pedestal : best, null);
