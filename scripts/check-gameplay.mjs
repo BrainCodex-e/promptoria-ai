@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { Bus, gameEvents } from '../src/game/gameEvents.js';
-import { attackReachFor, attackStyleFor, bossAttackConnects, facePlayer, setPlayerCrouching } from '../src/game/playerCharacter.js';
+import { attackReachFor, attackStyleFor, bossAttackConnects, defineCharacterAnimations, facePlayer, setPlayerCrouching } from '../src/game/playerCharacter.js';
 import { canOfferAssist, maxHealthFor, nextHealth } from '../src/game/playerHealth.js';
 import { BOSS_CLAIMS, STAGES, STAGE1_AI_FACTS, STAGE1_FACT_ITEMS, STAGE1_QUESTION_POOL, STAGE3_RAG_FRAGMENTS, STAGE4_BRIEFS, STAGE6_TASKS, bossStatus, createAutomationSequence, isStage1QuizAnswerCorrect, isStage6PlacementCorrect, matchesAutomationSequence, matchesRagMethod, pickStage1Questions, shuffleStage6Tasks, stage4ResultFor, stage6GateForPosition, stageStatus, withCompletedStage } from '../src/lib/stages.js';
 
@@ -102,12 +102,12 @@ const crouchPlayer = {
 };
 setPlayerCrouching(crouchPlayer, true);
 assert.deepEqual(crouchPlayer.body.size, [28, 34], 'crouching must shrink the damage body');
-assert.deepEqual(crouchLayer.scale, [2.16, 1.24], 'all character art layers must crouch together');
+assert.deepEqual(crouchLayer.scale, [2, 2], 'real crouch frames must keep character art at its normal scale');
 setPlayerCrouching(crouchPlayer, false);
 assert.deepEqual(crouchPlayer.body.size, [28, 64], 'standing must restore the normal damage body');
-let crouchTween;
-setPlayerCrouching({ ...crouchPlayer, crouching: false, scene: { tweens: { add(config) { crouchTween = config; return { stop() {} }; } } } }, true);
-assert.equal(crouchTween.duration, 150, 'crouching must animate instead of snapping instantly');
-assert.equal(crouchTween.ease, 'Back.easeOut', 'the crouch transition needs visible anticipation');
+const characterAnimations = [];
+defineCharacterAnimations({ anims: { exists: () => false, generateFrameNumbers: (texture, config) => ({ texture, ...config }), create: config => characterAnimations.push(config) } });
+assert.equal(characterAnimations.some(animation => animation.key === 'hero_mage_body-crouch' && animation.start === 62 && animation.end === 65), true, 'layered characters need real crouch frames');
+assert.equal(characterAnimations.some(animation => animation.key === 'hero_archer-crouch' && animation.start === 46 && animation.end === 49), true, 'the archer needs real crouch frames');
 
 console.log('Gameplay event delivery and avatar facing checks passed.');

@@ -9,6 +9,7 @@ const STATES = {
   run:   { start: 20, end: 27, frameRate: 10, repeat: -1 },
   jump:  { start: 30, end: 33, frameRate: 10, repeat: 0 },
   climb: { start: 10, end: 17, frameRate: 6,  repeat: -1 },
+  crouch: { start: 62, end: 65, frameRate: 8, repeat: -1 },
   attack: { start: 50, end: 55, frameRate: 16, repeat: 0 },
 };
 
@@ -49,6 +50,7 @@ export function defineCharacterAnimations(scene) {
     run: { start: 22, end: 29, frameRate: 10, repeat: -1 },
     jump: { start: 22, end: 22, frameRate: 1, repeat: 0 },
     climb: { start: 22, end: 29, frameRate: 8, repeat: -1 },
+    crouch: { start: 46, end: 49, frameRate: 8, repeat: -1 },
     attack: { start: 11, end: 21, frameRate: 28, repeat: 0 },
   };
   Object.entries(archerStates).forEach(([state, config]) => {
@@ -115,15 +117,9 @@ export function setPlayerCrouching(player, crouching) {
   if (!player || player.crouching === crouching) return;
   player.crouching = crouching;
   player.body.setSize(28, crouching ? 34 : 64).setOffset(player.bodyOffsetX, crouching ? 30 : 0);
-  const targets = [player, ...player.characterLayers];
-  const scaleX = player.baseScale.x * (crouching ? 1.08 : 1);
-  const scaleY = player.baseScale.y * (crouching ? 0.62 : 1);
   player.crouchTween?.stop();
-  if (player.scene?.tweens) {
-    player.crouchTween = player.scene.tweens.add({ targets, scaleX, scaleY, duration: 150, ease: 'Back.easeOut' });
-  } else {
-    targets.forEach(target => target.setScale(scaleX, scaleY));
-  }
+  player.setScale(player.baseScale.x, player.baseScale.y);
+  player.characterLayers.forEach(layer => layer.setScale(layer.baseScale.x, layer.baseScale.y));
 }
 
 export function playCharacterAttack(scene, player, direction, depth = 40) {
