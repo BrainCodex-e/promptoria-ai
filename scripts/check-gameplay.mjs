@@ -102,8 +102,12 @@ const crouchPlayer = {
 };
 setPlayerCrouching(crouchPlayer, true);
 assert.deepEqual(crouchPlayer.body.size, [28, 34], 'crouching must shrink the damage body');
-assert.deepEqual(crouchLayer.scale, [2, 1.4], 'all character art layers must crouch together');
+assert.deepEqual(crouchLayer.scale, [2.16, 1.24], 'all character art layers must crouch together');
 setPlayerCrouching(crouchPlayer, false);
 assert.deepEqual(crouchPlayer.body.size, [28, 64], 'standing must restore the normal damage body');
+let crouchTween;
+setPlayerCrouching({ ...crouchPlayer, crouching: false, scene: { tweens: { add(config) { crouchTween = config; return { stop() {} }; } } } }, true);
+assert.equal(crouchTween.duration, 150, 'crouching must animate instead of snapping instantly');
+assert.equal(crouchTween.ease, 'Back.easeOut', 'the crouch transition needs visible anticipation');
 
 console.log('Gameplay event delivery and avatar facing checks passed.');
