@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { Bus, gameEvents } from '../src/game/gameEvents.js';
 import { attackReachFor, attackStyleFor, facePlayer } from '../src/game/playerCharacter.js';
 import { canOfferAssist, maxHealthFor, nextHealth } from '../src/game/playerHealth.js';
-import { BOSS_CLAIMS, STAGES, STAGE1_AI_FACTS, STAGE1_FACT_ITEMS, STAGE1_QUESTION_POOL, STAGE3_RAG_FRAGMENTS, STAGE4_BRIEFS, STAGE6_TASKS, bossStatus, createAutomationSequence, isStage1QuizAnswerCorrect, isStage6PlacementCorrect, matchesAutomationSequence, matchesRagMethod, pickStage1Questions, shuffleStage4Candidates, shuffleStage6Tasks, stageStatus, withCompletedStage } from '../src/lib/stages.js';
+import { BOSS_CLAIMS, STAGES, STAGE1_AI_FACTS, STAGE1_FACT_ITEMS, STAGE1_QUESTION_POOL, STAGE3_RAG_FRAGMENTS, STAGE4_BRIEFS, STAGE6_TASKS, bossStatus, createAutomationSequence, isStage1QuizAnswerCorrect, isStage6PlacementCorrect, matchesAutomationSequence, matchesRagMethod, pickStage1Questions, shuffleStage6Tasks, stage4ResultFor, stageStatus, withCompletedStage } from '../src/lib/stages.js';
 
 const bus = new Bus();
 let delivered = false;
@@ -41,9 +41,13 @@ assert.equal(matchesRagMethod('AI'), false, 'the Stage 3 console must reject an 
 assert.equal(STAGES.find(stage => stage.id === 'stage2').reward.id, 'automation-charm', 'the Stage 2 chest needs a persistent prize');
 assert.equal(STAGE4_BRIEFS.length, 2, 'Stage 4 needs two replayable creative briefs');
 for (const brief of STAGE4_BRIEFS) {
-  assert.equal(brief.candidates.length, 3, `${brief.id} must show three images`);
+  assert.equal(brief.candidates.length, 5, `${brief.id} needs one correct result and four mistake results`);
   assert.equal(brief.candidates.filter(candidate => candidate.correct).length, 1, `${brief.id} needs exactly one best match`);
-  assert.deepEqual(shuffleStage4Candidates(brief.candidates, () => 0).map(candidate => candidate.id).sort(), brief.candidates.map(candidate => candidate.id).sort(), 'candidate shuffling must preserve every image');
+  assert.deepEqual(brief.candidates.filter(candidate => candidate.misses).map(candidate => candidate.misses).sort(), ['audience', 'details', 'goal', 'style'], `${brief.id} needs a result for every vague prompt part`);
+  const precise = Object.fromEntries(brief.parts.map(part => [part.id, { precise: true }]));
+  assert.equal(stage4ResultFor(brief, precise, () => 0).correct, true, 'a precise prompt must create the correct result');
+  assert.equal(stage4ResultFor(brief, { ...precise, style: { precise: false } }, () => 0).misses, 'style', 'a vague style must create the style-mismatch result');
+  assert.ok(['goal', 'audience'].includes(stage4ResultFor(brief, { ...precise, goal: { precise: false }, audience: { precise: false } }, () => 0).misses), 'multiple vague parts must create a relevant randomized mistake result');
 }
 assert.equal(STAGE6_TASKS.length, 6, 'Stage 6 needs six physical task crystals');
 assert.deepEqual(shuffleStage6Tasks(() => 0).map(task => task.id).sort(), STAGE6_TASKS.map(task => task.id).sort(), 'Stage 6 randomization must preserve every task');

@@ -401,10 +401,7 @@ export default class RegionScene extends Phaser.Scene {
 
     this.stage5Path = [520, 570, 620].map((x, index) => {
       const art = this.add.rectangle(x, 566, 40, 12, 0x22d3ee, 0).setDepth(8);
-      const zone = this.physics.add.staticImage(x, 566, 'pixel').setDisplaySize(40, 20).setVisible(false).refreshBody();
-      zone.pathIndex = index;
-      this.physics.add.overlap(this.player, zone, () => this._touchStage5Path(zone));
-      return { art, zone };
+      return { art, x, index };
     });
     this.stage5Gate1 = this._stage5Gate(670);
     this.stage5Gate2 = this._stage5Gate(1080);
@@ -443,10 +440,10 @@ export default class RegionScene extends Phaser.Scene {
     this._playCue('switch');
   }
 
-  _touchStage5Path(zone) {
-    if (this.stage5Phase !== 'path' || zone.pathIndex !== (this.stage5PathDone || 0)) return;
-    this.stage5Path[zone.pathIndex].art.setFillStyle(0x86efac, 0.95);
-    this.stage5PathDone = zone.pathIndex + 1;
+  _touchStage5Path(index) {
+    if (this.stage5Phase !== 'path' || index !== (this.stage5PathDone || 0)) return;
+    this.stage5Path[index].art.setFillStyle(0x86efac, 0.95);
+    this.stage5PathDone = index + 1;
     if (this.stage5PathDone === this.stage5Path.length) {
       this.stage5Phase = 'switches';
       this.stage5Objects[1].art.setAlpha(1); this.stage5Objects[2].art.setAlpha(1);
@@ -765,6 +762,9 @@ export default class RegionScene extends Phaser.Scene {
       this.attackCooldown--;
     }
     if (this.regionId === 'stage5') {
+      while (this.stage5Phase === 'path' && this.stage5PathDone < this.stage5Path.length && this.player.x >= this.stage5Path[this.stage5PathDone].x - 20) {
+        this._touchStage5Path(this.stage5PathDone);
+      }
       const nearest = this.stage5Objects.reduce((best, object) => Math.abs(object.x - this.player.x) < Math.abs((best?.x ?? Infinity) - this.player.x) ? object : best, null);
       this._lastStage5Object = nearest && Math.abs(nearest.x - this.player.x) < 75 ? nearest : null;
     }
