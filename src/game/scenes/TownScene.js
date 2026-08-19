@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { input } from '../inputState';
 import { gameEvents } from '../gameEvents';
 import { buildMachinePortal } from '../machineHub';
-import { STAGES, stageStatus } from '@/lib/stages';
+import { FINAL_BOSS, STAGES, bossStatus, stageStatus } from '@/lib/stages';
 import { createPlayer, facePlayer, playCharacterAttack, playPlayerState, syncPlayerVisuals } from '../playerCharacter';
 
 // Central fantasy hub. Gameplay remains deliberately simple: one walkable
@@ -119,6 +119,9 @@ export default class TownScene extends Phaser.Scene {
       const state = stageStatus(completed, st.id);
       return buildMachinePortal(this, st.portalX, GROUND_Y, st, state, st.color);
     });
+    if (bossStatus(completed, this.progress?.bossDone) !== 'locked') {
+      this.portals.push(buildMachinePortal(this, 900, GROUND_Y, FINAL_BOSS, bossStatus(completed, this.progress?.bossDone), FINAL_BOSS.color));
+    }
   }
 
   _buildPlayer() {
@@ -166,7 +169,7 @@ export default class TownScene extends Phaser.Scene {
       this._lastPortal = nearPortal;
       (this.portals || []).forEach(p => { p.prompt.setAlpha(0); p.prompt._kept = false; });
       if (nearPortal) {
-        const st = stageStatus((this.progress && this.progress.completed) || [], nearPortal.stage.id);
+        const st = this._portalState(nearPortal.stage.id);
         if (st === 'locked') { nearPortal.lockNote.setAlpha(1); }
         else { nearPortal.prompt.setAlpha(1); nearPortal.prompt._kept = true; }
       }
@@ -185,7 +188,7 @@ export default class TownScene extends Phaser.Scene {
   // happens only after the player confirms START (missionStart event).
   _tryEnterMission() {
     if (!this._lastPortal) return;
-    const st = stageStatus((this.progress && this.progress.completed) || [], this._lastPortal.stage.id);
+    const st = this._portalState(this._lastPortal.stage.id);
     if (st === 'locked') { this._playBlip(180); gameEvents.emit('locked', { id: this._lastPortal.stage.id }); return; }
     this._playBlip(440);
     gameEvents.emit('missionBriefing', { stageId: this._lastPortal.stage.id });
@@ -207,7 +210,12 @@ export default class TownScene extends Phaser.Scene {
   updatePortalStates() {
     if (!this.portals) return;
     const completed = (this.progress && this.progress.completed) || [];
-    this.portals.forEach(p => p.setState(stageStatus(completed, p.stage.id)));
+    this.portals.forEach(p => p.setState(this._portalState(p.stage.id)));
+  }
+
+  _portalState(id) {
+    const completed = this.progress?.completed || [];
+    return id === 'boss' ? bossStatus(completed, this.progress?.bossDone) : stageStatus(completed, id);
   }
 
   _playBlip(freq) {

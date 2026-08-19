@@ -4,7 +4,7 @@ import { input } from '../inputState';
 import { gameEvents } from '../gameEvents';
 import { buildMachineBackground, buildMachineGround, buildMachinePortal, buildMachineEnemies, updateMachineEnemies } from '../machineWorld';
 import { createPlayer, facePlayer, playCharacterAttack, playPlayerState, syncPlayerVisuals } from '../playerCharacter';
-import { STAGE1_FACT_ITEMS, STAGE3_RAG_FRAGMENTS, isStage6PlacementCorrect, shuffleStage6Tasks, withCompletedStage } from '@/lib/stages';
+import { BOSS_CLAIMS, STAGE1_FACT_ITEMS, STAGE3_RAG_FRAGMENTS, isStage6PlacementCorrect, shuffleStage6Tasks, withCompletedStage } from '@/lib/stages';
 import { damagePlayer, setupPlayerHealth, syncPlayerHealth } from '../playerHealth';
 
 const WORLD_W = 1800, WORLD_H = 720, GROUND_Y = 580;
@@ -16,6 +16,7 @@ const STAGE_BACKGROUNDS = {
   stage4: ['stage4_bg', 770],
   stage5: ['stage5_bg', 720],
   stage6: ['stage6_bg', 720],
+  boss: ['boss_bg', 720],
 };
 
 // Each character gets a distinct themed palette + decor motif.
@@ -47,7 +48,8 @@ export default class RegionScene extends Phaser.Scene {
     const idx = all.indexOf(this.region);
     this.theme = THEMES[this.regionId] || THEMES.machines;
     this.facing = 1;
-    this.isStage = !!(this.regionId && this.regionId.startsWith('stage'));
+    this.isBoss = this.regionId === 'boss';
+    this.isStage = this.isBoss || !!(this.regionId && this.regionId.startsWith('stage'));
     this.registry.set('activeScene', 'Region');
 
     this.cameras.main.setBounds(0, 0, WORLD_W, WORLD_H);
@@ -55,7 +57,9 @@ export default class RegionScene extends Phaser.Scene {
     this.cameras.main.setZoom(1.3);
     this.cameras.main.setRoundPixels(true);
 
-    if (this.regionId === 'stage1') {
+    if (this.isBoss) {
+      this._buildBossArena();
+    } else if (this.regionId === 'stage1') {
       this._buildMachineWorld();
     } else if (this.isStage) {
       this._buildStageWorld();
@@ -89,7 +93,7 @@ export default class RegionScene extends Phaser.Scene {
         gameEvents.on('machineContinue', () => {
           this.locked = false;
           if (this.scene.isPaused()) this.scene.resume();
-          const progress = withCompletedStage(this.progress, this.regionId);
+          const progress = this.isBoss ? { ...this.progress, bossDone: true } : withCompletedStage(this.progress, this.regionId);
           this.scene.start('Town', { avatar: this.avatar, progress, fromRegion: this.regionId });
         }),
         gameEvents.on('roomRetry', d => {
@@ -510,6 +514,118 @@ export default class RegionScene extends Phaser.Scene {
     gameEvents.emit('stage6Progress', { completed: 0, message: 'גשו לגביש, קראו את המשימה ולחצו E כדי להרים.' });
   }
 
+  _buildBossArena() {
+    buildMachineBackground(this, ...STAGE_BACKGROUNDS.boss);
+    this.platforms = this.physics.add.staticGroup();
+    buildMachineGround(this, this.platforms);
+    this._buildReturnPortal();
+    this._buildPlayer();
+    this.physics.add.collider(this.player, this.platforms);
+    this.player.setPosition(280, 600);
+    this.boss = this.add.image(1470, GROUND_Y + 10, 'boss_guardian').setOrigin(0.5, 1).setDisplaySize(310, 285).setDepth(12);
+    this.bossShield = this.add.circle(this.boss.x, GROUND_Y - 125, 165, 0x7c3aed, 0.22).setStrokeStyle(8, 0xc084fc, 0.9).setDepth(13);
+    this.add.text(this.boss.x, 42, 'שומר ההזיות', { fontSize: '26px', fontFamily: 'Arial', fontStyle: 'bold', color: '#f5d0fe', stroke: '#1e1035', strokeThickness: 6 }).setOrigin(0.5).setDepth(30);
+    this.bossBarBack = this.add.rectangle(this.boss.x, 78, 360, 24, 0x160b24).setStrokeStyle(4, 0xf5d0fe).setDepth(30);
+    this.bossBar = this.add.rectangle(this.boss.x - 176, 78, 352, 16, 0xef4444).setOrigin(0, 0.5).setDepth(31);
+    this.bossHealth = 9;
+    this.bossPhase = 0;
+    this.bossClaims = Phaser.Utils.Array.Shuffle([...BOSS_CLAIMS]).slice(0, 3);
+    this.bossProjectiles = this.physics.add.group({ allowGravity: false, immovable: true });
+    this.questState = 'active'; this.locked = false; this.attacking = false; this.attackCooldown = 0;
+    this._startBossPhase();
+    this.bossProjectileTimer = this.time.addEvent({
+      delay: this.registry.get('assist:boss') ? 1900 : 1450,
+      loop: true,
+      callback: () => this._telegraphBossProjectile(),
+    });
+    gameEvents.emit('machineReady');
+  }
+
+  _startBossPhase() {
+    this.bossShielded = true;
+    this.bossHitsThisPhase = 0;
+    this.bossShield.setVisible(true).setAlpha(1);
+    (this.bossPedestals || []).forEach(pedestal => pedestal.art.destroy());
+    const claim = this.bossClaims[this.bossPhase];
+    const sources = Phaser.Utils.Array.Shuffle(claim.sources.map(([text, reliable]) => ({ text, reliable })));
+    this.bossPedestals = [600, 850, 1100].map((x, index) => {
+      const art = this.add.container(x, GROUND_Y - 42).setDepth(11);
+      art.add(this.add.rectangle(0, 0, 150, 72, 0x211735, 0.95).setStrokeStyle(4, 0xc084fc));
+      art.add(this.add.text(0, -58, `${index + 1}`, { fontSize: '22px', fontFamily: 'Arial', fontStyle: 'bold', color: '#fde68a', stroke: '#12091f', strokeThickness: 5 }).setOrigin(0.5));
+      art.add(this.add.text(0, 0, sources[index].text, { fontSize: '13px', fontFamily: 'Arial', align: 'center', color: '#ffffff', wordWrap: { width: 140 } }).setOrigin(0.5));
+      return { x, source: sources[index], art };
+    });
+    gameEvents.emit('bossClaim', { phase: this.bossPhase + 1, claim: claim.claim, sources, feedback: 'בדקו מי כתב, מתי פורסם ואילו ראיות מוצגות.' });
+    this._emitBossHealth();
+  }
+
+  _selectBossSource(pedestal) {
+    if (!this.bossShielded) return;
+    if (!pedestal.source.reliable) {
+      damagePlayer(this, pedestal.x);
+      gameEvents.emit('bossClaim', { phase: this.bossPhase + 1, claim: this.bossClaims[this.bossPhase].claim, sources: this.bossPedestals.map(p => p.source), feedback: 'המקור חלש: אין בו סמכות ברורה, תאריך מתאים או ראיות שאפשר לבדוק.' });
+      return;
+    }
+    this.bossShielded = false;
+    this.bossShield.setAlpha(0.15);
+    this.bossProjectiles.clear(true, true);
+    this._playBlip(920);
+    gameEvents.emit('bossClaim', { phase: this.bossPhase + 1, claim: this.bossClaims[this.bossPhase].claim, sources: this.bossPedestals.map(p => p.source), feedback: 'מקור חזק! המגן נשבר ל־8 שניות — פגעו שלוש פעמים ב־J או S.' });
+    this.bossWindowTimer?.remove(false);
+    this.bossWindowTimer = this.time.delayedCall(8000, () => {
+      if (this.locked || this.bossShielded) return;
+      this.bossHealth += this.bossHitsThisPhase;
+      this.bossHitsThisPhase = 0;
+      this.bossShielded = true;
+      this.bossShield.setAlpha(1);
+      this._emitBossHealth();
+      gameEvents.emit('bossClaim', { phase: this.bossPhase + 1, claim: this.bossClaims[this.bossPhase].claim, sources: this.bossPedestals.map(p => p.source), feedback: 'המגן חזר לפני שלוש פגיעות. בחרו שוב במקור האמין ונסו.' });
+    });
+  }
+
+  _telegraphBossProjectile() {
+    if (this.locked || !this.bossShielded) return;
+    const y = Math.random() < 0.7 ? GROUND_Y - 48 : GROUND_Y - 135;
+    const warning = this.add.rectangle((this.boss.x + this.player.x) / 2, y, Math.abs(this.boss.x - this.player.x), 8, 0xfb7185, 0.75).setDepth(25);
+    this.tweens.add({ targets: warning, alpha: 0.15, duration: 180, yoyo: true, repeat: 1 });
+    this.time.delayedCall(450, () => {
+      warning.destroy();
+      if (this.locked || !this.bossShielded) return;
+      const projectile = this.bossProjectiles.create(this.boss.x - 120, y, 'item_gem', 0).setScale(2.6).setTint(0xfb7185).setDepth(20).play('gem_spin');
+      projectile.setVelocityX(this.playerHealth?.assisted ? -155 : -210);
+    });
+  }
+
+  _attackBoss() {
+    if (this.locked || this.attacking || this.attackCooldown > 0) return;
+    this.attacking = true; this.attackCooldown = 18;
+    playCharacterAttack(this, this.player, this.facing, 13); this._playBlip(280);
+    if (this.bossShielded) this._floatText(this.boss.x, GROUND_Y - 260, 'המגן פעיל — בדקו מקור!', '#fde68a');
+    else if (Math.abs(this.player.x - this.boss.x) < 190) {
+      this.bossHealth--; this.bossHitsThisPhase++; this._emitBossHealth(); this._playBlip(700);
+      this.tweens.add({ targets: this.boss, alpha: 0.35, duration: 80, yoyo: true });
+      if (this.bossHealth === 0) this._completeBoss();
+      else if (this.bossHitsThisPhase === 3) {
+        this.bossWindowTimer?.remove(false);
+        this.bossPhase++;
+        this.time.delayedCall(500, () => this._startBossPhase());
+      }
+    }
+    this.time.delayedCall(320, () => { this.attacking = false; });
+  }
+
+  _emitBossHealth() {
+    this.bossBar?.setDisplaySize(352 * (this.bossHealth / 9), 16);
+    gameEvents.emit('bossHealth', { current: this.bossHealth, max: 9, phase: this.bossPhase + 1 });
+  }
+
+  _completeBoss() {
+    this.locked = true; this.bossProjectileTimer?.remove(false); this.bossWindowTimer?.remove(false);
+    this.bossProjectiles.clear(true, true); this.bossShield.setVisible(false);
+    this.tweens.add({ targets: this.boss, alpha: 0, y: this.boss.y - 80, duration: 700 });
+    gameEvents.emit('bossComplete', { reward: 'truth-lens' });
+  }
+
   _stage6Gate(id, x, label, color) {
     const art = this.add.container(x, GROUND_Y - 70).setDepth(10);
     art.add(this.add.circle(0, 0, 58, 0x10253b, 0.92).setStrokeStyle(6, color));
@@ -551,6 +667,7 @@ export default class RegionScene extends Phaser.Scene {
     (this.enemies || []).forEach(enemy => this.physics.add.overlap(this.player, enemy.sprite, () => damagePlayer(this, enemy.sprite.x, this.regionId === 'stage3' ? this.stage3Safe : null)));
     if (this.stage3Hazards) this.physics.add.overlap(this.player, this.stage3Hazards, (_player, hazard) => damagePlayer(this, hazard.x, this.stage3Safe));
     if (this.stage3Energy) this.physics.add.overlap(this.player, this.stage3Energy, (_player, hazard) => damagePlayer(this, hazard.x, this.stage3Safe));
+    if (this.bossProjectiles) this.physics.add.overlap(this.player, this.bossProjectiles, (_player, projectile) => { if (damagePlayer(this, projectile.x)) projectile.destroy(); });
   }
 
   _collectStage3Fragment(fragment) {
@@ -639,6 +756,8 @@ export default class RegionScene extends Phaser.Scene {
     } else if (this.regionId === 'stage5') {
       if (this.attackCooldown > 0) this.attackCooldown--;
       updateMachineEnemies(this.enemies, this.playerHealth?.assisted ? 0.75 : 1);
+    } else if (this.isBoss && this.attackCooldown > 0) {
+      this.attackCooldown--;
     }
     if (this.regionId === 'stage5') {
       const nearest = this.stage5Objects.reduce((best, object) => Math.abs(object.x - this.player.x) < Math.abs((best?.x ?? Infinity) - this.player.x) ? object : best, null);
@@ -655,8 +774,13 @@ export default class RegionScene extends Phaser.Scene {
       }
       this._lastStage6Object = nextObject;
     }
+    if (this.isBoss) {
+      const nearest = this.bossPedestals.reduce((best, pedestal) => Math.abs(pedestal.x - this.player.x) < Math.abs((best?.x ?? Infinity) - this.player.x) ? pedestal : best, null);
+      this._lastBossPedestal = nearest && Math.abs(nearest.x - this.player.x) < 90 ? nearest : null;
+      this.bossProjectiles.children.each(projectile => { if (projectile.x < -40) projectile.destroy(); });
+    }
     // Console stages: track proximity so the HUD/E prompt reflects it.
-    if (this.isStage && !['stage1', 'stage5', 'stage6'].includes(this.regionId)) {
+    if (this.isStage && !this.isBoss && !['stage1', 'stage5', 'stage6'].includes(this.regionId)) {
       const nearConsole = this.console && Math.abs(this.console.x - this.player.x) < 70;
       if (nearConsole !== this._lastConsole) {
         this._lastConsole = nearConsole;
@@ -672,6 +796,7 @@ export default class RegionScene extends Phaser.Scene {
     if (this._lastNPC) { this._playBlip(330); gameEvents.emit('interact', { npcKey: this._lastNPC.npcKey, id: this._lastNPC.id }); return; }
     if (this._lastStage5Object) { this._interactStage5(this._lastStage5Object); return; }
     if (this._lastStage6Object) { this._interactStage6(this._lastStage6Object); return; }
+    if (this._lastBossPedestal) { this._selectBossSource(this._lastBossPedestal); return; }
     // Console stages: E near the console opens the stage puzzle (React overlay).
     if (this._lastConsole) {
       if (this.regionId === 'stage3' && this.stage3Collected.length < STAGE3_RAG_FRAGMENTS.length) {
@@ -700,6 +825,7 @@ export default class RegionScene extends Phaser.Scene {
 
   // ── Machine World combat (J / S = slash) ───────────────────────────────────
   _attack() {
+    if (this.isBoss) { this._attackBoss(); return; }
     if (!['stage1', 'stage3', 'stage5'].includes(this.regionId)) { this._swing(); return; }
     if (this.locked || this.attacking || this.attackCooldown > 0) return;
     this.attacking = true;

@@ -9,7 +9,7 @@ const KEY = 'promptoria-v2';
 const freshEdu = { questIndex: -1, stepIndex: 0, progress: { kills: 0, collected: 0, locations: [], objects: [], elite: false } };
 const defaultState = {
   nickname: '', avatarId: 'wizard', xp: 0, completed: [], inventory: [], factItems: [], stageRewards: [],
-  scrolls: [], finalDone: false, settings: { muted: false, reducedMotion: false },
+  scrolls: [], finalDone: false, bossDone: false, settings: { muted: false, reducedMotion: false },
   edu: { ...freshEdu },
   knowledge: {},
 };
@@ -49,6 +49,7 @@ export function GameProvider({ children }) {
   const collectScroll = (id) => setPlayer(p => p.scrolls.includes(id) ? p : { ...p, xp: p.xp + scrollXp, scrolls: [...p.scrolls, id] });
   const collectFactItem = (item) => setPlayer(p => !item || p.factItems.some(saved => saved.id === item.id) ? p : { ...p, factItems: [...p.factItems, item] });
   const completeFinal = () => setPlayer(p => p.finalDone ? p : { ...p, xp: p.xp + finalXp, finalDone: true, inventory: [...p.inventory, 'אבן החוכמה'] });
+  const completeBoss = () => setPlayer(p => p.bossDone ? p : { ...p, xp: p.xp + finalXp, bossDone: true, stageRewards: [...p.stageRewards, { id: 'truth-lens', icon: '🔍', name: 'עדשת האמת', description: 'פרס על בדיקת מקורות והבסת שומר ההזיות.' }] });
   const updateSettings = (s) => setPlayer(p => ({ ...p, settings: { ...p.settings, ...s } }));
 
   // ── Educational quest chain (Whispering Grove) ────────────────────────────
@@ -143,7 +144,7 @@ export function GameProvider({ children }) {
   };
 
   const value = {
-    player, start, completeQuest, completeStage, collectScroll, collectFactItem, completeFinal, updateSettings, reset, isUnlocked,
+    player, start, completeQuest, completeStage, collectScroll, collectFactItem, completeFinal, completeBoss, updateSettings, reset, isUnlocked,
     eduStart, eduSetKnowledge, eduAdvance, eduCompleteQuest,
     eduGameplayKill, eduGameplayCollect, eduGameplayVisit, eduGameplayInteract, eduGameplayDefeatElite,
     level: levelOf(player.xp),

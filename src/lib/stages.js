@@ -108,6 +108,34 @@ export function shuffleStage6Tasks(random = Math.random) {
 
 export function isStage6PlacementCorrect(task, gate) { return task?.gate === gate; }
 
+export const BOSS_CLAIMS = [
+  { claim: 'מצאנו מידע על כוכבי הלכת. איזה מקור כדאי לפתוח?', sources: [['אתר סוכנות חלל רשמית עם תאריך ומחבר', true], ['הודעה אנונימית שהועברה בקבוצה', false], ['פרסומת שמוכרת טלסקופ', false]] },
+  { claim: 'רוצים לבדוק עובדה בניסוי מדעי. איזה מקור חזק יותר?', sources: [['ספר מדע לימודי שמפנה לניסוי', true], ['סרטון קצר בלי מקורות', false], ['תשובת AI בלי קישורים', false]] },
+  { claim: 'צריך לדעת מתי מתחיל אירוע בבית הספר. איפה בודקים?', sources: [['האתר הרשמי והמעודכן של בית הספר', true], ['צילום מסך ישן בלי תאריך', false], ['חבר שכתב אולי בשמונה', false]] },
+  { claim: 'קראנו טענה רפואית. איזה מקור מתאים לבדיקה?', sources: [['אתר משרד הבריאות או רופא/ה מוסמכ/ת', true], ['משפיען שמוכר תוסף', false], ['תגובה אקראית ברשת', false]] },
+  { claim: 'צריך מספר עדכני על אוכלוסיית עיר. מה בוחרים?', sources: [['אתר הלשכה הרשמית לסטטיסטיקה', true], ['מם מצחיק בלי קישור', false], ['בלוג ישן בלי תאריך', false]] },
+  { claim: 'AI סיפר עובדה מפתיעה על חיה. איך מאמתים?', sources: [['מוזיאון טבע או אנציקלופדיה עם מומחים', true], ['תמונה ערוכה בלי מקור', false], ['עמוד שמעתיק טקסט בלי מחבר', false]] },
+];
+
+export const FINAL_BOSS = {
+  id: 'boss', title: 'שומר ההזיות', subtitle: 'Final Fact-Checking Boss', emoji: '🦉', color: 0xc084fc,
+  brief: [
+    { tag: 'הסכנה', text: 'שומר ההזיות מציג טענות שנשמעות בטוחות. אל תתקפו לפני שבדקתם מקור.' },
+    { tag: 'המשימה', text: 'בכל שלב בחרו מקור אמין ב־E. כשהמגן נשבר, פגעו בבוס שלוש פעמים בעזרת J או S.' },
+    { tag: 'הניצחון', text: 'עברו שלושה סבבים, התחמקו מהקליעים והורידו תשע נקודות חיים.' },
+  ],
+  recap: [
+    'אימות: בודקים מחבר, תאריך, ראיות ומקור רשמי לפני שסומכים על טענה.',
+    'RAG מחבר מקורות לתשובה; פרומפט ברור מגדיר מטרה, קהל, פרטים וסגנון.',
+    'אוטומציה חוזרת על תהליך; AI מציע ומנתח; האדם בודק, מחליט ואחראי.',
+  ],
+};
+
+export function bossStatus(completed = [], bossDone = false) {
+  if (bossDone) return 'completed';
+  return STAGES.every(stage => completed.includes(stage.id)) ? 'available' : 'locked';
+}
+
 // The staged progression. The hub shows one portal per stage; only stage1 is
 // available at the start. Completing a stage unlocks the next one. Status is
 // derived from the player's `completed` array — there is no separate progress

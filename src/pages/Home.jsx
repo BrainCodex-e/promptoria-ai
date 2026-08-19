@@ -75,6 +75,7 @@ export default function Home() {
       gameEvents.on('missionStart', () => setGameState('transition')),
       gameEvents.on('machineReady', () => setGameState('playing')),
       gameEvents.on('machineComplete', d => { game.completeStage((d && d.stageId) || 'stage1'); setGameState('completed'); }),
+      gameEvents.on('bossComplete', () => { game.completeBoss(); setGameState('completed'); }),
       gameEvents.on('machineContinue', () => setGameState('playing')),
       gameEvents.on('machineExit', () => setGameState('playing')),
       // Stages 2-4: opening the console puzzle pauses the world; closing it resumes.
@@ -115,7 +116,7 @@ export default function Home() {
     return () => window.removeEventListener('keydown', onKey);
   }, [overlay, gameState]);
 
-  const progress = useMemo(() => ({ completed: game.player.completed, scrolls: game.player.scrolls, nickname: game.player.nickname }), [game.player.completed, game.player.scrolls, game.player.nickname]);
+  const progress = useMemo(() => ({ completed: game.player.completed, scrolls: game.player.scrolls, nickname: game.player.nickname, bossDone: game.player.bossDone }), [game.player.completed, game.player.scrolls, game.player.nickname, game.player.bossDone]);
 
   if (!game.player.nickname) return <Onboarding />;
 

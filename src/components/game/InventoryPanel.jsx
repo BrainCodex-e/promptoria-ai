@@ -49,6 +49,13 @@ export default function InventoryPanel({ onClose }) {
             <p>השלימ/ה את כל שבע אבני החוכמה ואת מגדל האשליות במשחק שומרי הבינה.</p>
           </div>
         )}
+        {game.player.bossDone && (
+          <div className="certificate">
+            <h2>🔍 תעודת בודק/ת עובדות צעיר/ה</h2>
+            <p>הוענקה ל: <b>שומר/ת הבינה</b></p>
+            <p>על השלמת ששת שלבי ה־AI והבסת שומר ההזיות בעזרת מקורות אמינים ושיקול דעת אנושי.</p>
+          </div>
+        )}
       </div>
     </div>
   );

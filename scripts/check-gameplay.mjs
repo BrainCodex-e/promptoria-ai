@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { Bus, gameEvents } from '../src/game/gameEvents.js';
 import { attackStyleFor, facePlayer } from '../src/game/playerCharacter.js';
 import { nextHealth } from '../src/game/playerHealth.js';
-import { STAGES, STAGE1_AI_FACTS, STAGE1_FACT_ITEMS, STAGE1_QUESTION_POOL, STAGE3_RAG_FRAGMENTS, STAGE4_BRIEFS, STAGE6_TASKS, createAutomationSequence, isStage1QuizAnswerCorrect, isStage6PlacementCorrect, matchesAutomationSequence, matchesRagMethod, pickStage1Questions, shuffleStage4Candidates, shuffleStage6Tasks, stageStatus, withCompletedStage } from '../src/lib/stages.js';
+import { BOSS_CLAIMS, STAGES, STAGE1_AI_FACTS, STAGE1_FACT_ITEMS, STAGE1_QUESTION_POOL, STAGE3_RAG_FRAGMENTS, STAGE4_BRIEFS, STAGE6_TASKS, bossStatus, createAutomationSequence, isStage1QuizAnswerCorrect, isStage6PlacementCorrect, matchesAutomationSequence, matchesRagMethod, pickStage1Questions, shuffleStage4Candidates, shuffleStage6Tasks, stageStatus, withCompletedStage } from '../src/lib/stages.js';
 
 const bus = new Bus();
 let delivered = false;
@@ -47,6 +47,14 @@ assert.equal(STAGE6_TASKS.filter(task => task.gate === 'ai').length, 3, 'Stage 6
 assert.equal(STAGE6_TASKS.filter(task => task.gate === 'human').length, 3, 'Stage 6 needs three human-decision tasks');
 assert.equal(isStage6PlacementCorrect(STAGE6_TASKS[0], 'ai'), true, 'an AI-help task must accept the AI gate');
 assert.equal(isStage6PlacementCorrect(STAGE6_TASKS[3], 'ai'), false, 'a human-decision task must reject the AI gate');
+assert.equal(BOSS_CLAIMS.length >= 6, true, 'the boss needs a pool of at least six claims');
+for (const claim of BOSS_CLAIMS) {
+  assert.equal(claim.sources.length, 3, 'each boss claim needs three evidence pedestals');
+  assert.equal(claim.sources.filter(source => source[1]).length, 1, 'each boss claim needs exactly one trustworthy source');
+}
+assert.equal(bossStatus(STAGES.map(stage => stage.id), false), 'available', 'the boss gate unlocks only after all six stages');
+assert.equal(bossStatus(STAGES.slice(0, 5).map(stage => stage.id), false), 'locked', 'an incomplete save must keep the boss gate hidden');
+assert.equal(bossStatus(STAGES.map(stage => stage.id), true), 'completed', 'bossDone must persist the victory state');
 assert.equal(STAGE1_AI_FACTS.length, 5, 'each Stage 1 creature needs one AI fact drop');
 assert.equal(new Set(STAGE1_AI_FACTS).size, 5, 'Stage 1 fact drops must teach five different facts');
 assert.equal(STAGE1_FACT_ITEMS.length, STAGE1_AI_FACTS.length, 'every AI fact needs a backpack item');
