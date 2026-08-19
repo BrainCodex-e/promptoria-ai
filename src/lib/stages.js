@@ -88,7 +88,7 @@ export function shuffleStage4Candidates(candidates, random = Math.random) {
   return shuffled;
 }
 
-// The 4-stage progression. The hub shows one portal per stage; only stage1 is
+// The staged progression. The hub shows one portal per stage; only stage1 is
 // available at the start. Completing a stage unlocks the next one. Status is
 // derived from the player's `completed` array — there is no separate progress
 // object to keep in sync.
@@ -150,7 +150,7 @@ export const STAGES = [
     title: 'מעבדת הפרומפטים',
     subtitle: 'Creative AI',
     emoji: '🧠',
-    portalX: 1600,
+    portalX: 1360,
     color: 0xa855f7,
     hint: 'גשו למחולל המפה ולחצו E',
     brief: [
@@ -161,6 +161,24 @@ export const STAGES = [
     recap: [
       'פרומפט טוב כולל מטרה, קהל, פרטים וסגנון או מגבלות.',
       'AI מציע רעיונות; האדם בודק, משנה ובוחר את התוצאה המתאימה.',
+    ],
+  },
+  {
+    id: 'stage5',
+    title: 'מקדש שיתוף הפעולה',
+    subtitle: 'Human + AI Cooperation',
+    emoji: '🤝',
+    portalX: 1640,
+    color: 0x06b6d4,
+    hint: 'סרקו, בדקו את ההצעה ובצעו את המסלול בעצמכם',
+    brief: [
+      { tag: 'חלוקת תפקידים', text: 'AI יכול לזהות דפוס ולהציע דרך. אתם קובעים את המטרה, בודקים את ההצעה ומבצעים.' },
+      { tag: 'שלושה חדרים', text: 'גלו נתיב בטוח, הפעילו מתגים בסדר שנמצא, ואז חצו גשר זמני ובדקו את היציאה.' },
+      { tag: 'חשוב', text: 'הצעת AI אינה פקודה. עצרו, בדקו אם היא הגיונית ורק אז פעלו.' },
+    ],
+    recap: [
+      'AI יכול לנתח מידע ולהציע דפוס או מסלול.',
+      'האדם קובע את המטרה, בודק את ההצעה, פועל ואחראי לתוצאה.',
     ],
   },
 ];

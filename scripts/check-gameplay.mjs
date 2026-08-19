@@ -26,6 +26,7 @@ assert.equal(openedStage, 'stage2', 'the console event must identify the puzzle 
 
 const returnedProgress = withCompletedStage({ completed: ['stage1'] }, 'stage2');
 assert.equal(stageStatus(returnedProgress.completed, 'stage3'), 'available', 'completing Stage 2 must unlock Stage 3 immediately');
+assert.equal(stageStatus(['stage1', 'stage2', 'stage3', 'stage4'], 'stage5'), 'available', 'old saves that completed Stage 4 must unlock Stage 5');
 const automationSequence = createAutomationSequence(() => 0);
 assert.deepEqual(automationSequence, [0, 1, 0, 2], 'Stage 2 should generate a readable A-B-A-C pattern');
 assert.equal(matchesAutomationSequence('1213', automationSequence), true, 'the Stage 2 chest must accept the generated pattern');
