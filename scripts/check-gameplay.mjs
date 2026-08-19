@@ -70,10 +70,14 @@ assert.equal(bossStatus(STAGES.map(stage => stage.id), true), 'completed', 'boss
 assert.equal(STAGE1_AI_FACTS.length, 5, 'each Stage 1 creature needs one AI fact drop');
 assert.equal(new Set(STAGE1_AI_FACTS).size, 5, 'Stage 1 fact drops must teach five different facts');
 assert.equal(STAGE1_FACT_ITEMS.length, STAGE1_AI_FACTS.length, 'every AI fact needs a backpack item');
+assert.equal(STAGE1_QUESTION_POOL.length >= 20, true, 'Stage 1 needs a large replayable question pool');
+assert.equal(new Set(STAGE1_QUESTION_POOL.map(question => question.id)).size, STAGE1_QUESTION_POOL.length, 'Stage 1 question IDs must be unique');
+assert.equal(STAGE1_QUESTION_POOL.every(question => question.options.includes(question.answer)), true, 'every Stage 1 answer must appear in its options');
 const pickedQuestions = pickStage1Questions(3, () => 0.25);
 assert.equal(pickedQuestions.length, 3, 'Stage 1 must ask three questions');
 assert.equal(new Set(pickedQuestions.map(question => question.id)).size, 3, 'Stage 1 must not repeat a question in one run');
 assert.ok(STAGE1_QUESTION_POOL.length > pickedQuestions.length, 'Stage 1 needs a larger pool so runs can differ');
+assert.notDeepEqual(pickStage1Questions(3, () => 0).map(question => question.id), pickStage1Questions(3, () => 0.99).map(question => question.id), 'different runs should produce different Stage 1 questions');
 assert.equal(isStage1QuizAnswerCorrect(pickedQuestions[0], pickedQuestions[0].answer), true, 'the Stage 1 quiz must accept the stored answer');
 assert.equal(isStage1QuizAnswerCorrect(pickedQuestions[0], 'wrong'), false, 'the Stage 1 quiz must reject a wrong answer');
 

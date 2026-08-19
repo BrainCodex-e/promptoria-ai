@@ -325,6 +325,9 @@ export default class RegionScene extends Phaser.Scene {
     this.attacking = false;
     this.attackCooldown = 0;
     gameEvents.emit('machineReady');
+    if (this.regionId === 'stage4') {
+      this.time.delayedCall(250, () => gameEvents.emit('stageConsole', { stageId: 'stage4' }));
+    }
   }
 
   _stageAccent() {
