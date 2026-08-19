@@ -21,9 +21,11 @@ export default function Onboarding() {
             <span>🔄<b>אוטומציה</b><small>ללמד מחשב לחזור על כללים</small></span>
             <span>🔎<b>חיפוש ואימות</b><small>למצוא מידע ולבדוק את המקור</small></span>
             <span>🧠<b>חשיבה עם AI</b><small>לשקול אפשרויות ולא לסמוך בעיניים עצומות</small></span>
+            <span>🤝<b>אדם ו־AI</b><small>לתת ל־AI להציע ולכם לבדוק ולפעול</small></span>
+            <span>⚖<b>יכולות וגבולות</b><small>לדעת מתי נדרשת החלטה אנושית</small></span>
           </div>
-          <p className="story"><b>איך משחקים?</b> הולכים עם WASD או החצים, קופצים, חוקרים ולוחצים E ליד דמויות ומכונות.</p>
-          <p className="journey-time">⏱ משך ההרפתקה המתוכנן: 20–30 דקות</p>
+          <p className="story"><b>איך משחקים?</b> הולכים עם WASD או החצים, קופצים ברווח, לוחצים E ליד חפצים ותוקפים ב־J או S.</p>
+          <p className="journey-time">⏱ משך ההרפתקה המתוכנן: 30–35 דקות</p>
           <button className="pixel-button" onClick={() => setStep('avatar')}>הבנתי — לבחירת דמות ←</button>
         </> : <>
           <fieldset>

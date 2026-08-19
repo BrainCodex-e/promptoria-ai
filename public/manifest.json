@@ -1,0 +1,10 @@
+{
+  "name": "שומרי הבינה",
+  "short_name": "שומרי הבינה",
+  "lang": "he",
+  "dir": "rtl",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#7dd3fc",
+  "theme_color": "#4c1d95"
+}
