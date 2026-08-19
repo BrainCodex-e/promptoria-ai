@@ -55,6 +55,8 @@ export default class BootScene extends Phaser.Scene {
     this.load.image('stage4_bg', ASSETS.stage4Bg);
     this.load.image('stage5_bg', ASSETS.stage5Bg);
     this.load.image('stage6_bg', ASSETS.stage6Bg);
+    this.load.image('boss_bg', ASSETS.bossBg);
+    this.load.image('boss_guardian', ASSETS.bossGuardian);
 
     // Whispering Grove map assets
     // Chroma-keyed sprites (magenta background) — loaded as _raw, keyed in create()

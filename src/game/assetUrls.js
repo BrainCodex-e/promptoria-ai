@@ -41,4 +41,6 @@ export const ASSETS = {
   stage4Bg:         '/assets/world/stage4-observatory-v2.png',
   stage5Bg:         '/assets/world/stage5-cooperation-temple.png',
   stage6Bg:         '/assets/world/stage6-limitations-arena.png',
+  bossBg:           '/assets/world/boss-hallucination-arena.png',
+  bossGuardian:     '/assets/world/boss-hallucination-guardian.png',
 };

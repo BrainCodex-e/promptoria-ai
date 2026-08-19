@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { gameEvents } from '@/game/gameEvents';
-import { STAGES, STAGE1_FACT_ITEMS, hexFromInt, isStage1QuizAnswerCorrect, pickStage1Questions } from '@/lib/stages';
+import { FINAL_BOSS, STAGES, STAGE1_FACT_ITEMS, hexFromInt, isStage1QuizAnswerCorrect, pickStage1Questions } from '@/lib/stages';
 import Stage2Automation from './stages/Stage2Automation';
 import Stage3Search from './stages/Stage3Search';
 import Stage4Reasoning from './stages/Stage4Reasoning';
@@ -32,6 +32,8 @@ export default function StageQuest() {
   const [stage3Fragments, setStage3Fragments] = useState([]);
   const [stage5Progress, setStage5Progress] = useState({ step: 0, message: '' });
   const [stage6Progress, setStage6Progress] = useState({ completed: 0, message: '' });
+  const [bossClaim, setBossClaim] = useState(null);
+  const [bossHealth, setBossHealth] = useState({ current: 9, max: 9, phase: 1 });
   const [defeat, setDefeat] = useState(null);
 
   useEffect(() => {
@@ -43,6 +45,9 @@ export default function StageQuest() {
       gameEvents.on('stage3FragmentCollected', d => setStage3Fragments(current => current.some(item => item.id === d.item.id) ? current : [...current, d.item])),
       gameEvents.on('stage5Progress', setStage5Progress),
       gameEvents.on('stage6Progress', setStage6Progress),
+      gameEvents.on('bossClaim', setBossClaim),
+      gameEvents.on('bossHealth', setBossHealth),
+      gameEvents.on('bossComplete', () => setPhase('complete')),
       gameEvents.on('stage1QuizReady', () => { setQuizQuestions(pickStage1Questions()); setQuizIndex(0); setQuizAnswer(null); setQuizReady(true); }),
       gameEvents.on('stageConsole', d => {
         if (!d?.stageId || d.stageId === 'stage1') return;
@@ -61,7 +66,7 @@ export default function StageQuest() {
   }, []);
 
   if (!active || !stageId) return null;
-  const stage = STAGES.find(s => s.id === stageId);
+  const stage = STAGES.find(s => s.id === stageId) || (stageId === 'boss' ? FINAL_BOSS : null);
   if (!stage) return null;
   const accent = hexFromInt(stage.color);
 
@@ -107,6 +112,18 @@ export default function StageQuest() {
   );
 
   if (phase === 'active') {
+    if (stageId === 'boss') return (
+      <div dir="rtl" style={{ ...trackerBase(accent), maxWidth: 430 }}>
+        <div style={{ color: accent, fontWeight: 900, fontSize: '1.1rem' }}>{stage.emoji} {stage.title} — סבב {bossHealth.phase}/3</div>
+        <div style={{ margin: '.45rem 0', fontSize: '1rem' }}>חיי הבוס: <b>{'♥'.repeat(bossHealth.current)}{'♡'.repeat(bossHealth.max - bossHealth.current)}</b></div>
+        {bossClaim && <>
+          <div style={{ color: '#fde68a', fontWeight: 800 }}>{bossClaim.claim}</div>
+          <ol style={{ margin: '.45rem 1.2rem .45rem 0', padding: 0 }}>{bossClaim.sources.map((source, index) => <li key={`${bossHealth.phase}-${index}`} style={{ marginBottom: '.25rem' }}>{source.text}</li>)}</ol>
+          <div style={{ color: bossClaim.feedback.startsWith('מקור חזק') ? '#86efac' : '#fbcfe8', fontWeight: 700 }}>{bossClaim.feedback}</div>
+        </>}
+        <div style={{ marginTop: '.45rem', color: '#7fefff' }}>E לבחירת מקור · J/S לתקיפה · רווח לקפיצה</div>
+      </div>
+    );
     // Stage 1 — combat tracker.
     if (stageId === 'stage1') {
       const question = quizQuestions[quizIndex];
