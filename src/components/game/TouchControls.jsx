@@ -18,6 +18,7 @@ export default function TouchControls() {
       </div>
       <div className="touch-right">
         <button onPointerDown={e => { e.preventDefault(); input.jump = true; }} onPointerUp={e => { e.preventDefault(); input.jump = false; }} aria-label="קפיצה">⤴</button>
+        <button {...hold('down')} aria-label="התכופפות">▼</button>
         <button onPointerDown={e => { e.preventDefault(); input.swing = true; }} aria-label="הנפה">✋</button>
         <button onPointerDown={e => { e.preventDefault(); input.interact = true; }} aria-label="אינטראקציה">E</button>
         <button onPointerDown={e => { e.preventDefault(); input.up = true; }} aria-label="שער">↑</button>
