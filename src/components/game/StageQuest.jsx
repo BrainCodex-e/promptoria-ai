@@ -30,6 +30,7 @@ export default function StageQuest() {
   const [quizAnswer, setQuizAnswer] = useState(null);
   const [puzzleOpen, setPuzzleOpen] = useState(false);
   const [stage3Fragments, setStage3Fragments] = useState([]);
+  const [defeat, setDefeat] = useState(null);
 
   useEffect(() => {
     const offs = [
@@ -47,6 +48,8 @@ export default function StageQuest() {
         setPuzzleOpen(true);
       }),
       gameEvents.on('stageConsoleClose', () => setPuzzleOpen(false)),
+      gameEvents.on('roomDefeated', setDefeat),
+      gameEvents.on('machineReady', () => setDefeat(null)),
       gameEvents.on('machineComplete', () => { setPuzzleOpen(false); setPhase('complete'); }),
       gameEvents.on('machineExit', () => { setActive(false); setPhase('idle'); setStageId(null); setKills(0); setFacts([]); setStage3Fragments([]); setQuizReady(false); setQuizQuestions([]); setQuizIndex(0); setQuizAnswer(null); setPuzzleOpen(false); }),
     ];
@@ -57,6 +60,16 @@ export default function StageQuest() {
   const stage = STAGES.find(s => s.id === stageId);
   if (!stage) return null;
   const accent = hexFromInt(stage.color);
+
+  if (defeat) return <div style={overlay} dir="rtl"><div style={card(accent)}>
+    <div style={{ fontSize: '1.55rem', fontWeight: 900, color: '#fb7185' }}>💔 נסו שוב</div>
+    <p style={p}>החדר מתחיל מחדש. אפשר לנסות כמה פעמים שרוצים.</p>
+    {defeat.assistAvailable && <p style={{ ...p, color: '#fde68a' }}>רוצים עזרה? מצב סיוע נותן 5 לבבות ומאט את המלכודות.</p>}
+    <div style={{ display: 'flex', gap: '.7rem', justifyContent: 'center', flexWrap: 'wrap' }}>
+      <button style={btn(accent)} onClick={() => gameEvents.emit('roomRetry', { stageId, assisted: false })}>↻ ניסיון נוסף</button>
+      {defeat.assistAvailable && <button style={btn('#86efac')} onClick={() => gameEvents.emit('roomRetry', { stageId, assisted: true })}>♥ מצב סיוע</button>}
+    </div>
+  </div></div>;
 
   if (phase === 'briefing') return (
     <div style={overlay} dir="rtl">
