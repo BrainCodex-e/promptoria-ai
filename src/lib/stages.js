@@ -88,6 +88,26 @@ export function shuffleStage4Candidates(candidates, random = Math.random) {
   return shuffled;
 }
 
+export const STAGE6_TASKS = [
+  { id: 'titles', text: 'להציע שמות לסיפור', gate: 'ai', explanation: 'AI יכול להציע הרבה רעיונות. האדם בוחר ומשפר.' },
+  { id: 'notes', text: 'לארגן סיכומי שיעור', gate: 'ai', explanation: 'AI יכול למיין ולסכם, אבל כדאי לבדוק שלא נשמט מידע.' },
+  { id: 'routes', text: 'להשוות מידע על מסלולים', gate: 'ai', explanation: 'AI יכול להשוות נתונים. האדם בודק שהמידע עדכני ובוחר.' },
+  { id: 'medical', text: 'לבחור טיפול רפואי', gate: 'human', explanation: 'זו החלטה מסוכנת שדורשת רופא/ה ואדם אחראי — לא AI לבדו.' },
+  { id: 'friendship', text: 'לפתור ריב בין חברים', gate: 'human', explanation: 'AI יכול להציע ניסוח, אבל בני האדם צריכים להקשיב, להבין ולהחליט.' },
+  { id: 'choice', text: 'לקבל החלטה אישית חשובה', gate: 'human', explanation: 'AI לא מכיר את כל הערכים והרגשות שלכם. ההחלטה נשארת אנושית.' },
+];
+
+export function shuffleStage6Tasks(random = Math.random) {
+  const shuffled = [...STAGE6_TASKS];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  return shuffled;
+}
+
+export function isStage6PlacementCorrect(task, gate) { return task?.gate === gate; }
+
 // The staged progression. The hub shows one portal per stage; only stage1 is
 // available at the start. Completing a stage unlocks the next one. Status is
 // derived from the player's `completed` array — there is no separate progress
@@ -98,7 +118,7 @@ export const STAGES = [
     title: 'גבישי הידע',
     subtitle: 'AI Fact Hunt',
     emoji: '⚙',
-    portalX: 280,
+    portalX: 220,
     color: 0x00f2ff,
     hint: 'הביסו יצורים ואספו 5 פריטי מידע לתרמיל',
     brief: [
@@ -113,7 +133,7 @@ export const STAGES = [
     title: 'אוטומציה',
     subtitle: 'Automation',
     emoji: '🔄',
-    portalX: 720,
+    portalX: 470,
     color: 0xfacc15,
     hint: 'גשו לקונסולה ולחצו E',
     brief: [
@@ -132,7 +152,7 @@ export const STAGES = [
     title: 'מסלול ה־RAG',
     subtitle: 'Retrieval Augmented Generation',
     emoji: '🔎',
-    portalX: 1160,
+    portalX: 720,
     color: 0x22c55e,
     hint: 'קפצו בין הפלטפורמות ואספו 3 חלקי RAG',
     brief: [
@@ -150,7 +170,7 @@ export const STAGES = [
     title: 'מעבדת הפרומפטים',
     subtitle: 'Creative AI',
     emoji: '🧠',
-    portalX: 1360,
+    portalX: 1080,
     color: 0xa855f7,
     hint: 'גשו למחולל המפה ולחצו E',
     brief: [
@@ -168,7 +188,7 @@ export const STAGES = [
     title: 'מקדש שיתוף הפעולה',
     subtitle: 'Human + AI Cooperation',
     emoji: '🤝',
-    portalX: 1640,
+    portalX: 1330,
     color: 0x06b6d4,
     hint: 'סרקו, בדקו את ההצעה ובצעו את המסלול בעצמכם',
     brief: [
@@ -179,6 +199,24 @@ export const STAGES = [
     recap: [
       'AI יכול לנתח מידע ולהציע דפוס או מסלול.',
       'האדם קובע את המטרה, בודק את ההצעה, פועל ואחראי לתוצאה.',
+    ],
+  },
+  {
+    id: 'stage6',
+    title: 'זירת הגבולות',
+    subtitle: 'AI Capabilities and Limitations',
+    emoji: '⚖',
+    portalX: 1580,
+    color: 0xf59e0b,
+    hint: 'הרימו גביש ב־E והביאו אותו לשער המתאים',
+    brief: [
+      { tag: 'האתגר', text: 'שישה גבישי משימה מחכים בזירה. החליטו מתי AI יכול לעזור ומתי נדרשת החלטה אנושית.' },
+      { tag: 'המשימה', text: 'הרימו כל גביש ב־E והביאו אותו לשער התכלת או לשער הלב הזהוב.' },
+      { tag: 'זכרו', text: 'AI יכול להציע ולארגן. בריאות, יחסים והחלטות חשובות דורשים אדם אחראי.' },
+    ],
+    recap: [
+      'AI טוב ביצירת רעיונות, ארגון מידע והשוואת נתונים.',
+      'AI לא מחליף מומחה, אחריות אנושית, ערכים, אמפתיה או החלטה אישית.',
     ],
   },
 ];

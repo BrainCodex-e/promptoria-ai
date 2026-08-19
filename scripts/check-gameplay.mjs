@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { Bus, gameEvents } from '../src/game/gameEvents.js';
 import { attackStyleFor, facePlayer } from '../src/game/playerCharacter.js';
 import { nextHealth } from '../src/game/playerHealth.js';
-import { STAGES, STAGE1_AI_FACTS, STAGE1_FACT_ITEMS, STAGE1_QUESTION_POOL, STAGE3_RAG_FRAGMENTS, STAGE4_BRIEFS, createAutomationSequence, isStage1QuizAnswerCorrect, matchesAutomationSequence, matchesRagMethod, pickStage1Questions, shuffleStage4Candidates, stageStatus, withCompletedStage } from '../src/lib/stages.js';
+import { STAGES, STAGE1_AI_FACTS, STAGE1_FACT_ITEMS, STAGE1_QUESTION_POOL, STAGE3_RAG_FRAGMENTS, STAGE4_BRIEFS, STAGE6_TASKS, createAutomationSequence, isStage1QuizAnswerCorrect, isStage6PlacementCorrect, matchesAutomationSequence, matchesRagMethod, pickStage1Questions, shuffleStage4Candidates, shuffleStage6Tasks, stageStatus, withCompletedStage } from '../src/lib/stages.js';
 
 const bus = new Bus();
 let delivered = false;
@@ -41,6 +41,12 @@ for (const brief of STAGE4_BRIEFS) {
   assert.equal(brief.candidates.filter(candidate => candidate.correct).length, 1, `${brief.id} needs exactly one best match`);
   assert.deepEqual(shuffleStage4Candidates(brief.candidates, () => 0).map(candidate => candidate.id).sort(), brief.candidates.map(candidate => candidate.id).sort(), 'candidate shuffling must preserve every image');
 }
+assert.equal(STAGE6_TASKS.length, 6, 'Stage 6 needs six physical task crystals');
+assert.deepEqual(shuffleStage6Tasks(() => 0).map(task => task.id).sort(), STAGE6_TASKS.map(task => task.id).sort(), 'Stage 6 randomization must preserve every task');
+assert.equal(STAGE6_TASKS.filter(task => task.gate === 'ai').length, 3, 'Stage 6 needs three AI-help tasks');
+assert.equal(STAGE6_TASKS.filter(task => task.gate === 'human').length, 3, 'Stage 6 needs three human-decision tasks');
+assert.equal(isStage6PlacementCorrect(STAGE6_TASKS[0], 'ai'), true, 'an AI-help task must accept the AI gate');
+assert.equal(isStage6PlacementCorrect(STAGE6_TASKS[3], 'ai'), false, 'a human-decision task must reject the AI gate');
 assert.equal(STAGE1_AI_FACTS.length, 5, 'each Stage 1 creature needs one AI fact drop');
 assert.equal(new Set(STAGE1_AI_FACTS).size, 5, 'Stage 1 fact drops must teach five different facts');
 assert.equal(STAGE1_FACT_ITEMS.length, STAGE1_AI_FACTS.length, 'every AI fact needs a backpack item');
