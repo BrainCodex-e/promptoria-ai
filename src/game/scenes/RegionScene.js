@@ -4,7 +4,7 @@ import { input } from '../inputState';
 import { gameEvents } from '../gameEvents';
 import { buildMachineBackground, buildMachineGround, buildMachinePortal, buildMachineEnemies, updateMachineEnemies } from '../machineWorld';
 import { createPlayer, facePlayer, playCharacterAttack, playPlayerState, syncPlayerVisuals } from '../playerCharacter';
-import { STAGE1_FACT_ITEMS, STAGE3_RAG_FRAGMENTS, withCompletedStage } from '@/lib/stages';
+import { STAGE1_FACT_ITEMS, STAGE3_RAG_FRAGMENTS, isStage6PlacementCorrect, shuffleStage6Tasks, withCompletedStage } from '@/lib/stages';
 import { damagePlayer, setupPlayerHealth, syncPlayerHealth } from '../playerHealth';
 
 const WORLD_W = 1800, WORLD_H = 720, GROUND_Y = 580;
@@ -15,6 +15,7 @@ const STAGE_BACKGROUNDS = {
   stage3: ['stage3_bg', 676],
   stage4: ['stage4_bg', 770],
   stage5: ['stage5_bg', 720],
+  stage6: ['stage6_bg', 720],
 };
 
 // Each character gets a distinct themed palette + decor motif.
@@ -308,6 +309,7 @@ export default class RegionScene extends Phaser.Scene {
     this.player.y = 600; // align feet with the machine ground collider
     if (this.regionId === 'stage3') this._buildStage3JumpQuest();
     if (this.regionId === 'stage5') this._buildStage5Temple();
+    else if (this.regionId === 'stage6') this._buildStage6Arena();
     else this._buildConsole(this.regionId === 'stage3' ? 1640 : 1000);
     this.questState = 'active';
     this.locked = false;
@@ -317,7 +319,7 @@ export default class RegionScene extends Phaser.Scene {
   }
 
   _stageAccent() {
-    const map = { stage2: 0xfacc15, stage3: 0x22c55e, stage4: 0xa855f7, stage5: 0x06b6d4 };
+    const map = { stage2: 0xfacc15, stage3: 0x22c55e, stage4: 0xa855f7, stage5: 0x06b6d4, stage6: 0xf59e0b };
     return map[this.regionId] || 0x00f2ff;
   }
 
@@ -491,6 +493,60 @@ export default class RegionScene extends Phaser.Scene {
     }
   }
 
+  _buildStage6Arena() {
+    this.stage6Done = 0;
+    this.stage6Gates = [
+      this._stage6Gate('ai', 250, 'AI יכול לעזור', 0x22d3ee),
+      this._stage6Gate('human', 1550, 'החלטה אנושית', 0xfacc15),
+    ];
+    this.stage6Crystals = shuffleStage6Tasks().map((task, index) => {
+      const x = 500 + index * 175;
+      const sprite = this.add.sprite(x, GROUND_Y - 42, 'item_gem', index % 5).setScale(3).setDepth(12).play('gem_spin');
+      const number = this.add.text(x, GROUND_Y - 92, `${index + 1}`, { fontSize: '22px', fontFamily: 'Arial', fontStyle: 'bold', color: '#ffffff', stroke: '#06121f', strokeThickness: 5 }).setOrigin(0.5).setDepth(13);
+      return { id: task.id, task, x, homeX: x, sprite, number, placed: false };
+    });
+    this.stage6Seal = this._stage6Gate('seal', 900, 'חותם הסיום', 0x86efac);
+    this.stage6Seal.art.setVisible(false);
+    gameEvents.emit('stage6Progress', { completed: 0, message: 'גשו לגביש, קראו את המשימה ולחצו E כדי להרים.' });
+  }
+
+  _stage6Gate(id, x, label, color) {
+    const art = this.add.container(x, GROUND_Y - 70).setDepth(10);
+    art.add(this.add.circle(0, 0, 58, 0x10253b, 0.92).setStrokeStyle(6, color));
+    art.add(this.add.text(0, -88, label, { fontSize: '18px', fontFamily: 'Arial', fontStyle: 'bold', align: 'center', color: '#ffffff', stroke: '#06121f', strokeThickness: 5 }).setOrigin(0.5));
+    return { id, x, art };
+  }
+
+  _interactStage6(object) {
+    if (object.id === 'seal' && this.stage6Done === this.stage6Crystals.length) {
+      gameEvents.emit('machineComplete', { stageId: 'stage6' });
+      return;
+    }
+    if (object.task && !this.stage6Carried) {
+      this.stage6Carried = object;
+      object.number.setVisible(false);
+      gameEvents.emit('stage6Progress', { completed: this.stage6Done, message: `נושאים: ${object.task.text}. בחרו שער.` });
+      return;
+    }
+    if (!this.stage6Carried || !['ai', 'human'].includes(object.id)) return;
+    const crystal = this.stage6Carried;
+    if (!isStage6PlacementCorrect(crystal.task, object.id)) {
+      damagePlayer(this, object.x);
+      crystal.sprite.setPosition(crystal.homeX, GROUND_Y - 42);
+      crystal.number.setVisible(true);
+      this.stage6Carried = null;
+      gameEvents.emit('stage6Progress', { completed: this.stage6Done, message: `עוד לא: ${crystal.task.explanation}` });
+      return;
+    }
+    crystal.placed = true; crystal.sprite.destroy(); crystal.number.destroy(); this.stage6Carried = null; this.stage6Done++;
+    this._playBlip(780);
+    gameEvents.emit('stage6Progress', { completed: this.stage6Done, message: `נכון: ${crystal.task.explanation}` });
+    if (this.stage6Done === this.stage6Crystals.length) {
+      this.stage6Seal.art.setVisible(true);
+      gameEvents.emit('stage6Progress', { completed: this.stage6Done, message: 'כל הגבישים מוינו. גשו לחותם שבמרכז ולחצו E.' });
+    }
+  }
+
   _wireStageDamage() {
     (this.enemies || []).forEach(enemy => this.physics.add.overlap(this.player, enemy.sprite, () => damagePlayer(this, enemy.sprite.x, this.regionId === 'stage3' ? this.stage3Safe : null)));
     if (this.stage3Hazards) this.physics.add.overlap(this.player, this.stage3Hazards, (_player, hazard) => damagePlayer(this, hazard.x, this.stage3Safe));
@@ -588,8 +644,19 @@ export default class RegionScene extends Phaser.Scene {
       const nearest = this.stage5Objects.reduce((best, object) => Math.abs(object.x - this.player.x) < Math.abs((best?.x ?? Infinity) - this.player.x) ? object : best, null);
       this._lastStage5Object = nearest && Math.abs(nearest.x - this.player.x) < 75 ? nearest : null;
     }
+    if (this.regionId === 'stage6') {
+      if (this.stage6Carried) this.stage6Carried.sprite.setPosition(this.player.x, this.player.y - 125);
+      const candidates = this.stage6Carried ? this.stage6Gates : this.stage6Crystals.filter(crystal => !crystal.placed);
+      if (this.stage6Done === this.stage6Crystals.length) candidates.push(this.stage6Seal);
+      const nearest = candidates.reduce((best, object) => Math.abs(object.x - this.player.x) < Math.abs((best?.x ?? Infinity) - this.player.x) ? object : best, null);
+      const nextObject = nearest && Math.abs(nearest.x - this.player.x) < 85 ? nearest : null;
+      if (nextObject !== this._lastStage6Object && nextObject?.task && !this.stage6Carried) {
+        gameEvents.emit('stage6Progress', { completed: this.stage6Done, message: `גביש: ${nextObject.task.text}. לחצו E כדי להרים.` });
+      }
+      this._lastStage6Object = nextObject;
+    }
     // Console stages: track proximity so the HUD/E prompt reflects it.
-    if (this.isStage && !['stage1', 'stage5'].includes(this.regionId)) {
+    if (this.isStage && !['stage1', 'stage5', 'stage6'].includes(this.regionId)) {
       const nearConsole = this.console && Math.abs(this.console.x - this.player.x) < 70;
       if (nearConsole !== this._lastConsole) {
         this._lastConsole = nearConsole;
@@ -604,6 +671,7 @@ export default class RegionScene extends Phaser.Scene {
   _tryInteract() {
     if (this._lastNPC) { this._playBlip(330); gameEvents.emit('interact', { npcKey: this._lastNPC.npcKey, id: this._lastNPC.id }); return; }
     if (this._lastStage5Object) { this._interactStage5(this._lastStage5Object); return; }
+    if (this._lastStage6Object) { this._interactStage6(this._lastStage6Object); return; }
     // Console stages: E near the console opens the stage puzzle (React overlay).
     if (this._lastConsole) {
       if (this.regionId === 'stage3' && this.stage3Collected.length < STAGE3_RAG_FRAGMENTS.length) {
