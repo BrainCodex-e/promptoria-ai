@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { gameEvents } from '@/game/gameEvents';
-import { FINAL_BOSS, STAGES, STAGE1_FACT_ITEMS, hexFromInt, isStage1QuizAnswerCorrect, pickStage1Questions } from '@/lib/stages';
+import { FINAL_BOSS, STAGES, STAGE1_FACT_ITEMS, STAGE5_REVIEW, hexFromInt, isStage1QuizAnswerCorrect, isStage5ReviewAnswerCorrect, pickStage1Questions } from '@/lib/stages';
 import Stage2Automation from './stages/Stage2Automation';
 import Stage3Search from './stages/Stage3Search';
 import Stage4Reasoning from './stages/Stage4Reasoning';
@@ -31,6 +31,8 @@ export default function StageQuest() {
   const [puzzleOpen, setPuzzleOpen] = useState(false);
   const [stage3Fragments, setStage3Fragments] = useState([]);
   const [stage5Progress, setStage5Progress] = useState({ step: 0, message: '' });
+  const [stage5Review, setStage5Review] = useState(null);
+  const [stage5Answer, setStage5Answer] = useState(null);
   const [stage6Progress, setStage6Progress] = useState({ completed: 0, message: '' });
   const [bossClaim, setBossClaim] = useState(null);
   const [bossHealth, setBossHealth] = useState({ current: 9, max: 9, phase: 1 });
@@ -38,12 +40,13 @@ export default function StageQuest() {
 
   useEffect(() => {
     const offs = [
-      gameEvents.on('missionBriefing', d => { setActive(true); setStageId(d.stageId); setPhase('briefing'); setKills(0); setFacts([]); setStage3Fragments([]); setQuizReady(false); setQuizQuestions([]); setQuizIndex(0); setQuizAnswer(null); setPuzzleOpen(false); }),
+      gameEvents.on('missionBriefing', d => { setActive(true); setStageId(d.stageId); setPhase('briefing'); setKills(0); setFacts([]); setStage3Fragments([]); setQuizReady(false); setQuizQuestions([]); setQuizIndex(0); setQuizAnswer(null); setStage5Review(null); setStage5Answer(null); setPuzzleOpen(false); }),
       gameEvents.on('machineReady', () => setPhase('active')),
       gameEvents.on('machineKill', d => setKills(d.kills)),
       gameEvents.on('machineFactCollected', d => setFacts(current => [...current, d.item])),
       gameEvents.on('stage3FragmentCollected', d => setStage3Fragments(current => current.some(item => item.id === d.item.id) ? current : [...current, d.item])),
       gameEvents.on('stage5Progress', setStage5Progress),
+      gameEvents.on('stage5Review', () => { setStage5Review(0); setStage5Answer(null); }),
       gameEvents.on('stage6Progress', setStage6Progress),
       gameEvents.on('bossClaim', setBossClaim),
       gameEvents.on('bossHealth', setBossHealth),
@@ -60,7 +63,7 @@ export default function StageQuest() {
       gameEvents.on('roomDefeated', setDefeat),
       gameEvents.on('machineReady', () => setDefeat(null)),
       gameEvents.on('machineComplete', () => { setPuzzleOpen(false); setPhase('complete'); }),
-      gameEvents.on('machineExit', () => { setActive(false); setPhase('idle'); setStageId(null); setKills(0); setFacts([]); setStage3Fragments([]); setQuizReady(false); setQuizQuestions([]); setQuizIndex(0); setQuizAnswer(null); setPuzzleOpen(false); }),
+      gameEvents.on('machineExit', () => { setActive(false); setPhase('idle'); setStageId(null); setKills(0); setFacts([]); setStage3Fragments([]); setQuizReady(false); setQuizQuestions([]); setQuizIndex(0); setQuizAnswer(null); setStage5Review(null); setStage5Answer(null); setPuzzleOpen(false); }),
     ];
     return () => offs.forEach(o => o());
   }, []);
@@ -155,6 +158,18 @@ export default function StageQuest() {
           {facts.length > 0 && <div style={{ marginTop: '.45rem', padding: '.5rem', border: '1px solid #22c55e', borderRadius: 6, color: '#bbf7d0', maxWidth: 340 }}><b>💎 {facts[facts.length - 1].name}</b><br />{facts[facts.length - 1].fact}</div>}
         </div>
     );
+    }
+    if (stageId === 'stage5' && stage5Review !== null) {
+      const question = STAGE5_REVIEW[stage5Review];
+      const correct = isStage5ReviewAnswerCorrect(question, stage5Answer);
+      return <div style={overlay} dir="rtl"><div style={card(accent)}>
+        <div style={{ fontSize: '1.55rem', fontWeight: 900, color: accent }}>🤝 מי עשה מה?</div>
+        <p style={p}>שאלה {stage5Review + 1} מתוך {STAGE5_REVIEW.length}</p>
+        <div style={{ fontSize: '1.15rem', fontWeight: 800, margin: '.8rem 0' }}>{question.question}</div>
+        <div style={{ display: 'grid', gap: '.55rem' }}>{question.options.map(option => <button key={option} onClick={() => setStage5Answer(option)} style={{ ...btn(stage5Answer === option ? (correct ? '#22c55e' : '#f87171') : accent), textAlign: 'right' }}>{option}</button>)}</div>
+        {stage5Answer && <p style={{ ...p, color: correct ? '#86efac' : '#fca5a5', fontWeight: 800 }}>{correct ? `✓ ${question.explanation}` : 'עוד לא. חשבו מי ניתח והציע, ומי בדק וביצע.'}</p>}
+        {correct && <div style={{ textAlign: 'center', marginTop: '.7rem' }}><button style={btn(accent)} onClick={() => { if (stage5Review === STAGE5_REVIEW.length - 1) gameEvents.emit('machineComplete', { stageId }); else { setStage5Review(index => index + 1); setStage5Answer(null); } }}>{stage5Review === STAGE5_REVIEW.length - 1 ? 'סיום המשימה ←' : 'לשאלה הבאה ←'}</button></div>}
+      </div></div>;
     }
     if (stageId === 'stage5') return (
       <div dir="rtl" style={trackerBase(accent)}>

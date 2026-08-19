@@ -3,7 +3,7 @@ import { input } from '../inputState';
 import { gameEvents } from '../gameEvents';
 import { buildMachinePortal } from '../machineHub';
 import { FINAL_BOSS, STAGES, bossStatus, stageStatus } from '@/lib/stages';
-import { createPlayer, facePlayer, playCharacterAttack, playPlayerState, syncPlayerVisuals } from '../playerCharacter';
+import { createPlayer, facePlayer, playCharacterAttack, playPlayerState, setPlayerCrouching, syncPlayerVisuals } from '../playerCharacter';
 
 // Central fantasy hub. Gameplay remains deliberately simple: one walkable
 // path and four mission entrances, with licensed layered pixel art behind it.
@@ -39,7 +39,7 @@ export default class TownScene extends Phaser.Scene {
     this.keys = this.input.keyboard.addKeys('A,D,E,Q,I,M,S,SPACE');
     // Reset shared input flags so stale key holds from the mission don't carry
     // over and cause the player to drift/move on hub load.
-    input.left = input.right = input.jump = input.interact = input.up = input.swing = false;
+    input.left = input.right = input.down = input.jump = input.interact = input.up = input.swing = false;
     this.input.keyboard.on('keydown-E', () => this._tryEnterMission());
     this.input.keyboard.on('keydown-S', () => this._swing());
     this.input.keyboard.on('keydown-J', () => this._swing());
@@ -63,7 +63,7 @@ export default class TownScene extends Phaser.Scene {
     // Follow the player horizontally only; vertical is clamped by bounds so the
     // background's foreground ground stays aligned with the invisible collider.
     this.cameras.main.startFollow(this.player, true, 0.1, 0.1, 0, 0);
-    this.events.on('resume', () => { input.left = input.right = input.jump = false; });
+    this.events.on('resume', () => { input.left = input.right = input.down = input.jump = false; });
   }
 
   // ─── World building ───────────────────────────────────────────────────────
@@ -140,21 +140,25 @@ export default class TownScene extends Phaser.Scene {
     const jumpPressed = jumpHeld && !this._jumpHeld;
     this._jumpHeld = jumpHeld;
     const onGround = this.player.body.blocked.down;
+    const crouching = (input.down || this.cursors.down.isDown) && onGround;
 
-    if (left && !right) { this.player.setVelocityX(-180); facePlayer(this.player, -1); this.facing = -1; }
+    setPlayerCrouching(this.player, crouching);
+    if (crouching) this.player.setVelocityX(0);
+    else if (left && !right) { this.player.setVelocityX(-180); facePlayer(this.player, -1); this.facing = -1; }
     else if (right && !left) { this.player.setVelocityX(180); facePlayer(this.player, 1); this.facing = 1; }
-    else { this.player.setVelocityX(0); }
+    else this.player.setVelocityX(0);
 
-    if (jumpPressed && onGround) { this.player.setVelocityY(-540); this._playBlip(520); }
+    if (jumpPressed && onGround && !crouching) { this.player.setVelocityY(-540); this._playBlip(520); }
 
     let next = 'idle';
     if (this.time.now < (this.player.attackUntil || 0)) next = 'attack';
     else if (!onGround) next = 'jump';
+    else if (crouching) next = 'crouch';
     else if (Math.abs(this.player.body.velocity.x) > 5) next = 'run';
     playPlayerState(this.player, next);
     syncPlayerVisuals(this.player);
 
-    if (onGround && left !== right) {
+    if (onGround && !crouching && left !== right) {
       this.dustSprite.setPosition(this.player.x, this.player.y);
       this.dustSprite.setAlpha(0.8).play('dust', true);
     } else this.dustSprite.setAlpha(0);

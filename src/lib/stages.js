@@ -104,6 +104,25 @@ export function stage4ResultFor(brief, picked, random = Math.random) {
   return possible[Math.floor(random() * possible.length)];
 }
 
+export const STAGE5_REVIEW = [
+  {
+    question: 'מה היה התפקיד של ה־AI במקדש?',
+    options: ['לנתח דפוס ולהציע דרך', 'לבצע הכול במקומכם', 'להחליט מה המטרה'],
+    answer: 'לנתח דפוס ולהציע דרך',
+    explanation: 'ה־AI ניתח את הדפוס והציע נתיב וסדר מתגים — אבל לא ביצע את המשימה.',
+  },
+  {
+    question: 'מה היה התפקיד שלכם?',
+    options: ['לבדוק את ההצעה, לבחור ולפעול', 'לציית בלי לבדוק', 'לחכות שה־AI יסיים'],
+    answer: 'לבדוק את ההצעה, לבחור ולפעול',
+    explanation: 'האדם קובע את המטרה, בודק שההצעה הגיונית, פועל ואחראי לתוצאה.',
+  },
+];
+
+export function isStage5ReviewAnswerCorrect(question, answer) {
+  return question?.answer === answer;
+}
+
 export const STAGE6_TASKS = [
   { id: 'titles', text: 'להציע שמות לסיפור', gate: 'ai', explanation: 'AI יכול להציע הרבה רעיונות. האדם בוחר ומשפר.' },
   { id: 'notes', text: 'לארגן סיכומי שיעור', gate: 'ai', explanation: 'AI יכול למיין ולסכם, אבל כדאי לבדוק שלא נשמט מידע.' },
@@ -226,7 +245,7 @@ export const STAGES = [
     emoji: '🧠',
     portalX: 1080,
     color: 0xa855f7,
-    hint: 'היכנסו למעבדה ובנו פרומפט מדויק',
+    hint: 'לכו ימינה אל הקונסולה ולחצו E כדי לפתוח את מעבדת הפרומפטים',
     brief: [
       { tag: 'כוח יצירתי', text: 'AI יכול להציע תמונה, סיפור או מסלול — אבל הוא צריך פרומפט ברור.' },
       { tag: 'המשימה', text: 'בנו פרומפט לתמונה בעזרת מטרה, קהל, פרטים וסגנון.' },
