@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { AUTOMATION_SEQUENCE as SEQ, matchesAutomationSequence } from '@/lib/stages';
+import { createAutomationSequence, matchesAutomationSequence } from '@/lib/stages';
 import { ASSETS } from '@/game/assetUrls';
 
 // Stage 2 — Automation. The player observes a repeating switch sequence,
@@ -12,6 +12,7 @@ const TRIGGERS = ['בכל יום לימודים בשעה 17:00', 'כשאני מ�
 const ACTIONS = ['להזכיר לי להכין את התיק למחר', 'להפעיל טיימר של 20 דקות לקריאה', 'להציג את רשימת המטלות השבועית'];
 
 export default function Stage2Automation({ accent, onSolved, onClose }) {
+  const [sequence] = useState(createAutomationSequence);
   const [phase, setPhase] = useState('discover'); // discover | watch | do | automate | done
   const [trigger, setTrigger] = useState(TRIGGERS[0]);
   const [action, setAction] = useState(ACTIONS[0]);
@@ -29,18 +30,18 @@ export default function Stage2Automation({ accent, onSolved, onClose }) {
     if (phase !== 'watch') return;
     let i = 0;
     const tick = () => {
-      setLit(SEQ[i % SEQ.length]);
+      setLit(sequence[i % sequence.length]);
       timers.current.push(setTimeout(() => setLit(-1), 450));
       i++;
       timers.current.push(setTimeout(tick, 800));
     };
     timers.current.push(setTimeout(tick, 400));
     return () => { timers.current.forEach(clearTimeout); timers.current = []; };
-  }, [phase]);
+  }, [phase, sequence]);
 
   const checkCode = (event) => {
     event.preventDefault();
-    if (matchesAutomationSequence(code)) {
+    if (matchesAutomationSequence(code, sequence)) {
       setErr(false);
       setPhase('automate');
     } else {
@@ -112,16 +113,16 @@ export default function Stage2Automation({ accent, onSolved, onClose }) {
                 dir="ltr"
                 inputMode="numeric"
                 autoComplete="off"
-                maxLength={SEQ.length}
+                maxLength={sequence.length}
                 value={code}
-                onChange={event => { setCode(event.target.value.replace(/[^1-5]/g, '').slice(0, SEQ.length)); setErr(false); }}
+                onChange={event => { setCode(event.target.value.replace(/[^1-5]/g, '').slice(0, sequence.length)); setErr(false); }}
                 aria-describedby={err ? 'automation-error' : undefined}
                 style={{ width: 150, padding: '.55rem', textAlign: 'center', letterSpacing: '.65rem', fontSize: '1.35rem', fontWeight: 900, color: '#fef3c7', background: '#140d08', border: `3px solid ${err ? '#f87171' : accent}`, borderRadius: 7 }}
               />
             </div>
             {err && <p id="automation-error" style={{ color: '#fca5a5', fontWeight: 700 }}>הקוד לא פתח את התיבה. צפו שוב ונסו מחדש.</p>}
             <div style={{ display: 'flex', gap: '.6rem', justifyContent: 'center', flexWrap: 'wrap' }}>
-              <button type="submit" disabled={code.length !== SEQ.length} style={{ background: accent, color: '#06121f', border: '2px solid #eaf6ff', borderRadius: 8, padding: '.5rem 1.2rem', fontWeight: 800, cursor: code.length === SEQ.length ? 'pointer' : 'not-allowed', opacity: code.length === SEQ.length ? 1 : .5 }}>🔓 בדיקת הקוד</button>
+              <button type="submit" disabled={code.length !== sequence.length} style={{ background: accent, color: '#06121f', border: '2px solid #eaf6ff', borderRadius: 8, padding: '.5rem 1.2rem', fontWeight: 800, cursor: code.length === sequence.length ? 'pointer' : 'not-allowed', opacity: code.length === sequence.length ? 1 : .5 }}>🔓 בדיקת הקוד</button>
               <button type="button" onClick={() => { setCode(''); setErr(false); setPhase('watch'); }} style={{ background: '#1e293b', color: '#eaf6ff', border: `2px solid ${accent}`, borderRadius: 8, padding: '.5rem 1rem', fontWeight: 700, cursor: 'pointer' }}>צפייה נוספת בתבנית</button>
             </div>
           </form>
