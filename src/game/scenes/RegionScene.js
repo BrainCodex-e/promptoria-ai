@@ -325,9 +325,6 @@ export default class RegionScene extends Phaser.Scene {
     this.attacking = false;
     this.attackCooldown = 0;
     gameEvents.emit('machineReady');
-    if (this.regionId === 'stage4') {
-      this.time.delayedCall(250, () => gameEvents.emit('stageConsole', { stageId: 'stage4' }));
-    }
   }
 
   _stageAccent() {
@@ -419,7 +416,7 @@ export default class RegionScene extends Phaser.Scene {
     const plateZone = this.physics.add.staticImage(1270, 568, 'pixel').setDisplaySize(90, 24).setVisible(false).refreshBody();
     this.physics.add.overlap(this.player, plateZone, () => this._activateStage5Bridge());
     this.stage5BridgeGate = this._stage5Gate(1460, 0xf97316);
-    gameEvents.emit('stage5Progress', { step: 0, message: 'גשו למסוף הסריקה ולחצו E.' });
+    gameEvents.emit('stage5Progress', { step: 0, message: 'גשו למסוף ולחצו E: ה־AI ינתח את הדפוס, ואתם תבדקו את ההצעה.' });
   }
 
   _stage5Object(id, x, label, color) {
@@ -476,7 +473,7 @@ export default class RegionScene extends Phaser.Scene {
       this.stage5Phase = 'path'; this.stage5PathDone = 0;
       this.stage5Path.forEach(({ art }) => art.setFillStyle(0x22d3ee, 0.85));
       this._floatText(object.x, 460, 'ה־AI הציע נתיב — עכשיו בדקו ועברו בו', '#67e8f9');
-      gameEvents.emit('stage5Progress', { step: 0, message: 'הסריקה הציעה שלוש אבנים תכולות. עקבו אחריהן לפי הסדר.' });
+      gameEvents.emit('stage5Progress', { step: 0, message: 'ה־AI זיהה דפוס והציע שלוש אבנים תכולות. בדקו את ההצעה כשאתם עוברים עליהן.' });
       return;
     }
     if (['cyan', 'gold'].includes(object.id) && this.stage5Phase === 'switches') {
@@ -491,15 +488,21 @@ export default class RegionScene extends Phaser.Scene {
       this.stage5SwitchesDone.push(object.id); object.art.setAlpha(0.5); this._playCue('switch');
       if (this.stage5SwitchesDone.length === 2) {
         this.stage5Phase = 'guard'; this._openStage5Gate(this.stage5Gate2);
-        gameEvents.emit('stage5Progress', { step: 2, message: 'הדרך פתוחה. הביסו את השומר בעזרת J או S.' });
+        gameEvents.emit('stage5Progress', { step: 2, message: 'בדקתם שהסדר שה־AI מצא עובד. עכשיו אתם פועלים: הביסו את השומר בעזרת J או S.' });
       }
       return;
     }
     if (object.id === 'exit' && this.stage5Phase === 'bridge' && this.stage5BridgeActive) {
-      this.stage5Phase = 'done'; this.stage5BridgeTimer?.remove(false);
-      gameEvents.emit('stage5Progress', { step: 4, message: 'אימתם את ההצעה והשלמתם את הדרך.' });
-      gameEvents.emit('machineComplete', { stageId: 'stage5' });
+      this._completeStage5Temple();
     }
+  }
+
+  _completeStage5Temple() {
+    if (this.stage5Phase !== 'bridge' || !this.stage5BridgeActive) return;
+    this.stage5Phase = 'review';
+    this.stage5BridgeTimer?.remove(false);
+    gameEvents.emit('stage5Progress', { step: 4, message: 'עברתם את הדרך. עכשיו הראו מי עשה מה בשיתוף הפעולה.' });
+    gameEvents.emit('stage5Review');
   }
 
   _buildStage6Arena() {
@@ -775,6 +778,7 @@ export default class RegionScene extends Phaser.Scene {
       }
       const nearest = this.stage5Objects.reduce((best, object) => Math.abs(object.x - this.player.x) < Math.abs((best?.x ?? Infinity) - this.player.x) ? object : best, null);
       this._lastStage5Object = nearest && Math.abs(nearest.x - this.player.x) < 75 ? nearest : null;
+      if (this.stage5Phase === 'bridge' && this.stage5BridgeActive && this.player.x >= 1530) this._completeStage5Temple();
     }
     if (this.regionId === 'stage6') {
       if (this.stage6Carried) {
