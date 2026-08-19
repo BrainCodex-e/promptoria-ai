@@ -114,10 +114,16 @@ export function bossAttackConnects(avatarId, playerX, bossX, facing) {
 export function setPlayerCrouching(player, crouching) {
   if (!player || player.crouching === crouching) return;
   player.crouching = crouching;
-  const ratio = crouching ? 0.7 : 1;
-  player.setScale(player.baseScale.x, player.baseScale.y * ratio);
   player.body.setSize(28, crouching ? 34 : 64).setOffset(player.bodyOffsetX, crouching ? 30 : 0);
-  player.characterLayers.forEach(layer => layer.setScale(layer.baseScale.x, layer.baseScale.y * ratio));
+  const targets = [player, ...player.characterLayers];
+  const scaleX = player.baseScale.x * (crouching ? 1.08 : 1);
+  const scaleY = player.baseScale.y * (crouching ? 0.62 : 1);
+  player.crouchTween?.stop();
+  if (player.scene?.tweens) {
+    player.crouchTween = player.scene.tweens.add({ targets, scaleX, scaleY, duration: 150, ease: 'Back.easeOut' });
+  } else {
+    targets.forEach(target => target.setScale(scaleX, scaleY));
+  }
 }
 
 export function playCharacterAttack(scene, player, direction, depth = 40) {
