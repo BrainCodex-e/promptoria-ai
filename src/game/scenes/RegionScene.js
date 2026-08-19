@@ -542,7 +542,7 @@ export default class RegionScene extends Phaser.Scene {
     this.questState = 'active'; this.locked = false; this.attacking = false; this.attackCooldown = 0;
     this._startBossPhase();
     this.bossProjectileTimer = this.time.addEvent({
-      delay: this.registry.get('assist:boss') ? 2400 : 1850,
+      delay: this.registry.get('assist:boss') ? 3800 : 3000,
       loop: true,
       callback: () => this._telegraphBossProjectile(),
     });
@@ -552,6 +552,7 @@ export default class RegionScene extends Phaser.Scene {
   _startBossPhase() {
     this.bossShielded = true;
     this.bossHitsThisPhase = 0;
+    this.bossPhaseGraceUntil = this.time.now + 6000;
     this.bossShield.setVisible(true).setAlpha(1);
     (this.bossPedestals || []).forEach(pedestal => pedestal.art.destroy());
     const claim = this.bossClaims[this.bossPhase];
@@ -559,44 +560,45 @@ export default class RegionScene extends Phaser.Scene {
     this.bossPedestals = [600, 850, 1100].map((x, index) => {
       const art = this.add.container(x, GROUND_Y - 42).setDepth(11);
       art.add(this.add.rectangle(0, 0, 150, 72, 0x211735, 0.95).setStrokeStyle(4, 0xc084fc));
-      art.add(this.add.text(0, -58, `${index + 1}`, { fontSize: '22px', fontFamily: 'Arial', fontStyle: 'bold', color: '#fde68a', stroke: '#12091f', strokeThickness: 5 }).setOrigin(0.5));
+      art.add(this.add.text(0, -62, `${index + 1}  [E]`, { fontSize: '24px', fontFamily: 'Arial', fontStyle: 'bold', color: '#fde68a', stroke: '#12091f', strokeThickness: 5 }).setOrigin(0.5));
       art.add(this.add.text(0, 0, sources[index].text, { fontSize: '13px', fontFamily: 'Arial', align: 'center', color: '#ffffff', wordWrap: { width: 140 } }).setOrigin(0.5));
       return { x, source: sources[index], art };
     });
-    gameEvents.emit('bossClaim', { phase: this.bossPhase + 1, claim: claim.claim, sources, feedback: 'בדקו מי כתב, מתי פורסם ואילו ראיות מוצגות.' });
+    this._emitBossClaim('קראו את שלושת המקורות. עמדו ליד הלוח האמין ולחצו E.');
     this._emitBossHealth();
+  }
+
+  _emitBossClaim(feedback) {
+    gameEvents.emit('bossClaim', {
+      phase: this.bossPhase + 1,
+      claim: this.bossClaims[this.bossPhase].claim,
+      sources: this.bossPedestals.map(pedestal => pedestal.source),
+      shielded: this.bossShielded,
+      hits: this.bossHitsThisPhase,
+      feedback,
+    });
   }
 
   _selectBossSource(pedestal) {
     if (!this.bossShielded) return;
     if (!pedestal.source.reliable) {
-      damagePlayer(this, pedestal.x);
-      gameEvents.emit('bossClaim', { phase: this.bossPhase + 1, claim: this.bossClaims[this.bossPhase].claim, sources: this.bossPedestals.map(p => p.source), feedback: 'המקור חלש: אין בו סמכות ברורה, תאריך מתאים או ראיות שאפשר לבדוק.' });
+      pedestal.art.list[0].setStrokeStyle(5, 0xfb7185);
+      this._emitBossClaim('זה מקור חלש — חפשו מקור רשמי עם מחבר, תאריך או ראיות, ונסו שוב. לא איבדתם לב.');
       return;
     }
     this.bossShielded = false;
     this.bossShield.setAlpha(0.15);
     this.bossProjectiles.clear(true, true);
     this._playCue('shield');
-    gameEvents.emit('bossClaim', { phase: this.bossPhase + 1, claim: this.bossClaims[this.bossPhase].claim, sources: this.bossPedestals.map(p => p.source), feedback: 'מקור חזק! המגן נשבר ל־10 שניות — פגעו שלוש פעמים ב־J או S.' });
-    this.bossWindowTimer?.remove(false);
-    this.bossWindowTimer = this.time.delayedCall(10000, () => {
-      if (this.locked || this.bossShielded) return;
-      this.bossHealth += this.bossHitsThisPhase;
-      this.bossHitsThisPhase = 0;
-      this.bossShielded = true;
-      this.bossShield.setAlpha(1);
-      this._emitBossHealth();
-      gameEvents.emit('bossClaim', { phase: this.bossPhase + 1, claim: this.bossClaims[this.bossPhase].claim, sources: this.bossPedestals.map(p => p.source), feedback: 'המגן חזר לפני שלוש פגיעות. בחרו שוב במקור האמין ונסו.' });
-    });
+    this._emitBossClaim('נכון! המגן נשאר שבור. התקרבו לבוס ולחצו J או S שלוש פעמים.');
   }
 
   _telegraphBossProjectile() {
-    if (this.locked || !this.bossShielded) return;
+    if (this.locked || !this.bossShielded || this.time.now < this.bossPhaseGraceUntil) return;
     const y = Math.random() < 0.7 ? GROUND_Y - 48 : GROUND_Y - 135;
     const warning = this.add.rectangle((this.boss.x + this.player.x) / 2, y, Math.abs(this.boss.x - this.player.x), 8, 0xfb7185, 0.75).setDepth(25);
-    this.tweens.add({ targets: warning, alpha: 0.15, duration: 180, yoyo: true, repeat: 1 });
-    this.time.delayedCall(450, () => {
+    this.tweens.add({ targets: warning, alpha: 0.15, duration: 300, yoyo: true, repeat: 1 });
+    this.time.delayedCall(750, () => {
       warning.destroy();
       if (this.locked || !this.bossShielded) return;
       const projectile = this.bossProjectiles.create(this.boss.x - 120, y, 'item_gem', 0).setScale(2.6).setTint(0xfb7185).setDepth(20).play('gem_spin');
@@ -611,10 +613,10 @@ export default class RegionScene extends Phaser.Scene {
     if (this.bossShielded) this._floatText(this.boss.x, GROUND_Y - 260, 'המגן פעיל — בדקו מקור!', '#fde68a');
     else if (bossAttackConnects(this.player.avatarId, this.player.x, this.boss.x, this.facing)) {
       this.bossHealth--; this.bossHitsThisPhase++; this._emitBossHealth(); this._playBlip(700);
+      this._emitBossClaim(`פגיעה ${this.bossHitsThisPhase}/3 — המשיכו לתקוף ב־J או S.`);
       this.tweens.add({ targets: this.boss, alpha: 0.35, duration: 80, yoyo: true });
       if (this.bossHealth === 0) this._completeBoss();
       else if (this.bossHitsThisPhase === 3) {
-        this.bossWindowTimer?.remove(false);
         this.bossPhase++;
         this.time.delayedCall(500, () => this._startBossPhase());
       }
@@ -628,7 +630,7 @@ export default class RegionScene extends Phaser.Scene {
   }
 
   _completeBoss() {
-    this.locked = true; this.bossProjectileTimer?.remove(false); this.bossWindowTimer?.remove(false);
+    this.locked = true; this.bossProjectileTimer?.remove(false);
     this.bossProjectiles.clear(true, true); this.bossShield.setVisible(false);
     this.tweens.add({ targets: this.boss, alpha: 0, y: this.boss.y - 80, duration: 700 });
     this._playCue('victory');
