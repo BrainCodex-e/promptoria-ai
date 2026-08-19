@@ -3,7 +3,7 @@ import { regions, finalRegion } from '@/lib/gameData';
 import { input } from '../inputState';
 import { gameEvents } from '../gameEvents';
 import { buildMachineBackground, buildMachineGround, buildMachinePortal, buildMachineEnemies, updateMachineEnemies } from '../machineWorld';
-import { createPlayer, facePlayer, playCharacterAttack, playPlayerState, syncPlayerVisuals } from '../playerCharacter';
+import { attackReachFor, createPlayer, facePlayer, playCharacterAttack, playPlayerState, syncPlayerVisuals } from '../playerCharacter';
 import { BOSS_CLAIMS, STAGE1_FACT_ITEMS, STAGE3_RAG_FRAGMENTS, isStage6PlacementCorrect, shuffleStage6Tasks, withCompletedStage } from '@/lib/stages';
 import { damagePlayer, setupPlayerHealth, syncPlayerHealth } from '../playerHealth';
 
@@ -605,7 +605,7 @@ export default class RegionScene extends Phaser.Scene {
     this.attacking = true; this.attackCooldown = 18;
     playCharacterAttack(this, this.player, this.facing, 13); this._playBlip(280);
     if (this.bossShielded) this._floatText(this.boss.x, GROUND_Y - 260, 'המגן פעיל — בדקו מקור!', '#fde68a');
-    else if (Math.abs(this.player.x - this.boss.x) < 190) {
+    else if ((this.boss.x - this.player.x) * this.facing >= 0 && (this.boss.x - this.player.x) * this.facing < attackReachFor(this.player.avatarId, 190)) {
       this.bossHealth--; this.bossHitsThisPhase++; this._emitBossHealth(); this._playBlip(700);
       this.tweens.add({ targets: this.boss, alpha: 0.35, duration: 80, yoyo: true });
       if (this.bossHealth === 0) this._completeBoss();
@@ -838,10 +838,11 @@ export default class RegionScene extends Phaser.Scene {
     this._playBlip(280);
     const dir = this.facing;
     playCharacterAttack(this, this.player, dir, 13);
-    const hitX = this.player.x + dir * 40;
+    const reach = attackReachFor(this.player.avatarId);
     (this.enemies || []).forEach(e => {
       if (!e.alive || !e.sprite.active) return;
-      if (Math.abs(e.sprite.x - hitX) < 56 && Math.abs(e.sprite.y - this.player.y) < 80) this._hitEnemy(e);
+      const forwardDistance = (e.sprite.x - this.player.x) * dir;
+      if (forwardDistance >= -16 && forwardDistance <= reach && Math.abs(e.sprite.y - this.player.y) < 80) this._hitEnemy(e);
     });
     this.time.delayedCall(320, () => { this.attacking = false; });
   }

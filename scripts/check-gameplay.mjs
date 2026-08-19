@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { Bus, gameEvents } from '../src/game/gameEvents.js';
-import { attackStyleFor, facePlayer } from '../src/game/playerCharacter.js';
+import { attackReachFor, attackStyleFor, facePlayer } from '../src/game/playerCharacter.js';
 import { canOfferAssist, maxHealthFor, nextHealth } from '../src/game/playerHealth.js';
 import { BOSS_CLAIMS, STAGES, STAGE1_AI_FACTS, STAGE1_FACT_ITEMS, STAGE1_QUESTION_POOL, STAGE3_RAG_FRAGMENTS, STAGE4_BRIEFS, STAGE6_TASKS, bossStatus, createAutomationSequence, isStage1QuizAnswerCorrect, isStage6PlacementCorrect, matchesAutomationSequence, matchesRagMethod, pickStage1Questions, shuffleStage4Candidates, shuffleStage6Tasks, stageStatus, withCompletedStage } from '../src/lib/stages.js';
 
@@ -79,5 +79,8 @@ for (const [avatarId, direction, expectedFlip] of [
 }
 
 assert.deepEqual(['wizard', 'elf', 'archer', 'dwarf'].map(attackStyleFor), ['magic', 'sword', 'arrow', 'axe'], 'each character needs a distinct attack effect');
+assert.equal(attackReachFor('wizard') > attackReachFor('elf'), true, 'mage attacks must reach farther than melee attacks');
+assert.equal(attackReachFor('archer') > attackReachFor('wizard'), true, 'archer arrows must have the longest reach');
+assert.equal(attackReachFor('dwarf'), attackReachFor('elf'), 'melee reach must stay unchanged');
 
 console.log('Gameplay event delivery and avatar facing checks passed.');
