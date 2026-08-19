@@ -55,8 +55,10 @@ export const STAGE4_BRIEFS = [
     ],
     candidates: [
       { id: 'map-strong', src: '/assets/world/stage4-map-strong.png', correct: true, feedback: 'התמונה מקיימת את המטרה, הקהל, הפרטים והסגנון.' },
-      { id: 'map-missing', src: '/assets/world/stage4-map-missing.png', correct: false, feedback: 'התמונה יפה, אבל חסרים בה שלושת המסלולים הצבעוניים שביקשנו.' },
-      { id: 'map-style', src: '/assets/world/stage4-map-wrong-style.png', correct: false, feedback: 'יש בה מפה ומסלולים, אבל הסגנון הטכני הכהה אינו הפנטזיה הצבעונית שביקשנו.' },
+      { id: 'map-goal', src: '/assets/world/stage4-map-wrong-goal.png', correct: false, misses: 'goal', feedback: 'המסלולים יפים, אבל אף אחד מהם לא מוביל לטירה — מטרת הפרומפט חסרה.' },
+      { id: 'map-audience', src: '/assets/world/stage4-map-wrong-audience.png', correct: false, misses: 'audience', feedback: 'המפה צפופה, אפלה ומבלבלת מדי לילדים בני 8–12.' },
+      { id: 'map-missing', src: '/assets/world/stage4-map-missing.png', correct: false, misses: 'details', feedback: 'התמונה יפה, אבל חסרים בה שלושת המסלולים הצבעוניים שביקשנו.' },
+      { id: 'map-style', src: '/assets/world/stage4-map-wrong-style.png', correct: false, misses: 'style', feedback: 'יש בה מפה ומסלולים, אבל הסגנון הטכני הכהה אינו הפנטזיה הצבעונית שביקשנו.' },
     ],
   },
   {
@@ -69,8 +71,10 @@ export const STAGE4_BRIEFS = [
     ],
     candidates: [
       { id: 'helper-strong', src: '/assets/world/stage4-helper-strong.png', correct: true, feedback: 'הרובוט ידידותי, מארגן חומר לימודי ומתאים לסגנון ולקהל.' },
-      { id: 'helper-missing', src: '/assets/world/stage4-helper-missing.png', correct: false, feedback: 'הרובוט ידידותי, אבל הוא אינו מארגן חומר לימודי ואין כרטיסיות או מחברות.' },
-      { id: 'helper-style', src: '/assets/world/stage4-helper-wrong-style.png', correct: false, feedback: 'הרובוט ממיין כרטיסים, אבל הסגנון התעשייתי הקר אינו חם, קסום וידידותי.' },
+      { id: 'helper-goal', src: '/assets/world/stage4-helper-wrong-goal.png', correct: false, misses: 'goal', feedback: 'הרובוט מצייר ומשחק, אבל אינו עוזר לארגן רעיונות ללמידה.' },
+      { id: 'helper-audience', src: '/assets/world/stage4-helper-wrong-audience.png', correct: false, misses: 'audience', feedback: 'המערכת מקצועית, צפופה ומורכבת מדי לילדים בני 8–12.' },
+      { id: 'helper-missing', src: '/assets/world/stage4-helper-missing.png', correct: false, misses: 'details', feedback: 'הרובוט ידידותי, אבל הוא אינו מארגן חומר לימודי ואין כרטיסיות או מחברות.' },
+      { id: 'helper-style', src: '/assets/world/stage4-helper-wrong-style.png', correct: false, misses: 'style', feedback: 'הרובוט ממיין כרטיסים, אבל הסגנון התעשייתי הקר אינו חם, קסום וידידותי.' },
     ],
   },
 ];
@@ -79,13 +83,11 @@ export function pickStage4Brief(random = Math.random) {
   return STAGE4_BRIEFS[Math.floor(random() * STAGE4_BRIEFS.length)];
 }
 
-export function shuffleStage4Candidates(candidates, random = Math.random) {
-  const shuffled = [...candidates];
-  for (let i = shuffled.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-  }
-  return shuffled;
+export function stage4ResultFor(brief, picked, random = Math.random) {
+  const misses = brief.parts.filter(part => !picked[part.id]?.precise).map(part => part.id);
+  if (!misses.length) return brief.candidates.find(candidate => candidate.correct);
+  const possible = brief.candidates.filter(candidate => misses.includes(candidate.misses));
+  return possible[Math.floor(random() * possible.length)];
 }
 
 export const STAGE6_TASKS = [
