@@ -36,7 +36,7 @@ export function GameProvider({ children }) {
     const r = regions.find(x => x.id === id);
     return { ...p, xp: p.xp + questXp, completed: [...p.completed, id], inventory: [...p.inventory, r.item] };
   });
-  // Stage progression (stage1..stage4). Stages aren't regions, so this only
+  // Stage progression. Stages aren't regions, so this only
   // records completion + XP — no region item lookup.
   const completeStage = (id) => setPlayer(p => {
     if (!id) return p;

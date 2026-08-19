@@ -39,4 +39,5 @@ export const ASSETS = {
   stage2Bg:         '/assets/world/stage2-automation-v2.png',
   stage3Bg:         '/assets/world/stage3-archive-v2.png',
   stage4Bg:         '/assets/world/stage4-observatory-v2.png',
+  stage5Bg:         '/assets/world/stage5-cooperation-temple.png',
 };

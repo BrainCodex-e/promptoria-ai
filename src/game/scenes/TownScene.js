@@ -110,7 +110,7 @@ export default class TownScene extends Phaser.Scene {
     this.add.image(1370, GROUND_Y, 'town_tent').setOrigin(0.5, 1).setScale(1.5).setFlipX(true).setDepth(11);
   }
 
-  // Four stage portals in a row. Each renders in the state derived from the
+  // Stage portals. Each renders in the state derived from the
   // player's completed stages; updatePortalStates() refreshes them when
   // progress changes (called by PhaserGame on progress prop change).
   _buildPortals() {

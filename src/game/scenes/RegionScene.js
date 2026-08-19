@@ -14,6 +14,7 @@ const STAGE_BACKGROUNDS = {
   stage2: ['stage2_bg', 610],
   stage3: ['stage3_bg', 676],
   stage4: ['stage4_bg', 770],
+  stage5: ['stage5_bg', 720],
 };
 
 // Each character gets a distinct themed palette + decor motif.
@@ -293,7 +294,7 @@ export default class RegionScene extends Phaser.Scene {
     gameEvents.emit('machineReady');
   }
 
-  // ── Stage 2/3/4 world — machine backdrop + a single interactive console ────
+  // ── Stage worlds ──────────────────────────────────────────────────────────
   // The player walks to the console and presses E to open the stage puzzle
   // (handled by the React StageQuest overlay). No combat; the freeze-safe
   // machineContinue → Town flow is reused to return to the hub.
@@ -306,7 +307,8 @@ export default class RegionScene extends Phaser.Scene {
     this.physics.add.collider(this.player, this.platforms);
     this.player.y = 600; // align feet with the machine ground collider
     if (this.regionId === 'stage3') this._buildStage3JumpQuest();
-    this._buildConsole(this.regionId === 'stage3' ? 1640 : 1000);
+    if (this.regionId === 'stage5') this._buildStage5Temple();
+    else this._buildConsole(this.regionId === 'stage3' ? 1640 : 1000);
     this.questState = 'active';
     this.locked = false;
     this.attacking = false;
@@ -315,7 +317,7 @@ export default class RegionScene extends Phaser.Scene {
   }
 
   _stageAccent() {
-    const map = { stage2: 0xfacc15, stage3: 0x22c55e, stage4: 0xa855f7 };
+    const map = { stage2: 0xfacc15, stage3: 0x22c55e, stage4: 0xa855f7, stage5: 0x06b6d4 };
     return map[this.regionId] || 0x00f2ff;
   }
 
@@ -373,6 +375,120 @@ export default class RegionScene extends Phaser.Scene {
       this.physics.add.collider(sprite, this.platforms);
       return { sprite, x0: x, range: 38, dir: 1, hp: 1, alive: true, baseScale: 1.7 };
     });
+  }
+
+  _buildStage5Temple() {
+    this.stage5Phase = 'scan';
+    this.stage5SwitchOrder = Math.random() < 0.5 ? ['cyan', 'gold'] : ['gold', 'cyan'];
+    this.stage5SwitchesDone = [];
+    this.stage5Objects = [
+      this._stage5Object('scan', 430, 'מסוף סריקה', 0x22d3ee),
+      this._stage5Object('cyan', 800, 'מתג תכלת', 0x22d3ee),
+      this._stage5Object('gold', 990, 'מתג זהב', 0xfacc15),
+      this._stage5Object('exit', 1600, 'אימות יציאה', 0x86efac),
+    ];
+    this.stage5Objects.slice(1).forEach(object => object.art.setAlpha(0.35));
+
+    this.stage5Path = [520, 570, 620].map((x, index) => {
+      const art = this.add.rectangle(x, 566, 40, 12, 0x22d3ee, 0).setDepth(8);
+      const zone = this.physics.add.staticImage(x, 566, 'pixel').setDisplaySize(40, 20).setVisible(false).refreshBody();
+      zone.pathIndex = index;
+      this.physics.add.overlap(this.player, zone, () => this._touchStage5Path(zone));
+      return { art, zone };
+    });
+    this.stage5Gate1 = this._stage5Gate(670);
+    this.stage5Gate2 = this._stage5Gate(1080);
+
+    const guard = this.physics.add.sprite(1160, GROUND_Y, 'creature_snail').setOrigin(0.5, 1).setScale(1.8).setDepth(11).play('snail_walk');
+    guard.body.setSize(40, 28).setOffset(4, 4);
+    this.physics.add.collider(guard, this.platforms);
+    this.enemies = [{ sprite: guard, x0: 1160, range: 55, dir: 1, hp: 1, alive: true, baseScale: 1.8 }];
+
+    this.stage5Plate = this.add.rectangle(1270, 574, 90, 12, 0xfacc15).setStrokeStyle(3, 0xfef08a).setDepth(9);
+    const plateZone = this.physics.add.staticImage(1270, 568, 'pixel').setDisplaySize(90, 24).setVisible(false).refreshBody();
+    this.physics.add.overlap(this.player, plateZone, () => this._activateStage5Bridge());
+    this.stage5BridgeGate = this._stage5Gate(1460, 0xf97316);
+    gameEvents.emit('stage5Progress', { step: 0, message: 'גשו למסוף הסריקה ולחצו E.' });
+  }
+
+  _stage5Object(id, x, label, color) {
+    const art = this.add.container(x, GROUND_Y - 48).setDepth(10);
+    art.add(this.add.rectangle(0, 0, 54, 82, 0x172033).setStrokeStyle(4, color));
+    art.add(this.add.rectangle(0, -10, 34, 28, color, 0.8));
+    art.add(this.add.text(0, -65, label, { fontSize: '16px', fontFamily: 'Arial', color: '#ffffff', stroke: '#06121f', strokeThickness: 4 }).setOrigin(0.5));
+    return { id, x, art };
+  }
+
+  _stage5Gate(x, color = 0x22d3ee) {
+    const art = this.add.rectangle(x, 420, 24, 320, color, 0.65).setStrokeStyle(4, 0xffffff).setDepth(10);
+    const body = this.physics.add.staticImage(x, 420, 'pixel').setDisplaySize(24, 320).setVisible(false).refreshBody();
+    this.physics.add.collider(this.player, body);
+    return { art, body };
+  }
+
+  _openStage5Gate(gate) {
+    if (!gate?.body.active) return;
+    gate.body.destroy();
+    this.tweens.add({ targets: gate.art, alpha: 0, duration: 250, onComplete: () => gate.art.destroy() });
+    this._playBlip(760);
+  }
+
+  _touchStage5Path(zone) {
+    if (this.stage5Phase !== 'path' || zone.pathIndex !== (this.stage5PathDone || 0)) return;
+    this.stage5Path[zone.pathIndex].art.setFillStyle(0x86efac, 0.95);
+    this.stage5PathDone = zone.pathIndex + 1;
+    if (this.stage5PathDone === this.stage5Path.length) {
+      this.stage5Phase = 'switches';
+      this.stage5Objects[1].art.setAlpha(1); this.stage5Objects[2].art.setAlpha(1);
+      this._openStage5Gate(this.stage5Gate1);
+      const order = this.stage5SwitchOrder.map(id => id === 'cyan' ? 'תכלת' : 'זהב').join(' ואז ');
+      gameEvents.emit('stage5Progress', { step: 1, message: `הדפוס שנמצא: ${order}. הפעילו ובדקו בעצמכם.` });
+    }
+  }
+
+  _activateStage5Bridge() {
+    if (this.stage5Phase !== 'bridge' || this.stage5BridgeActive) return;
+    this.stage5BridgeActive = true;
+    this.stage5Objects[3].art.setAlpha(1);
+    this._openStage5Gate(this.stage5BridgeGate);
+    gameEvents.emit('stage5Progress', { step: 3, message: 'הגשר פעיל ל־8 שניות! חצו ואמתו את היציאה.' });
+    this.stage5BridgeTimer = this.time.delayedCall(8000, () => {
+      if (this.stage5Phase !== 'bridge') return;
+      this.stage5BridgeActive = false;
+      this.stage5BridgeGate = this._stage5Gate(1460, 0xf97316);
+      gameEvents.emit('stage5Progress', { step: 3, message: 'הזמן נגמר. חזרו ללוח הלחץ ונסו שוב.' });
+    });
+  }
+
+  _interactStage5(object) {
+    if (object.id === 'scan' && this.stage5Phase === 'scan') {
+      this.stage5Phase = 'path'; this.stage5PathDone = 0;
+      this.stage5Path.forEach(({ art }) => art.setFillStyle(0x22d3ee, 0.85));
+      this._floatText(object.x, 460, 'ה־AI הציע נתיב — עכשיו בדקו ועברו בו', '#67e8f9');
+      gameEvents.emit('stage5Progress', { step: 0, message: 'הסריקה הציעה שלוש אבנים תכולות. עקבו אחריהן לפי הסדר.' });
+      return;
+    }
+    if (['cyan', 'gold'].includes(object.id) && this.stage5Phase === 'switches') {
+      const expected = this.stage5SwitchOrder[this.stage5SwitchesDone.length];
+      if (object.id !== expected) {
+        this.stage5SwitchesDone = [];
+        this.stage5Objects[1].art.setAlpha(1); this.stage5Objects[2].art.setAlpha(1);
+        damagePlayer(this, object.x);
+        gameEvents.emit('stage5Progress', { step: 1, message: 'הסדר לא התאים לדפוס. בדקו שוב את ההצעה לפני שפועלים.' });
+        return;
+      }
+      this.stage5SwitchesDone.push(object.id); object.art.setAlpha(0.5); this._playBlip(620);
+      if (this.stage5SwitchesDone.length === 2) {
+        this.stage5Phase = 'guard'; this._openStage5Gate(this.stage5Gate2);
+        gameEvents.emit('stage5Progress', { step: 2, message: 'הדרך פתוחה. הביסו את השומר בעזרת J או S.' });
+      }
+      return;
+    }
+    if (object.id === 'exit' && this.stage5Phase === 'bridge' && this.stage5BridgeActive) {
+      this.stage5Phase = 'done'; this.stage5BridgeTimer?.remove(false);
+      gameEvents.emit('stage5Progress', { step: 4, message: 'אימתם את ההצעה והשלמתם את הדרך.' });
+      gameEvents.emit('machineComplete', { stageId: 'stage5' });
+    }
   }
 
   _wireStageDamage() {
@@ -464,9 +580,16 @@ export default class RegionScene extends Phaser.Scene {
     } else if (this.regionId === 'stage3') {
       if (this.attackCooldown > 0) this.attackCooldown--;
       updateMachineEnemies(this.enemies, this.playerHealth?.assisted ? 0.75 : 1);
+    } else if (this.regionId === 'stage5') {
+      if (this.attackCooldown > 0) this.attackCooldown--;
+      updateMachineEnemies(this.enemies, this.playerHealth?.assisted ? 0.75 : 1);
     }
-    // Stages 2-4: track console proximity so the HUD/E prompt reflects it.
-    if (this.isStage && this.regionId !== 'stage1') {
+    if (this.regionId === 'stage5') {
+      const nearest = this.stage5Objects.reduce((best, object) => Math.abs(object.x - this.player.x) < Math.abs((best?.x ?? Infinity) - this.player.x) ? object : best, null);
+      this._lastStage5Object = nearest && Math.abs(nearest.x - this.player.x) < 75 ? nearest : null;
+    }
+    // Console stages: track proximity so the HUD/E prompt reflects it.
+    if (this.isStage && !['stage1', 'stage5'].includes(this.regionId)) {
       const nearConsole = this.console && Math.abs(this.console.x - this.player.x) < 70;
       if (nearConsole !== this._lastConsole) {
         this._lastConsole = nearConsole;
@@ -480,7 +603,8 @@ export default class RegionScene extends Phaser.Scene {
 
   _tryInteract() {
     if (this._lastNPC) { this._playBlip(330); gameEvents.emit('interact', { npcKey: this._lastNPC.npcKey, id: this._lastNPC.id }); return; }
-    // Stages 2-4: E near the console opens the stage puzzle (React overlay).
+    if (this._lastStage5Object) { this._interactStage5(this._lastStage5Object); return; }
+    // Console stages: E near the console opens the stage puzzle (React overlay).
     if (this._lastConsole) {
       if (this.regionId === 'stage3' && this.stage3Collected.length < STAGE3_RAG_FRAGMENTS.length) {
         this._floatText(this.console.x, this.console.y - 110, `חסרים ${STAGE3_RAG_FRAGMENTS.length - this.stage3Collected.length} חלקים`, '#fde68a');
@@ -508,7 +632,7 @@ export default class RegionScene extends Phaser.Scene {
 
   // ── Machine World combat (J / S = slash) ───────────────────────────────────
   _attack() {
-    if (!['stage1', 'stage3'].includes(this.regionId)) { this._swing(); return; }
+    if (!['stage1', 'stage3', 'stage5'].includes(this.regionId)) { this._swing(); return; }
     if (this.locked || this.attacking || this.attackCooldown > 0) return;
     this.attacking = true;
     this.attackCooldown = 18; // ~300 ms cooldown
@@ -540,6 +664,9 @@ export default class RegionScene extends Phaser.Scene {
         this._dropFact(e.sprite.x, e.sprite.y - 30, this.kills);
         this.kills++;
         gameEvents.emit('machineKill', { kills: this.kills, total: STAGE1_FACT_ITEMS.length });
+      } else if (this.regionId === 'stage5') {
+        this.stage5Phase = 'bridge';
+        gameEvents.emit('stage5Progress', { step: 3, message: 'השומר הובס. דרכו על לוח הלחץ כדי להפעיל את הגשר.' });
       }
     }
   }

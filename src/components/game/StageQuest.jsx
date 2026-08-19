@@ -30,6 +30,7 @@ export default function StageQuest() {
   const [quizAnswer, setQuizAnswer] = useState(null);
   const [puzzleOpen, setPuzzleOpen] = useState(false);
   const [stage3Fragments, setStage3Fragments] = useState([]);
+  const [stage5Progress, setStage5Progress] = useState({ step: 0, message: '' });
   const [defeat, setDefeat] = useState(null);
 
   useEffect(() => {
@@ -39,6 +40,7 @@ export default function StageQuest() {
       gameEvents.on('machineKill', d => setKills(d.kills)),
       gameEvents.on('machineFactCollected', d => setFacts(current => [...current, d.item])),
       gameEvents.on('stage3FragmentCollected', d => setStage3Fragments(current => current.some(item => item.id === d.item.id) ? current : [...current, d.item])),
+      gameEvents.on('stage5Progress', setStage5Progress),
       gameEvents.on('stage1QuizReady', () => { setQuizQuestions(pickStage1Questions()); setQuizIndex(0); setQuizAnswer(null); setQuizReady(true); }),
       gameEvents.on('stageConsole', d => {
         if (!d?.stageId || d.stageId === 'stage1') return;
@@ -135,6 +137,13 @@ export default function StageQuest() {
         </div>
     );
     }
+    if (stageId === 'stage5') return (
+      <div dir="rtl" style={trackerBase(accent)}>
+        <div style={{ color: accent, fontWeight: 800, fontSize: '1rem' }}>{stage.emoji} {stage.title}</div>
+        <div style={{ color: '#7fefff', fontSize: '.95rem', fontWeight: 700 }}>{stage5Progress.message || stage.hint}</div>
+        <div style={{ marginTop: '.5rem', fontSize: '.9rem' }}>שלב <b>{Math.min(stage5Progress.step + 1, 4)}/4</b> — AI מציע, אתם בודקים ופועלים.</div>
+      </div>
+    );
     // Stages 2-4 — puzzle open at the console.
     if (puzzleOpen) {
       const puzzleProps = { accent, onSolved: () => gameEvents.emit('machineComplete', { stageId }), onClose: () => { setPuzzleOpen(false); gameEvents.emit('stageConsoleClose'); } };
