@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { Bus, gameEvents } from '../src/game/gameEvents.js';
 import { attackStyleFor, facePlayer } from '../src/game/playerCharacter.js';
 import { nextHealth } from '../src/game/playerHealth.js';
-import { STAGES, STAGE1_AI_FACTS, STAGE1_FACT_ITEMS, STAGE1_QUESTION_POOL, STAGE3_RAG_FRAGMENTS, createAutomationSequence, isStage1QuizAnswerCorrect, matchesAutomationSequence, matchesRagMethod, pickStage1Questions, stageStatus, withCompletedStage } from '../src/lib/stages.js';
+import { STAGES, STAGE1_AI_FACTS, STAGE1_FACT_ITEMS, STAGE1_QUESTION_POOL, STAGE3_RAG_FRAGMENTS, STAGE4_BRIEFS, createAutomationSequence, isStage1QuizAnswerCorrect, matchesAutomationSequence, matchesRagMethod, pickStage1Questions, shuffleStage4Candidates, stageStatus, withCompletedStage } from '../src/lib/stages.js';
 
 const bus = new Bus();
 let delivered = false;
@@ -34,6 +34,12 @@ assert.equal(STAGE3_RAG_FRAGMENTS.length, 3, 'the Stage 3 jump quest needs all t
 assert.equal(matchesRagMethod('rag'), true, 'the Stage 3 console must accept the method assembled from the fragments');
 assert.equal(matchesRagMethod('AI'), false, 'the Stage 3 console must reject an unrelated answer');
 assert.equal(STAGES.find(stage => stage.id === 'stage2').reward.id, 'automation-charm', 'the Stage 2 chest needs a persistent prize');
+assert.equal(STAGE4_BRIEFS.length, 2, 'Stage 4 needs two replayable creative briefs');
+for (const brief of STAGE4_BRIEFS) {
+  assert.equal(brief.candidates.length, 3, `${brief.id} must show three images`);
+  assert.equal(brief.candidates.filter(candidate => candidate.correct).length, 1, `${brief.id} needs exactly one best match`);
+  assert.deepEqual(shuffleStage4Candidates(brief.candidates, () => 0).map(candidate => candidate.id).sort(), brief.candidates.map(candidate => candidate.id).sort(), 'candidate shuffling must preserve every image');
+}
 assert.equal(STAGE1_AI_FACTS.length, 5, 'each Stage 1 creature needs one AI fact drop');
 assert.equal(new Set(STAGE1_AI_FACTS).size, 5, 'Stage 1 fact drops must teach five different facts');
 assert.equal(STAGE1_FACT_ITEMS.length, STAGE1_AI_FACTS.length, 'every AI fact needs a backpack item');

@@ -44,6 +44,50 @@ export function matchesRagMethod(answer) {
   return String(answer).trim().toUpperCase() === 'RAG';
 }
 
+export const STAGE4_BRIEFS = [
+  {
+    id: 'map', title: 'מפת הרפתקה', instruction: 'צרו מפה צבעונית לילדים עם שלושה מסלולים שונים לטירה.',
+    parts: [
+      { id: 'goal', label: '🎯 מטרה', choices: [['צרו מפת הרפתקה שמובילה לטירה', true], ['צרו משהו יפה', false]] },
+      { id: 'audience', label: '👧 קהל', choices: [['לילדים בני 8–12', true], ['לכולם', false]] },
+      { id: 'details', label: '🗺️ פרטים', choices: [['שלושה מסלולים: ירוק בטוח, סגול יצירתי ואדום מסוכן', true], ['הוסיפו כמה פרטים', false]] },
+      { id: 'style', label: '🎨 סגנון', choices: [['פנטזיה צבעונית, ברורה ושמחה', true], ['בסגנון כלשהו', false]] },
+    ],
+    candidates: [
+      { id: 'map-strong', src: '/assets/world/stage4-map-strong.png', correct: true, feedback: 'התמונה מקיימת את המטרה, הקהל, הפרטים והסגנון.' },
+      { id: 'map-missing', src: '/assets/world/stage4-map-missing.png', correct: false, feedback: 'התמונה יפה, אבל חסרים בה שלושת המסלולים הצבעוניים שביקשנו.' },
+      { id: 'map-style', src: '/assets/world/stage4-map-wrong-style.png', correct: false, feedback: 'יש בה מפה ומסלולים, אבל הסגנון הטכני הכהה אינו הפנטזיה הצבעונית שביקשנו.' },
+    ],
+  },
+  {
+    id: 'helper', title: 'עוזר לימודי', instruction: 'צרו רובוט ידידותי לילדים שמארגן רעיונות ללמידה.',
+    parts: [
+      { id: 'goal', label: '🎯 מטרה', choices: [['צרו רובוט שעוזר לארגן רעיונות ללמידה', true], ['צרו רובוט', false]] },
+      { id: 'audience', label: '👧 קהל', choices: [['לילדים בני 8–12', true], ['לכל אדם', false]] },
+      { id: 'details', label: '📚 פרטים', choices: [['כרטיסיות, מחברות ורשימת משימות מסודרת', true], ['שיהיו לידו דברים', false]] },
+      { id: 'style', label: '🎨 סגנון', choices: [['קסום, צבעוני, חם וידידותי', true], ['סגנון חופשי', false]] },
+    ],
+    candidates: [
+      { id: 'helper-strong', src: '/assets/world/stage4-helper-strong.png', correct: true, feedback: 'הרובוט ידידותי, מארגן חומר לימודי ומתאים לסגנון ולקהל.' },
+      { id: 'helper-missing', src: '/assets/world/stage4-helper-missing.png', correct: false, feedback: 'הרובוט ידידותי, אבל הוא אינו מארגן חומר לימודי ואין כרטיסיות או מחברות.' },
+      { id: 'helper-style', src: '/assets/world/stage4-helper-wrong-style.png', correct: false, feedback: 'הרובוט ממיין כרטיסים, אבל הסגנון התעשייתי הקר אינו חם, קסום וידידותי.' },
+    ],
+  },
+];
+
+export function pickStage4Brief(random = Math.random) {
+  return STAGE4_BRIEFS[Math.floor(random() * STAGE4_BRIEFS.length)];
+}
+
+export function shuffleStage4Candidates(candidates, random = Math.random) {
+  const shuffled = [...candidates];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  return shuffled;
+}
+
 // The 4-stage progression. The hub shows one portal per stage; only stage1 is
 // available at the start. Completing a stage unlocks the next one. Status is
 // derived from the player's `completed` array — there is no separate progress
