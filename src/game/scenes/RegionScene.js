@@ -559,12 +559,12 @@ export default class RegionScene extends Phaser.Scene {
     const sources = Phaser.Utils.Array.Shuffle(claim.sources.map(([text, reliable]) => ({ text, reliable })));
     this.bossPedestals = [600, 850, 1100].map((x, index) => {
       const art = this.add.container(x, GROUND_Y - 42).setDepth(11);
-      art.add(this.add.rectangle(0, 0, 150, 72, 0x211735, 0.95).setStrokeStyle(4, 0xc084fc));
+      art.add(this.add.rectangle(0, 0, 190, 100, 0x211735, 0.95).setStrokeStyle(4, 0xc084fc));
       art.add(this.add.text(0, -62, `${index + 1}  [E]`, { fontSize: '24px', fontFamily: 'Arial', fontStyle: 'bold', color: '#fde68a', stroke: '#12091f', strokeThickness: 5 }).setOrigin(0.5));
-      art.add(this.add.text(0, 0, sources[index].text, { fontSize: '13px', fontFamily: 'Arial', align: 'center', color: '#ffffff', wordWrap: { width: 140 } }).setOrigin(0.5));
+      art.add(this.add.text(0, 0, sources[index].text, { fontSize: '14px', fontFamily: 'Arial', align: 'center', color: '#ffffff', wordWrap: { width: 176 } }).setOrigin(0.5));
       return { x, source: sources[index], art };
     });
-    this._emitBossClaim('קראו את שלושת המקורות. עמדו ליד הלוח האמין ולחצו E.');
+    this._emitBossClaim('השוו בין הראיות: מי מציג עובדה שאפשר לבדוק ומי רק טוען או מוכר?');
     this._emitBossHealth();
   }
 
@@ -572,6 +572,7 @@ export default class RegionScene extends Phaser.Scene {
     gameEvents.emit('bossClaim', {
       phase: this.bossPhase + 1,
       claim: this.bossClaims[this.bossPhase].claim,
+      verdict: this.bossClaims[this.bossPhase].verdict,
       sources: this.bossPedestals.map(pedestal => pedestal.source),
       shielded: this.bossShielded,
       hits: this.bossHitsThisPhase,
@@ -590,7 +591,7 @@ export default class RegionScene extends Phaser.Scene {
     this.bossShield.setAlpha(0.15);
     this.bossProjectiles.clear(true, true);
     this._playCue('shield');
-    this._emitBossClaim('נכון! המגן נשאר שבור. התקרבו לבוס ולחצו J או S שלוש פעמים.');
+    this._emitBossClaim(`אימות הושלם: ${this.bossClaims[this.bossPhase].verdict} המגן נשבר — התקרבו ולחצו J או S שלוש פעמים.`);
   }
 
   _telegraphBossProjectile() {

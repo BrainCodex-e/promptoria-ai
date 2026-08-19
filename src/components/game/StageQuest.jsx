@@ -120,10 +120,11 @@ export default function StageQuest() {
         <div style={{ color: accent, fontWeight: 900, fontSize: '1.2rem' }}>{stage.emoji} {stage.title} — סבב {bossHealth.phase}/3</div>
         <div style={{ margin: '.45rem 0', fontSize: '1rem' }}>חיי הבוס: <b>{'♥'.repeat(bossHealth.current)}{'♡'.repeat(bossHealth.max - bossHealth.current)}</b></div>
         {bossClaim && <>
-          <div style={{ color: '#bae6fd', fontWeight: 800, lineHeight: 1.45 }}>למה קוראים? הבוס משתמש בתשובת AI שעלולה להיות שגויה. בחרו מקור שאפשר לסמוך עליו כדי לבדוק אותה ולשבור את המגן.</div>
-          <div style={{ margin: '.5rem 0', padding: '.55rem', border: `2px solid ${bossClaim.shielded ? '#fde68a' : '#22c55e'}`, borderRadius: 8, background: '#06121f', fontSize: '1.08rem', fontWeight: 900, color: bossClaim.shielded ? '#fde68a' : '#86efac' }}>{bossClaim.shielded ? '1. בחרו מקור אמין' : `2. תקפו את הבוס — ${bossClaim.hits}/3 פגיעות`}</div>
+          <div style={{ color: '#bae6fd', fontWeight: 800, lineHeight: 1.45 }}>איך מאמתים? משווים את תשובת ה־AI לראיות שעל שלושת הלוחות ובוחרים בראיה ממקור שאפשר לבדוק.</div>
+          <div style={{ margin: '.5rem 0', padding: '.55rem', border: `2px solid ${bossClaim.shielded ? '#fde68a' : '#22c55e'}`, borderRadius: 8, background: '#06121f', fontSize: '1.08rem', fontWeight: 900, color: bossClaim.shielded ? '#fde68a' : '#86efac' }}>{bossClaim.shielded ? '1. קראו ראיות ובחרו את החזקה' : `2. האימות הושלם — ${bossClaim.hits}/3 פגיעות`}</div>
           <div style={{ color: '#fff', fontWeight: 800 }}>{bossClaim.claim}</div>
           {bossClaim.shielded && <ol style={{ margin: '.45rem 1.2rem .45rem 0', padding: 0 }}>{bossClaim.sources.map((source, index) => <li key={`${bossHealth.phase}-${index}`} style={{ marginBottom: '.35rem' }}><b>לוח {index + 1}:</b> {source.text}</li>)}</ol>}
+          {!bossClaim.shielded && <div style={{ margin: '.5rem 0', padding: '.55rem', background: '#052e16', borderRadius: 8, color: '#bbf7d0', fontWeight: 800 }}>מסקנת הבדיקה: {bossClaim.verdict}</div>}
           <div style={{ color: bossClaim.shielded ? '#fbcfe8' : '#86efac', fontWeight: 800 }}>{bossClaim.feedback}</div>
         </>}
         <div style={{ marginTop: '.55rem', color: '#7fefff', fontWeight: 700 }}>{bossClaim?.shielded ? 'עמדו ליד לוח 1, 2 או 3 ולחצו E · קליע נמוך: קפיצה · קליע גבוה: ↓' : 'לכו ימינה אל הבוס ולחצו J או S · אין מגבלת זמן'}</div>
