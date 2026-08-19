@@ -121,10 +121,16 @@ export const STAGES = [
   },
 ];
 
-export const AUTOMATION_SEQUENCE = [0, 2, 0, 4];
+export function createAutomationSequence(random = Math.random) {
+  const first = Math.floor(random() * 5);
+  const secondChoices = [0, 1, 2, 3, 4].filter(step => step !== first);
+  const second = secondChoices[Math.floor(random() * secondChoices.length)];
+  const lastChoices = secondChoices.filter(step => step !== second);
+  return [first, second, first, lastChoices[Math.floor(random() * lastChoices.length)]];
+}
 
-export function matchesAutomationSequence(code) {
-  return String(code) === AUTOMATION_SEQUENCE.map(step => step + 1).join('');
+export function matchesAutomationSequence(code, sequence) {
+  return String(code) === sequence.map(step => step + 1).join('');
 }
 
 // status: 'completed' | 'available' | 'locked'

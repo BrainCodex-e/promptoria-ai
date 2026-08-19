@@ -38,6 +38,7 @@ export default function PhaserGame({ progress, avatarId, paused, muted, reducedM
   }, [progress]);
   useEffect(() => {
     const game = gameRef.current; if (!game) return;
+    game.input.keyboard.preventDefault = !paused;
     const name = game.registry.get('activeScene') || 'Town';
     const s = game.scene.getScene(name);
     // A paused scene is no longer "isActive", so we must check isPaused() for

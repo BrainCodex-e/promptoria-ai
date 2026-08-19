@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { Bus, gameEvents } from '../src/game/gameEvents.js';
 import { attackStyleFor, facePlayer } from '../src/game/playerCharacter.js';
-import { AUTOMATION_SEQUENCE, STAGES, STAGE1_AI_FACTS, STAGE1_FACT_ITEMS, STAGE1_QUESTION_POOL, STAGE3_RAG_FRAGMENTS, isStage1QuizAnswerCorrect, matchesAutomationSequence, matchesRagMethod, pickStage1Questions, stageStatus, withCompletedStage } from '../src/lib/stages.js';
+import { STAGES, STAGE1_AI_FACTS, STAGE1_FACT_ITEMS, STAGE1_QUESTION_POOL, STAGE3_RAG_FRAGMENTS, createAutomationSequence, isStage1QuizAnswerCorrect, matchesAutomationSequence, matchesRagMethod, pickStage1Questions, stageStatus, withCompletedStage } from '../src/lib/stages.js';
 
 const bus = new Bus();
 let delivered = false;
@@ -23,9 +23,10 @@ assert.equal(openedStage, 'stage2', 'the console event must identify the puzzle 
 
 const returnedProgress = withCompletedStage({ completed: ['stage1'] }, 'stage2');
 assert.equal(stageStatus(returnedProgress.completed, 'stage3'), 'available', 'completing Stage 2 must unlock Stage 3 immediately');
-assert.deepEqual(AUTOMATION_SEQUENCE, [0, 2, 0, 4], 'Stage 2 should use the non-trivial 1, 3, 1, 5 pattern');
-assert.equal(matchesAutomationSequence('1315'), true, 'the Stage 2 chest must accept the observed pattern');
-assert.equal(matchesAutomationSequence('1234'), false, 'the Stage 2 chest must reject a wrong pattern');
+const automationSequence = createAutomationSequence(() => 0);
+assert.deepEqual(automationSequence, [0, 1, 0, 2], 'Stage 2 should generate a readable A-B-A-C pattern');
+assert.equal(matchesAutomationSequence('1213', automationSequence), true, 'the Stage 2 chest must accept the generated pattern');
+assert.equal(matchesAutomationSequence('1234', automationSequence), false, 'the Stage 2 chest must reject a wrong pattern');
 assert.equal(STAGE3_RAG_FRAGMENTS.length, 3, 'the Stage 3 jump quest needs all three RAG fragments');
 assert.equal(matchesRagMethod('rag'), true, 'the Stage 3 console must accept the method assembled from the fragments');
 assert.equal(matchesRagMethod('AI'), false, 'the Stage 3 console must reject an unrelated answer');
