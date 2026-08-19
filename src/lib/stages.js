@@ -110,6 +110,12 @@ export function shuffleStage6Tasks(random = Math.random) {
 
 export function isStage6PlacementCorrect(task, gate) { return task?.gate === gate; }
 
+export function stage6GateForPosition(x) {
+  if (x <= 310) return 'ai';
+  if (x >= 1490) return 'human';
+  return null;
+}
+
 export const BOSS_CLAIMS = [
   { claim: 'מצאנו מידע על כוכבי הלכת. איזה מקור כדאי לפתוח?', sources: [['אתר סוכנות חלל רשמית עם תאריך ומחבר', true], ['הודעה אנונימית שהועברה בקבוצה', false], ['פרסומת שמוכרת טלסקופ', false]] },
   { claim: 'רוצים לבדוק עובדה בניסוי מדעי. איזה מקור חזק יותר?', sources: [['ספר מדע לימודי שמפנה לניסוי', true], ['סרטון קצר בלי מקורות', false], ['תשובת AI בלי קישורים', false]] },

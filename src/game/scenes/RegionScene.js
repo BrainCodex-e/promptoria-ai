@@ -4,7 +4,7 @@ import { input } from '../inputState';
 import { gameEvents } from '../gameEvents';
 import { buildMachineBackground, buildMachineGround, buildMachinePortal, buildMachineEnemies, updateMachineEnemies } from '../machineWorld';
 import { attackReachFor, createPlayer, facePlayer, playCharacterAttack, playPlayerState, syncPlayerVisuals } from '../playerCharacter';
-import { BOSS_CLAIMS, STAGE1_FACT_ITEMS, STAGE3_RAG_FRAGMENTS, isStage6PlacementCorrect, shuffleStage6Tasks, withCompletedStage } from '@/lib/stages';
+import { BOSS_CLAIMS, STAGE1_FACT_ITEMS, STAGE3_RAG_FRAGMENTS, isStage6PlacementCorrect, shuffleStage6Tasks, stage6GateForPosition, withCompletedStage } from '@/lib/stages';
 import { damagePlayer, setupPlayerHealth, syncPlayerHealth } from '../playerHealth';
 
 const WORLD_W = 1800, WORLD_H = 720, GROUND_Y = 580;
@@ -643,7 +643,7 @@ export default class RegionScene extends Phaser.Scene {
     if (object.task && !this.stage6Carried) {
       this.stage6Carried = object;
       object.number.setVisible(false);
-      gameEvents.emit('stage6Progress', { completed: this.stage6Done, message: `נושאים: ${object.task.text}. בחרו שער.` });
+      gameEvents.emit('stage6Progress', { completed: this.stage6Done, message: `נושאים: ${object.task.text}. עברו דרך השער המתאים.` });
       return;
     }
     if (!this.stage6Carried || !['ai', 'human'].includes(object.id)) return;
@@ -769,7 +769,11 @@ export default class RegionScene extends Phaser.Scene {
       this._lastStage5Object = nearest && Math.abs(nearest.x - this.player.x) < 75 ? nearest : null;
     }
     if (this.regionId === 'stage6') {
-      if (this.stage6Carried) this.stage6Carried.sprite.setPosition(this.player.x, this.player.y - 125);
+      if (this.stage6Carried) {
+        this.stage6Carried.sprite.setPosition(this.player.x, this.player.y - 125);
+        const crossedGate = stage6GateForPosition(this.player.x);
+        if (crossedGate) this._interactStage6(this.stage6Gates.find(gate => gate.id === crossedGate));
+      }
       const candidates = this.stage6Carried ? this.stage6Gates : this.stage6Crystals.filter(crystal => !crystal.placed);
       if (this.stage6Done === this.stage6Crystals.length) candidates.push(this.stage6Seal);
       const nearest = candidates.reduce((best, object) => Math.abs(object.x - this.player.x) < Math.abs((best?.x ?? Infinity) - this.player.x) ? object : best, null);
