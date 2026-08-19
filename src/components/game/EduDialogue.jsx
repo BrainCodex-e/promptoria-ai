@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useGame } from './GameProvider';
-import { WG_EDU_QUESTS, CONCEPTS, currentEduQuest, currentEduStep, objectiveMet, objectiveStatus } from '@/lib/curriculum';
+import { CONCEPTS, currentEduQuest, currentEduStep, objectiveMet, objectiveStatus } from '@/lib/curriculum';
 
 // Forest Guide (דאטה) educational dialogue engine. Drives the teach → question →
 // gameplay → apply → feedback → turn-in flow from the quest step data. Wrong

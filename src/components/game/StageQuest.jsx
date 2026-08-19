@@ -16,7 +16,7 @@ const h = { color: '#7fefff', fontWeight: 800, margin: '.65rem 0 .2rem', fontSiz
 const p = { margin: '.35rem 0', lineHeight: 1.6, fontSize: '1.04rem' };
 const tag = (accent) => ({ display: 'inline-block', background: accent, color: '#1a1208', fontWeight: 800, borderRadius: 4, padding: '0 .4rem', fontSize: '.78rem', marginLeft: '.3rem' });
 
-const trackerBase = (accent) => ({ position: 'absolute', top: 82, left: '.65rem', zIndex: 22, pointerEvents: 'none', background: 'linear-gradient(#0e1a2a,#14203a)', border: `3px solid ${accent}`, borderRadius: 10, boxShadow: `0 0 14px ${accent}55`, padding: '.7rem 1rem', color: '#eaf6ff', fontFamily: 'Rubik, Arial', minWidth: 285 });
+const trackerBase = (accent) => ({ position: 'absolute', top: 105, left: '.65rem', zIndex: 22, pointerEvents: 'none', background: 'linear-gradient(#0e1a2a,#14203a)', border: `3px solid ${accent}`, borderRadius: 10, boxShadow: `0 0 14px ${accent}55`, padding: '.85rem 1.1rem', color: '#eaf6ff', fontFamily: 'Rubik, Arial', minWidth: 310 });
 
 export default function StageQuest() {
   const [active, setActive] = useState(false);

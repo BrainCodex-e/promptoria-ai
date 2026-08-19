@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { Bus, gameEvents } from '../src/game/gameEvents.js';
 import { attackStyleFor, facePlayer } from '../src/game/playerCharacter.js';
-import { nextHealth } from '../src/game/playerHealth.js';
+import { canOfferAssist, maxHealthFor, nextHealth } from '../src/game/playerHealth.js';
 import { BOSS_CLAIMS, STAGES, STAGE1_AI_FACTS, STAGE1_FACT_ITEMS, STAGE1_QUESTION_POOL, STAGE3_RAG_FRAGMENTS, STAGE4_BRIEFS, STAGE6_TASKS, bossStatus, createAutomationSequence, isStage1QuizAnswerCorrect, isStage6PlacementCorrect, matchesAutomationSequence, matchesRagMethod, pickStage1Questions, shuffleStage4Candidates, shuffleStage6Tasks, stageStatus, withCompletedStage } from '../src/lib/stages.js';
 
 const bus = new Bus();
@@ -15,6 +15,10 @@ console.error = originalError;
 assert.equal(delivered, true, 'a stale scene must not block the current mission listener');
 assert.equal(nextHealth(3), 2, 'damage must remove one heart');
 assert.equal(nextHealth(0), 0, 'health must never become negative');
+assert.equal(maxHealthFor(false), 3, 'standard mode must use three hearts');
+assert.equal(maxHealthFor(true), 5, 'assistance mode must use five hearts');
+assert.equal(canOfferAssist(1), false, 'assistance must stay hidden after one defeat');
+assert.equal(canOfferAssist(2), true, 'assistance must appear after two defeats');
 
 const reloadedEvents = (await import('../src/game/gameEvents.js?hmr-check')).gameEvents;
 assert.equal(reloadedEvents, gameEvents, 'hot reload must keep one shared event bus');

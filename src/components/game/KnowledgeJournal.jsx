@@ -1,7 +1,7 @@
 import React from 'react';
 import { useGame } from './GameProvider';
 import { CONCEPTS, CONCEPT_ORDER, KNOWLEDGE_LABEL } from '@/lib/curriculum';
-import { Lock, Check, BookOpen } from 'lucide-react';
+import { Lock, BookOpen } from 'lucide-react';
 
 // Knowledge journal — lists every concept in the AI learning path. Concepts the
 // player has been introduced to show their lesson entry (short explanation +

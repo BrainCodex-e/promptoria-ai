@@ -99,10 +99,14 @@ export default class RegionScene extends Phaser.Scene {
         gameEvents.on('roomRetry', d => {
           if (d?.stageId !== this.regionId) return;
           this.registry.set(`assist:${this.regionId}`, !!d.assisted);
+          this.retrying = true;
           this.scene.restart({ regionId: this.regionId, avatar: this.avatar, progress: this.progress });
         }),
       ];
-      this.events.on('shutdown', () => { (this._machineListeners || []).forEach(o => o()); gameEvents.emit('machineExit'); });
+      this.events.on('shutdown', () => {
+        (this._machineListeners || []).forEach(o => o());
+        if (!this.retrying) gameEvents.emit('machineExit');
+      });
     }
 
     if (this.isStage) { this.cameras.main.setZoom(1.0); }
@@ -436,7 +440,7 @@ export default class RegionScene extends Phaser.Scene {
     if (!gate?.body.active) return;
     gate.body.destroy();
     this.tweens.add({ targets: gate.art, alpha: 0, duration: 250, onComplete: () => gate.art.destroy() });
-    this._playBlip(760);
+    this._playCue('switch');
   }
 
   _touchStage5Path(zone) {
@@ -483,7 +487,7 @@ export default class RegionScene extends Phaser.Scene {
         gameEvents.emit('stage5Progress', { step: 1, message: 'הסדר לא התאים לדפוס. בדקו שוב את ההצעה לפני שפועלים.' });
         return;
       }
-      this.stage5SwitchesDone.push(object.id); object.art.setAlpha(0.5); this._playBlip(620);
+      this.stage5SwitchesDone.push(object.id); object.art.setAlpha(0.5); this._playCue('switch');
       if (this.stage5SwitchesDone.length === 2) {
         this.stage5Phase = 'guard'; this._openStage5Gate(this.stage5Gate2);
         gameEvents.emit('stage5Progress', { step: 2, message: 'הדרך פתוחה. הביסו את השומר בעזרת J או S.' });
@@ -569,7 +573,7 @@ export default class RegionScene extends Phaser.Scene {
     this.bossShielded = false;
     this.bossShield.setAlpha(0.15);
     this.bossProjectiles.clear(true, true);
-    this._playBlip(920);
+    this._playCue('shield');
     gameEvents.emit('bossClaim', { phase: this.bossPhase + 1, claim: this.bossClaims[this.bossPhase].claim, sources: this.bossPedestals.map(p => p.source), feedback: 'מקור חזק! המגן נשבר ל־8 שניות — פגעו שלוש פעמים ב־J או S.' });
     this.bossWindowTimer?.remove(false);
     this.bossWindowTimer = this.time.delayedCall(8000, () => {
@@ -623,6 +627,7 @@ export default class RegionScene extends Phaser.Scene {
     this.locked = true; this.bossProjectileTimer?.remove(false); this.bossWindowTimer?.remove(false);
     this.bossProjectiles.clear(true, true); this.bossShield.setVisible(false);
     this.tweens.add({ targets: this.boss, alpha: 0, y: this.boss.y - 80, duration: 700 });
+    this._playCue('victory');
     gameEvents.emit('bossComplete', { reward: 'truth-lens' });
   }
 
@@ -655,7 +660,7 @@ export default class RegionScene extends Phaser.Scene {
       return;
     }
     crystal.placed = true; crystal.sprite.destroy(); crystal.number.destroy(); this.stage6Carried = null; this.stage6Done++;
-    this._playBlip(780);
+    this._playCue('correct');
     gameEvents.emit('stage6Progress', { completed: this.stage6Done, message: `נכון: ${crystal.task.explanation}` });
     if (this.stage6Done === this.stage6Crystals.length) {
       this.stage6Seal.art.setVisible(true);
@@ -902,6 +907,24 @@ export default class RegionScene extends Phaser.Scene {
       g.gain.setValueAtTime(0.06, ac.currentTime);
       g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.12);
       o.start(); o.stop(ac.currentTime + 0.12);
+    } catch (e) {}
+  }
+
+  _playCue(name) {
+    if (this.muted) return;
+    const patterns = {
+      damage: [[150, 0], [105, 0.08]], switch: [[440, 0], [660, 0.09]],
+      correct: [[620, 0], [820, 0.08]], shield: [[520, 0], [920, 0.1]],
+      victory: [[523, 0], [659, 0.12], [784, 0.24]],
+    };
+    try {
+      const ac = this._ac || (this._ac = new (window.AudioContext || window.webkitAudioContext)());
+      (patterns[name] || []).forEach(([freq, delay]) => {
+        const o = ac.createOscillator(), g = ac.createGain(), start = ac.currentTime + delay;
+        o.frequency.value = freq; o.type = 'square'; o.connect(g); g.connect(ac.destination);
+        g.gain.setValueAtTime(0.055, start); g.gain.exponentialRampToValueAtTime(0.001, start + 0.1);
+        o.start(start); o.stop(start + 0.1);
+      });
     } catch (e) {}
   }
 }
