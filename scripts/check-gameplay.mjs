@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { Bus, gameEvents } from '../src/game/gameEvents.js';
 import { attackStyleFor, facePlayer } from '../src/game/playerCharacter.js';
+import { nextHealth } from '../src/game/playerHealth.js';
 import { STAGES, STAGE1_AI_FACTS, STAGE1_FACT_ITEMS, STAGE1_QUESTION_POOL, STAGE3_RAG_FRAGMENTS, createAutomationSequence, isStage1QuizAnswerCorrect, matchesAutomationSequence, matchesRagMethod, pickStage1Questions, stageStatus, withCompletedStage } from '../src/lib/stages.js';
 
 const bus = new Bus();
@@ -12,6 +13,8 @@ console.error = () => {};
 bus.emit('missionStart', { stageId: 'stage2' });
 console.error = originalError;
 assert.equal(delivered, true, 'a stale scene must not block the current mission listener');
+assert.equal(nextHealth(3), 2, 'damage must remove one heart');
+assert.equal(nextHealth(0), 0, 'health must never become negative');
 
 const reloadedEvents = (await import('../src/game/gameEvents.js?hmr-check')).gameEvents;
 assert.equal(reloadedEvents, gameEvents, 'hot reload must keep one shared event bus');

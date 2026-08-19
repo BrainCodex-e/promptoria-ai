@@ -3,7 +3,7 @@ import { useGame } from './GameProvider';
 import { avatars } from '@/lib/gameData';
 import { STAGES, stageStatus } from '@/lib/stages';
 
-export default function GameHUD({ nearby, playerX, onOpen }) {
+export default function GameHUD({ nearby, playerX, health, onOpen }) {
   const game = useGame();
   const avatar = avatars.find(a => a.id === (game.player.avatarId === 'fairy' ? 'archer' : game.player.avatarId)) || avatars[0];
   const completed = game.player.completed || [];
@@ -29,6 +29,7 @@ export default function GameHUD({ nearby, playerX, onOpen }) {
           <span className="hud-avatar">{avatar.emoji}</span>
           <div>
             <b>{avatar.label}</b>
+            <div aria-label={`חיים ${health.current} מתוך ${health.max}`} style={{ color: '#fb7185', fontSize: '1.15rem', letterSpacing: '.08rem', lineHeight: 1 }}>{'♥'.repeat(health.current)}{'♡'.repeat(health.max - health.current)}</div>
             <div className="xp-wrap"><span>דרגה {game.level}</span><div className="xp-track"><i style={{ width: game.xpPct + '%' }} /></div></div>
           </div>
         </div>

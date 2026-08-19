@@ -25,6 +25,7 @@ export default function Home() {
   const [playerX, setPlayerX] = useState(220);
   const [toast, setToast] = useState(null);
   const [subtitle, setSubtitle] = useState(null);
+  const [health, setHealth] = useState({ current: 3, max: 3 });
   // Centralized game state machine. The Phaser scene is paused whenever this
   // is not "playing", and player controls are only enabled when it is "playing".
   // playing   → hub/mission runs, controls live
@@ -44,6 +45,7 @@ export default function Home() {
       gameEvents.on('nearby', setNearby),
       gameEvents.on('player', d => setPlayerX(d.x)),
       gameEvents.on('subtitle', s => setSubtitle({ text: s, t: Date.now() })),
+      gameEvents.on('playerHealth', setHealth),
       // Educational quest chain — world events drive gameplay progress.
       gameEvents.on('kill', d => {
         game.eduGameplayKill(d.type);
@@ -127,7 +129,7 @@ export default function Home() {
   return (
     <div className="game-root" dir="rtl">
       <PhaserGame progress={progress} avatarId={game.player.avatarId} paused={paused} muted={game.player.settings.muted} reducedMotion={game.player.settings.reducedMotion} />
-      <GameHUD nearby={nearby} playerX={playerX} onOpen={setOverlay} />
+      <GameHUD nearby={nearby} playerX={playerX} health={health} onOpen={setOverlay} />
       <WhisperingGroveQuestTracker />
       <StageQuest />
       <TouchControls />

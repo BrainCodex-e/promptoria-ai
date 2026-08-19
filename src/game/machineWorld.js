@@ -62,11 +62,11 @@ export function buildMachineEnemies(scene) {
   });
 }
 
-export function updateMachineEnemies(slimes) {
+export function updateMachineEnemies(slimes, speedScale = 1) {
   slimes.forEach(s => {
     if (!s.alive || !s.sprite.active) return;
     const sp = s.sprite;
-    sp.setVelocityX(s.dir * 40);
+    sp.setVelocityX(s.dir * 40 * speedScale);
     sp.flipX = s.dir > 0;
     if (sp.x < s.x0 - s.range) s.dir = 1;
     if (sp.x > s.x0 + s.range) s.dir = -1;

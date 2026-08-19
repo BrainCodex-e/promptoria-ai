@@ -5,6 +5,7 @@ import { gameEvents } from '../gameEvents';
 import { buildMachineBackground, buildMachineGround, buildMachinePortal, buildMachineEnemies, updateMachineEnemies } from '../machineWorld';
 import { createPlayer, facePlayer, playCharacterAttack, playPlayerState, syncPlayerVisuals } from '../playerCharacter';
 import { STAGE1_FACT_ITEMS, STAGE3_RAG_FRAGMENTS, withCompletedStage } from '@/lib/stages';
+import { damagePlayer, setupPlayerHealth, syncPlayerHealth } from '../playerHealth';
 
 const WORLD_W = 1800, WORLD_H = 720, GROUND_Y = 580;
 const NPC_SPRITES = ['creature_snail', 'creature_bee', 'npc_boar'];
@@ -66,6 +67,10 @@ export default class RegionScene extends Phaser.Scene {
       this._buildPlayer();
       this.physics.add.collider(this.player, this.platforms);
     }
+    if (this.isStage) {
+      setupPlayerHealth(this, this.regionId);
+      this._wireStageDamage();
+    }
 
     this.cursors = this.input.keyboard.createCursorKeys();
     this.keys = this.input.keyboard.addKeys('A,D,E,S,SPACE');
@@ -84,6 +89,11 @@ export default class RegionScene extends Phaser.Scene {
           if (this.scene.isPaused()) this.scene.resume();
           const progress = withCompletedStage(this.progress, this.regionId);
           this.scene.start('Town', { avatar: this.avatar, progress, fromRegion: this.regionId });
+        }),
+        gameEvents.on('roomRetry', d => {
+          if (d?.stageId !== this.regionId) return;
+          this.registry.set(`assist:${this.regionId}`, !!d.assisted);
+          this.scene.restart({ regionId: this.regionId, avatar: this.avatar, progress: this.progress });
         }),
       ];
       this.events.on('shutdown', () => { (this._machineListeners || []).forEach(o => o()); gameEvents.emit('machineExit'); });
@@ -334,6 +344,8 @@ export default class RegionScene extends Phaser.Scene {
       this.platforms.add(body);
     });
     this.stage3Collected = [];
+    this.stage3Safe = { x: 300, y: 600 };
+    this.stage3SafePoints = [[300, 600], [420, 489], [650, 399], [880, 319], [1110, 399], [1360, 319]];
     this.stage3Fragments = this.physics.add.group({ allowGravity: false, immovable: true });
     [[420, 460], [880, 290], [1360, 290]].forEach(([x, y], index) => {
       const fragment = this.stage3Fragments.create(x, y, 'item_key', 0).setScale(2.8).setDepth(12);
@@ -341,6 +353,32 @@ export default class RegionScene extends Phaser.Scene {
       fragment.play('key_spin');
     });
     this.physics.add.overlap(this.player, this.stage3Fragments, (_player, fragment) => this._collectStage3Fragment(fragment));
+
+    this.stage3Hazards = this.physics.add.staticGroup();
+    [535, 765, 1240].forEach(x => {
+      const art = this.add.graphics().setDepth(9).fillStyle(0xfb7185, 1);
+      for (let dx = -42; dx < 42; dx += 21) art.fillTriangle(x + dx, 600, x + dx + 10, 570, x + dx + 20, 600);
+      this.stage3Hazards.add(this.physics.add.staticImage(x, 585, 'pixel').setDisplaySize(84, 30).setVisible(false).refreshBody());
+    });
+
+    this.stage3Energy = this.physics.add.group({ allowGravity: false, immovable: true });
+    [[770, 470, 120, 0], [1160, 300, 0, 120]].forEach(([x, y, dx, dy]) => {
+      const orb = this.stage3Energy.create(x, y, 'item_gem', 0).setScale(3.2).setTint(0xfb7185).setDepth(12).play('gem_spin');
+      this.tweens.add({ targets: orb, x: x + dx, y: y + dy, duration: this.registry.get('assist:stage3') ? 2400 : 1800, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    });
+
+    this.enemies = [[650, 399], [1110, 399]].map(([x, y]) => {
+      const sprite = this.physics.add.sprite(x, y, 'creature_snail').setOrigin(0.5, 1).setScale(1.7).setDepth(11).play('snail_walk');
+      sprite.body.setSize(40, 28).setOffset(4, 4);
+      this.physics.add.collider(sprite, this.platforms);
+      return { sprite, x0: x, range: 38, dir: 1, hp: 1, alive: true, baseScale: 1.7 };
+    });
+  }
+
+  _wireStageDamage() {
+    (this.enemies || []).forEach(enemy => this.physics.add.overlap(this.player, enemy.sprite, () => damagePlayer(this, enemy.sprite.x, this.regionId === 'stage3' ? this.stage3Safe : null)));
+    if (this.stage3Hazards) this.physics.add.overlap(this.player, this.stage3Hazards, (_player, hazard) => damagePlayer(this, hazard.x, this.stage3Safe));
+    if (this.stage3Energy) this.physics.add.overlap(this.player, this.stage3Energy, (_player, hazard) => damagePlayer(this, hazard.x, this.stage3Safe));
   }
 
   _collectStage3Fragment(fragment) {
@@ -391,6 +429,12 @@ export default class RegionScene extends Phaser.Scene {
     else if (Math.abs(this.player.body.velocity.x) > 5) next = 'run';
     playPlayerState(this.player, next);
     syncPlayerVisuals(this.player);
+    syncPlayerHealth(this);
+
+    if (this.regionId === 'stage3' && onGround) {
+      const safe = this.stage3SafePoints.find(([x, y]) => Math.abs(this.player.x - x) < 65 && Math.abs(this.player.y - y) < 35);
+      if (safe) this.stage3Safe = { x: safe[0], y: safe[1] };
+    }
 
     if (!this.locked && onGround && left !== right) {
       this.dustSprite.setPosition(this.player.x, this.player.y);
@@ -416,7 +460,10 @@ export default class RegionScene extends Phaser.Scene {
     if (input.swing) { this._attack(); input.swing = false; }
     if (this.regionId === 'stage1') {
       if (this.attackCooldown > 0) this.attackCooldown--;
-      updateMachineEnemies(this.enemies);
+      updateMachineEnemies(this.enemies, this.playerHealth?.assisted ? 0.75 : 1);
+    } else if (this.regionId === 'stage3') {
+      if (this.attackCooldown > 0) this.attackCooldown--;
+      updateMachineEnemies(this.enemies, this.playerHealth?.assisted ? 0.75 : 1);
     }
     // Stages 2-4: track console proximity so the HUD/E prompt reflects it.
     if (this.isStage && this.regionId !== 'stage1') {
@@ -461,7 +508,7 @@ export default class RegionScene extends Phaser.Scene {
 
   // ── Machine World combat (J / S = slash) ───────────────────────────────────
   _attack() {
-    if (this.regionId !== 'stage1') { this._swing(); return; }
+    if (!['stage1', 'stage3'].includes(this.regionId)) { this._swing(); return; }
     if (this.locked || this.attacking || this.attackCooldown > 0) return;
     this.attacking = true;
     this.attackCooldown = 18; // ~300 ms cooldown
@@ -489,9 +536,11 @@ export default class RegionScene extends Phaser.Scene {
       this._playBlip(700);
       this.tweens.add({ targets: e.sprite, alpha: 0, scaleX: 0.2, scaleY: 0.2, duration: 300, onComplete: () => e.sprite.destroy() });
       this._floatText(e.sprite.x, e.sprite.y - 50, '-1', '#fde047');
-      this._dropFact(e.sprite.x, e.sprite.y - 30, this.kills);
-      this.kills++;
-      gameEvents.emit('machineKill', { kills: this.kills, total: STAGE1_FACT_ITEMS.length });
+      if (this.regionId === 'stage1') {
+        this._dropFact(e.sprite.x, e.sprite.y - 30, this.kills);
+        this.kills++;
+        gameEvents.emit('machineKill', { kills: this.kills, total: STAGE1_FACT_ITEMS.length });
+      }
     }
   }
 
