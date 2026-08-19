@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { Bus, gameEvents } from '../src/game/gameEvents.js';
 import { attackReachFor, attackStyleFor, facePlayer } from '../src/game/playerCharacter.js';
 import { canOfferAssist, maxHealthFor, nextHealth } from '../src/game/playerHealth.js';
-import { BOSS_CLAIMS, STAGES, STAGE1_AI_FACTS, STAGE1_FACT_ITEMS, STAGE1_QUESTION_POOL, STAGE3_RAG_FRAGMENTS, STAGE4_BRIEFS, STAGE6_TASKS, bossStatus, createAutomationSequence, isStage1QuizAnswerCorrect, isStage6PlacementCorrect, matchesAutomationSequence, matchesRagMethod, pickStage1Questions, shuffleStage6Tasks, stage4ResultFor, stageStatus, withCompletedStage } from '../src/lib/stages.js';
+import { BOSS_CLAIMS, STAGES, STAGE1_AI_FACTS, STAGE1_FACT_ITEMS, STAGE1_QUESTION_POOL, STAGE3_RAG_FRAGMENTS, STAGE4_BRIEFS, STAGE6_TASKS, bossStatus, createAutomationSequence, isStage1QuizAnswerCorrect, isStage6PlacementCorrect, matchesAutomationSequence, matchesRagMethod, pickStage1Questions, shuffleStage6Tasks, stage4ResultFor, stage6GateForPosition, stageStatus, withCompletedStage } from '../src/lib/stages.js';
 
 const bus = new Bus();
 let delivered = false;
@@ -55,6 +55,9 @@ assert.equal(STAGE6_TASKS.filter(task => task.gate === 'ai').length, 3, 'Stage 6
 assert.equal(STAGE6_TASKS.filter(task => task.gate === 'human').length, 3, 'Stage 6 needs three human-decision tasks');
 assert.equal(isStage6PlacementCorrect(STAGE6_TASKS[0], 'ai'), true, 'an AI-help task must accept the AI gate');
 assert.equal(isStage6PlacementCorrect(STAGE6_TASKS[3], 'ai'), false, 'a human-decision task must reject the AI gate');
+assert.equal(stage6GateForPosition(300), 'ai', 'walking through the left gate must submit without a proximity event');
+assert.equal(stage6GateForPosition(900), null, 'the arena center must not submit a carried crystal');
+assert.equal(stage6GateForPosition(1500), 'human', 'walking through the right gate must submit without a proximity event');
 assert.equal(BOSS_CLAIMS.length >= 6, true, 'the boss needs a pool of at least six claims');
 for (const claim of BOSS_CLAIMS) {
   assert.equal(claim.sources.length, 3, 'each boss claim needs three evidence pedestals');
