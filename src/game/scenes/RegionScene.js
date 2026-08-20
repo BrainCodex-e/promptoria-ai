@@ -4,7 +4,7 @@ import { input } from '../inputState';
 import { gameEvents } from '../gameEvents';
 import { buildMachineBackground, buildMachineGround, buildMachinePortal, buildMachineEnemies, updateMachineEnemies } from '../machineWorld';
 import { attackReachFor, bossAttackConnects, createPlayer, facePlayer, playCharacterAttack, playPlayerState, setPlayerCrouching, syncPlayerVisuals } from '../playerCharacter';
-import { BOSS_CLAIMS, STAGE1_FACT_ITEMS, STAGE3_RAG_FRAGMENTS, isStage6PlacementCorrect, shuffleStage6Tasks, stage6GateForPosition, withCompletedStage } from '@/lib/stages';
+import { BOSS_CLAIMS, STAGE1_FACT_ITEMS, STAGE3_RAG_FRAGMENTS, isStage6PlacementCorrect, shuffleStage6Tasks, stage6GateForPosition } from '@/lib/stages';
 import { damagePlayer, setupPlayerHealth, syncPlayerHealth } from '../playerHealth';
 
 const WORLD_W = 1800, WORLD_H = 720, GROUND_Y = 580;
@@ -87,27 +87,7 @@ export default class RegionScene extends Phaser.Scene {
     this.input.keyboard.on('keydown-J', () => this._attack());
 
     if (this.isStage) {
-      this._machineListeners = [
-        // Continue after the debrief → leave the mission and return to the hub.
-        // This stops the Region scene (triggering shutdown → machineExit) and
-        // starts Town fresh, so the player is back in a live, controllable hub.
-        gameEvents.on('machineContinue', () => {
-          this.locked = false;
-          if (this.scene.isPaused()) this.scene.resume();
-          const progress = this.isBoss ? { ...this.progress, bossDone: true } : withCompletedStage(this.progress, this.regionId);
-          this.scene.start('Town', { avatar: this.avatar, progress, fromRegion: this.regionId });
-        }),
-        gameEvents.on('roomRetry', d => {
-          if (d?.stageId !== this.regionId) return;
-          this.registry.set(`assist:${this.regionId}`, !!d.assisted);
-          this.retrying = true;
-          this.scene.restart({ regionId: this.regionId, avatar: this.avatar, progress: this.progress });
-        }),
-      ];
-      this.events.on('shutdown', () => {
-        (this._machineListeners || []).forEach(o => o());
-        if (!this.retrying) gameEvents.emit('machineExit');
-      });
+      this.events.once('shutdown', () => { if (!this.retrying) gameEvents.emit('machineExit'); });
     }
 
     if (this.isStage) { this.cameras.main.setZoom(1.0); }

@@ -5,6 +5,8 @@ import TownScene from './scenes/TownScene';
 import RegionScene from './scenes/RegionScene';
 import MapScene from './scenes/MapScene';
 import { avatars } from '@/lib/gameData';
+import { gameEvents } from './gameEvents';
+import { continueRegionScene, retryRegionScene } from './regionFlow';
 
 export default function PhaserGame({ progress, avatarId, paused, muted, reducedMotion }) {
   const ref = useRef(null);
@@ -29,6 +31,15 @@ export default function PhaserGame({ progress, avatarId, paused, muted, reducedM
     game.scene.start('Boot');
     gameRef.current = game;
     return () => { game.destroy(true); gameRef.current = null; };
+  }, []);
+  useEffect(() => {
+    const game = gameRef.current; if (!game) return;
+    const region = () => game.scene.getScene('Region');
+    const offs = [
+      gameEvents.on('machineContinue', () => continueRegionScene(region())),
+      gameEvents.on('roomRetry', request => retryRegionScene(region(), request)),
+    ];
+    return () => offs.forEach(off => off());
   }, []);
   useEffect(() => {
     const game = gameRef.current; if (!game) return;

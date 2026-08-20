@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { Bus, gameEvents } from '../src/game/gameEvents.js';
 import { attackReachFor, attackStyleFor, bossAttackConnects, defineCharacterAnimations, facePlayer, setPlayerCrouching } from '../src/game/playerCharacter.js';
 import { canOfferAssist, maxHealthFor, nextHealth } from '../src/game/playerHealth.js';
+import { continueRegionScene, retryRegionScene } from '../src/game/regionFlow.js';
 import { BOSS_CLAIMS, STAGES, STAGE1_AI_FACTS, STAGE1_FACT_ITEMS, STAGE1_QUESTION_POOL, STAGE3_RAG_FRAGMENTS, STAGE4_BRIEFS, STAGE5_REVIEW, STAGE6_TASKS, bossStatus, createAutomationSequence, isStage1QuizAnswerCorrect, isStage5ReviewAnswerCorrect, isStage6PlacementCorrect, matchesAutomationSequence, matchesRagMethod, pickStage1Questions, shuffleStage6Tasks, stage4ResultFor, stage6GateForPosition, stageStatus, withCompletedStage } from '../src/lib/stages.js';
 
 const bus = new Bus();
@@ -13,6 +14,22 @@ console.error = () => {};
 bus.emit('missionStart', { stageId: 'stage2' });
 console.error = originalError;
 assert.equal(delivered, true, 'a stale scene must not block the current mission listener');
+
+const flowCalls = [];
+const flowScene = {
+  regionId: 'stage1', isBoss: false, avatar: { id: 'wizard' }, progress: { completed: [] }, locked: true,
+  registry: { set: (...args) => flowCalls.push(['registry', ...args]) },
+  scene: {
+    isActive: () => false, isPaused: () => true,
+    resume: () => flowCalls.push(['resume']),
+    start: (...args) => flowCalls.push(['start', ...args]),
+    restart: (...args) => flowCalls.push(['restart', ...args]),
+  },
+};
+assert.equal(continueRegionScene(flowScene), true, 'Continue must work while the completed Region scene is paused');
+assert.equal(flowCalls.some(call => call[0] === 'start' && call[1] === 'Town' && call[2].progress.completed.includes('stage1')), true, 'Continue must return to Town with Stage 1 completed');
+assert.equal(retryRegionScene({ ...flowScene, regionId: 'stage3' }, { stageId: 'stage3', assisted: false }), true, 'Stage 3 retry must restart a paused Region scene');
+assert.equal(flowCalls.some(call => call[0] === 'restart' && call[1].regionId === 'stage3'), true, 'Retry must rebuild Stage 3 from its initial state');
 assert.equal(nextHealth(3), 2, 'damage must remove one heart');
 assert.equal(nextHealth(0), 0, 'health must never become negative');
 assert.equal(maxHealthFor(false), 3, 'standard mode must use three hearts');
