@@ -50,6 +50,7 @@ export default function StageQuest() {
       gameEvents.on('stage6Progress', setStage6Progress),
       gameEvents.on('bossClaim', setBossClaim),
       gameEvents.on('bossHealth', setBossHealth),
+      gameEvents.on('bossInstructions', () => { setActive(true); setStageId('boss'); setBossClaim(null); setBossHealth({ current: 9, max: 9, phase: 1 }); setPhase('bossIntro'); }),
       gameEvents.on('bossComplete', () => setPhase('complete')),
       gameEvents.on('stage1QuizReady', () => { setQuizQuestions(pickStage1Questions()); setQuizIndex(0); setQuizAnswer(null); setQuizReady(true); }),
       gameEvents.on('stageConsole', d => {
@@ -88,17 +89,26 @@ export default function StageQuest() {
       <div style={card(accent)}>
         <div style={{ fontSize: '1.7rem', fontWeight: 900, color: accent }}>{stage.emoji} {stage.title}</div>
         <div style={{ color: '#7fefff', fontWeight: 700, marginBottom: '.5rem' }}>{stage.subtitle}</div>
-        {stage.brief.map((b, i) => (
+        {(stageId === 'boss' ? [{ tag: 'שער הבוס', text: 'היכנסו לזירה. הקרב יישאר מושהה עד שתקראו את ההוראות ותלחצו להתחלה.' }] : stage.brief).map((b, i) => (
           <div key={i}>
             <div style={h}><span style={tag(accent)}>{b.tag}</span></div>
             <p style={p}>{b.text}</p>
           </div>
         ))}
         <div style={{ textAlign: 'center', marginTop: '.9rem' }}>
-          <button style={btn(accent)} onClick={() => { setPhase('idle'); gameEvents.emit('missionStart', { stageId }); }}>התחילו משימה ←</button>
+          <button style={btn(accent)} onClick={() => { setPhase('idle'); gameEvents.emit('missionStart', { stageId }); }}>{stageId === 'boss' ? 'היכנסו לזירה ←' : 'התחילו משימה ←'}</button>
         </div>
       </div>
     </div>
+  );
+
+  if (phase === 'bossIntro') return (
+    <div style={overlay} dir="rtl"><div style={card(accent)}>
+      <div style={{ fontSize: '1.7rem', fontWeight: 900, color: accent }}>🦉 לפני שהקרב מתחיל</div>
+      <p style={p}>הקרב עדיין מושהה. כך מביסים את שומר ההזיות:</p>
+      {stage.brief.map((item, index) => <p key={index} style={p}><b style={{ color: '#fde68a' }}>{item.tag}:</b> {item.text}</p>)}
+      <div style={{ textAlign: 'center', marginTop: '.9rem' }}><button style={btn(accent)} onClick={() => { setPhase('active'); gameEvents.emit('bossStart'); }}>הבנתי — התחילו קרב ←</button></div>
+    </div></div>
   );
 
   if (phase === 'complete') return (

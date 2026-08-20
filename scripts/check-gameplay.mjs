@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { Bus, gameEvents } from '../src/game/gameEvents.js';
 import { attackReachFor, attackStyleFor, bossAttackConnects, defineCharacterAnimations, facePlayer, setPlayerCrouching } from '../src/game/playerCharacter.js';
 import { canOfferAssist, maxHealthFor, nextHealth } from '../src/game/playerHealth.js';
-import { continueRegionScene, retryRegionScene } from '../src/game/regionFlow.js';
+import { continueRegionScene, retryRegionScene, startBossScene } from '../src/game/regionFlow.js';
 import { BOSS_CLAIMS, STAGES, STAGE1_AI_FACTS, STAGE1_FACT_ITEMS, STAGE1_QUESTION_POOL, STAGE3_RAG_FRAGMENTS, STAGE4_BRIEFS, STAGE5_REVIEW, STAGE6_TASKS, bossStatus, createAutomationSequence, isStage1QuizAnswerCorrect, isStage5ReviewAnswerCorrect, isStage6PlacementCorrect, matchesAutomationSequence, matchesRagMethod, pickStage1Questions, shuffleStage6Tasks, stage4ResultFor, stage6GateForPosition, stageStatus, withCompletedStage } from '../src/lib/stages.js';
 
 const bus = new Bus();
@@ -30,6 +30,12 @@ assert.equal(continueRegionScene(flowScene), true, 'Continue must work while the
 assert.equal(flowCalls.some(call => call[0] === 'start' && call[1] === 'Town' && call[2].progress.completed.includes('stage1')), true, 'Continue must return to Town with Stage 1 completed');
 assert.equal(retryRegionScene({ ...flowScene, regionId: 'stage3' }, { stageId: 'stage3', assisted: false }), true, 'Stage 3 retry must restart a paused Region scene');
 assert.equal(flowCalls.some(call => call[0] === 'restart' && call[1].regionId === 'stage3'), true, 'Retry must rebuild Stage 3 from its initial state');
+let bossStarts = 0;
+const bossScene = { ...flowScene, isBoss: true, bossStarted: false, startBossFight: () => { bossStarts++; } };
+assert.equal(startBossScene(bossScene), true, 'the paused boss must start only after the instruction button');
+assert.equal(bossStarts, 1, 'the instruction button must start the boss fight once');
+bossScene.bossStarted = true;
+assert.equal(startBossScene(bossScene), false, 'the boss fight must not start twice');
 assert.equal(nextHealth(3), 2, 'damage must remove one heart');
 assert.equal(nextHealth(0), 0, 'health must never become negative');
 assert.equal(maxHealthFor(false), 3, 'standard mode must use three hearts');
