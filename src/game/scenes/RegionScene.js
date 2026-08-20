@@ -519,14 +519,22 @@ export default class RegionScene extends Phaser.Scene {
     this.bossPhase = 0;
     this.bossClaims = Phaser.Utils.Array.Shuffle([...BOSS_CLAIMS]).slice(0, 3);
     this.bossProjectiles = this.physics.add.group({ allowGravity: false, immovable: true });
-    this.questState = 'active'; this.locked = false; this.attacking = false; this.attackCooldown = 0;
+    this.bossPedestals = [];
+    this.questState = 'active'; this.locked = true; this.attacking = false; this.attackCooldown = 0;
+    gameEvents.emit('machineReady');
+    gameEvents.emit('bossInstructions');
+  }
+
+  startBossFight() {
+    if (this.bossStarted) return;
+    this.bossStarted = true;
+    this.locked = false;
     this._startBossPhase();
     this.bossProjectileTimer = this.time.addEvent({
       delay: this.registry.get('assist:boss') ? 3800 : 3000,
       loop: true,
       callback: () => this._telegraphBossProjectile(),
     });
-    gameEvents.emit('machineReady');
   }
 
   _startBossPhase() {
@@ -576,14 +584,26 @@ export default class RegionScene extends Phaser.Scene {
 
   _telegraphBossProjectile() {
     if (this.locked || !this.bossShielded || this.time.now < this.bossPhaseGraceUntil) return;
-    const y = Math.random() < 0.7 ? GROUND_Y - 48 : GROUND_Y - 135;
-    const warning = this.add.rectangle((this.boss.x + this.player.x) / 2, y, Math.abs(this.boss.x - this.player.x), 8, 0xfb7185, 0.75).setDepth(25);
+    const low = Math.random() < 0.65;
+    const y = low ? GROUND_Y - 20 : GROUND_Y - 90;
+    const color = low ? 0xf59e0b : 0x38bdf8;
+    const warning = this.add.rectangle((this.boss.x + this.player.x) / 2, y, Math.abs(this.boss.x - this.player.x), 8, color, 0.85).setDepth(25);
+    this._floatText(this.player.x, y - 30, low ? 'קפיצה!' : 'התכופפו!', low ? '#fde68a' : '#7dd3fc');
     this.tweens.add({ targets: warning, alpha: 0.15, duration: 300, yoyo: true, repeat: 1 });
     this.time.delayedCall(750, () => {
       warning.destroy();
       if (this.locked || !this.bossShielded) return;
-      const projectile = this.bossProjectiles.create(this.boss.x - 120, y, 'item_gem', 0).setScale(2.6).setTint(0xfb7185).setDepth(20).play('gem_spin');
-      projectile.setVelocityX(this.playerHealth?.assisted ? -155 : -210);
+      const projectile = this.add.container(this.boss.x - 120, y).setSize(44, 34).setDepth(20);
+      projectile.add([
+        this.add.circle(0, 0, 22, 0x1e1035, 0.96).setStrokeStyle(5, color),
+        this.add.ellipse(0, 0, 25, 15, 0xf5d0fe),
+        this.add.circle(0, 0, 7, 0x22d3ee),
+        this.add.circle(2, -2, 3, 0xffffff),
+      ]);
+      this.physics.add.existing(projectile);
+      projectile.body.setAllowGravity(false).setVelocityX(this.playerHealth?.assisted ? -155 : -210);
+      this.bossProjectiles.add(projectile);
+      this.tweens.add({ targets: projectile, angle: 360, duration: 900, repeat: -1 });
     });
   }
 

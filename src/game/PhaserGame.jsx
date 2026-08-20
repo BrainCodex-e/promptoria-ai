@@ -6,7 +6,7 @@ import RegionScene from './scenes/RegionScene';
 import MapScene from './scenes/MapScene';
 import { avatars } from '@/lib/gameData';
 import { gameEvents } from './gameEvents';
-import { continueRegionScene, retryRegionScene } from './regionFlow';
+import { continueRegionScene, retryRegionScene, startBossScene } from './regionFlow';
 
 export default function PhaserGame({ progress, avatarId, paused, muted, reducedMotion }) {
   const ref = useRef(null);
@@ -38,6 +38,7 @@ export default function PhaserGame({ progress, avatarId, paused, muted, reducedM
     const offs = [
       gameEvents.on('machineContinue', () => continueRegionScene(region())),
       gameEvents.on('roomRetry', request => retryRegionScene(region(), request)),
+      gameEvents.on('bossStart', () => startBossScene(region())),
     ];
     return () => offs.forEach(off => off());
   }, []);

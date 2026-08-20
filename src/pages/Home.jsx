@@ -74,6 +74,8 @@ export default function Home() {
       gameEvents.on('missionBriefing', () => setGameState('briefing')),
       gameEvents.on('missionStart', () => setGameState('transition')),
       gameEvents.on('machineReady', () => setGameState('playing')),
+      gameEvents.on('bossInstructions', () => setGameState('paused')),
+      gameEvents.on('bossStart', () => setGameState('playing')),
       gameEvents.on('machineComplete', d => { game.completeStage((d && d.stageId) || 'stage1'); setGameState('completed'); }),
       gameEvents.on('bossComplete', () => { game.completeBoss(); setGameState('completed'); }),
       gameEvents.on('machineContinue', () => setGameState('playing')),

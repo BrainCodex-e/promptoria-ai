@@ -21,3 +21,10 @@ export function retryRegionScene(scene, request) {
   scene.scene.restart({ regionId: scene.regionId, avatar: scene.avatar, progress: scene.progress });
   return true;
 }
+
+export function startBossScene(scene) {
+  if (!isLive(scene) || !scene.isBoss || scene.bossStarted) return false;
+  if (scene.scene.isPaused()) scene.scene.resume();
+  scene.startBossFight();
+  return true;
+}
