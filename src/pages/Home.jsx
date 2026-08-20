@@ -30,7 +30,6 @@ export default function Home() {
   // is not "playing", and player controls are only enabled when it is "playing".
   // playing   → hub/mission runs, controls live
   // briefing  → pre-mission briefing modal open (hub paused)
-  // transition→ mission scene swap in progress
   // paused    → a menu modal (journal/map/inventory/questlog/dialogue) is open
   // completed → post-mission debrief modal open (mission paused)
   const [gameState, setGameState] = useState('playing');
@@ -70,9 +69,10 @@ export default function Home() {
       }),
       gameEvents.on('eliteDefeated', () => { game.eduGameplayDefeatElite(); setToast({ text: '✨ הבסת את השומר! חזרו לדאטה להמשך.', t: Date.now() }); }),
       // ── Centralized game-state machine ──
-      // Mission flow: briefing (hub) → transition → playing (mission) → completed → playing
+      // Mission flow: briefing (hub) → playing (mission) → completed → playing.
+      // Region emits machineReady after the synchronous scene swap; it is the
+      // single authority that resumes play, regardless of listener order.
       gameEvents.on('missionBriefing', () => setGameState('briefing')),
-      gameEvents.on('missionStart', () => setGameState('transition')),
       gameEvents.on('machineReady', () => setGameState('playing')),
       gameEvents.on('bossInstructions', () => setGameState('paused')),
       gameEvents.on('bossStart', () => setGameState('playing')),
@@ -104,8 +104,6 @@ export default function Home() {
       if (e.key !== 'Escape') return;
       // Menu overlay open (questlog/inventory/map/journal/dialogue/quest) → close it.
       if (overlay) { setOverlay(null); setNpcKey(null); setQuestId(null); setGameState('playing'); return; }
-      // Don't interrupt a scene swap in progress.
-      if (gameState === 'transition') return;
       // Pre-mission briefing → cancel back to hub (don't auto-start the mission).
       if (gameState === 'briefing') { gameEvents.emit('machineExit'); setGameState('playing'); return; }
       // Post-mission debrief → advance (returns to hub via RegionScene).

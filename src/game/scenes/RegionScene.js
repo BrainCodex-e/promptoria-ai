@@ -942,15 +942,15 @@ export default class RegionScene extends Phaser.Scene {
     const patterns = {
       damage: [[150, 0], [105, 0.08]], switch: [[440, 0], [660, 0.09]],
       correct: [[620, 0], [820, 0.08]], shield: [[520, 0], [920, 0.1]],
-      victory: [[523, 0], [659, 0.12], [784, 0.24]],
+      victory: [[523, 0], [659, 0.16], [784, 0.32], [1047, 0.48], [784, 0.72], [880, 0.88], [1047, 1.04], [1319, 1.28]],
     };
     try {
       const ac = this._ac || (this._ac = new (window.AudioContext || window.webkitAudioContext)());
       (patterns[name] || []).forEach(([freq, delay]) => {
-        const o = ac.createOscillator(), g = ac.createGain(), start = ac.currentTime + delay;
-        o.frequency.value = freq; o.type = 'square'; o.connect(g); g.connect(ac.destination);
-        g.gain.setValueAtTime(0.055, start); g.gain.exponentialRampToValueAtTime(0.001, start + 0.1);
-        o.start(start); o.stop(start + 0.1);
+        const o = ac.createOscillator(), g = ac.createGain(), start = ac.currentTime + delay, duration = name === 'victory' ? 0.24 : 0.1;
+        o.frequency.value = freq; o.type = name === 'victory' ? 'triangle' : 'square'; o.connect(g); g.connect(ac.destination);
+        g.gain.setValueAtTime(0.055, start); g.gain.exponentialRampToValueAtTime(0.001, start + duration);
+        o.start(start); o.stop(start + duration);
       });
     } catch (e) {}
   }
