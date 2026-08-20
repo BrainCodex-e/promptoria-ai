@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { Bus, gameEvents } from '../src/game/gameEvents.js';
 import { attackReachFor, attackStyleFor, bossAttackConnects, defineCharacterAnimations, facePlayer, setPlayerCrouching } from '../src/game/playerCharacter.js';
 import { canOfferAssist, maxHealthFor, nextHealth } from '../src/game/playerHealth.js';
-import { continueRegionScene, retryRegionScene, startBossScene } from '../src/game/regionFlow.js';
+import { continueRegionScene, retryRegionScene, shouldOpenStage4Lab, startBossScene } from '../src/game/regionFlow.js';
 import { BOSS_CLAIMS, STAGES, STAGE1_AI_FACTS, STAGE1_FACT_ITEMS, STAGE1_QUESTION_POOL, STAGE3_RAG_FRAGMENTS, STAGE4_BRIEFS, STAGE5_REVIEW, STAGE6_TASKS, bossStatus, createAutomationSequence, isStage1QuizAnswerCorrect, isStage5ReviewAnswerCorrect, isStage6PlacementCorrect, matchesAutomationSequence, matchesRagMethod, pickStage1Questions, shuffleStage6Tasks, stage4ResultFor, stage6GateForPosition, stageStatus, withCompletedStage } from '../src/lib/stages.js';
 
 const bus = new Bus();
@@ -50,6 +50,9 @@ let openedStage = null;
 bus.on('stageConsole', d => { openedStage = d.stageId; });
 bus.emit('stageConsole', { stageId: 'stage2' });
 assert.equal(openedStage, 'stage2', 'the console event must identify the puzzle that should open');
+assert.equal(shouldOpenStage4Lab('stage4', false, 920, 1000), true, 'Stage 4 must open automatically when the player reaches the lab console');
+assert.equal(shouldOpenStage4Lab('stage4', true, 920, 1000), false, 'Stage 4 must not repeatedly reopen the lab');
+assert.equal(shouldOpenStage4Lab('stage3', false, 920, 1000), false, 'other console stages must keep their normal interaction flow');
 
 const returnedProgress = withCompletedStage({ completed: ['stage1'] }, 'stage2');
 assert.equal(stageStatus(returnedProgress.completed, 'stage3'), 'available', 'completing Stage 2 must unlock Stage 3 immediately');

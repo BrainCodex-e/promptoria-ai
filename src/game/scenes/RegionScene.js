@@ -6,6 +6,7 @@ import { buildMachineBackground, buildMachineGround, buildMachinePortal, buildMa
 import { attackReachFor, bossAttackConnects, createPlayer, facePlayer, playCharacterAttack, playPlayerState, setPlayerCrouching, syncPlayerVisuals } from '../playerCharacter';
 import { BOSS_CLAIMS, STAGE1_FACT_ITEMS, STAGE3_RAG_FRAGMENTS, isStage6PlacementCorrect, shuffleStage6Tasks, stage6GateForPosition } from '@/lib/stages';
 import { damagePlayer, setupPlayerHealth, syncPlayerHealth } from '../playerHealth';
+import { shouldOpenStage4Lab } from '../regionFlow';
 
 const WORLD_W = 1800, WORLD_H = 720, GROUND_Y = 580;
 const NPC_SPRITES = ['creature_snail', 'creature_bee', 'npc_boar'];
@@ -807,6 +808,11 @@ export default class RegionScene extends Phaser.Scene {
     // Console stages: track proximity so the HUD/E prompt reflects it.
     if (this.isStage && !this.isBoss && !['stage1', 'stage5', 'stage6'].includes(this.regionId)) {
       const nearConsole = this.console && Math.abs(this.console.x - this.player.x) < 70;
+      if (shouldOpenStage4Lab(this.regionId, this.stage4LabOpened, this.player.x, this.console?.x)) {
+        this.stage4LabOpened = true;
+        this._playBlip(440);
+        gameEvents.emit('stageConsole', { stageId: this.regionId });
+      }
       if (nearConsole !== this._lastConsole) {
         this._lastConsole = nearConsole;
         gameEvents.emit('nearby', { npc: null, portal: null, questObject: nearConsole ? 'console' : null, region: this.regionId });
