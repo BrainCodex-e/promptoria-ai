@@ -63,7 +63,7 @@ export default function StageQuest() {
       gameEvents.on('roomDefeated', setDefeat),
       gameEvents.on('machineReady', () => setDefeat(null)),
       gameEvents.on('machineComplete', () => { setPuzzleOpen(false); setPhase('complete'); }),
-      gameEvents.on('machineExit', () => { setActive(false); setPhase('idle'); setStageId(null); setKills(0); setFacts([]); setStage3Fragments([]); setQuizReady(false); setQuizQuestions([]); setQuizIndex(0); setQuizAnswer(null); setStage5Review(null); setStage5Answer(null); setPuzzleOpen(false); }),
+      gameEvents.on('machineExit', () => { setActive(false); setPhase('idle'); setStageId(null); setKills(0); setFacts([]); setStage3Fragments([]); setQuizReady(false); setQuizQuestions([]); setQuizIndex(0); setQuizAnswer(null); setStage5Review(null); setStage5Answer(null); setDefeat(null); setPuzzleOpen(false); }),
     ];
     return () => offs.forEach(o => o());
   }, []);
