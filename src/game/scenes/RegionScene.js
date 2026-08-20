@@ -43,6 +43,7 @@ export default class RegionScene extends Phaser.Scene {
     this.reducedMotion = false;
     this._lastNPC = this._lastReturn = this._lastConsole = null;
     this._lastStage5Object = this._lastStage6Object = this._lastBossPedestal = null;
+    this.stage4LabOpened = false;
   }
 
   create() {
@@ -810,7 +811,7 @@ export default class RegionScene extends Phaser.Scene {
     // Console stages: track proximity so the HUD/E prompt reflects it.
     if (this.isStage && !this.isBoss && !['stage1', 'stage5', 'stage6'].includes(this.regionId)) {
       const nearConsole = this.console && Math.abs(this.console.x - this.player.x) < 70;
-      if (shouldOpenStage4Lab(this.regionId, this.stage4LabOpened, this.player.x, this.console?.x)) {
+      if (shouldOpenStage4Lab(this.regionId, this.stage4LabOpened, this.player, this.console?.x)) {
         this.stage4LabOpened = true;
         this._playBlip(440);
         gameEvents.emit('stageConsole', { stageId: this.regionId });
