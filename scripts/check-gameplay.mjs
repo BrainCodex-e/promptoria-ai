@@ -50,9 +50,11 @@ let openedStage = null;
 bus.on('stageConsole', d => { openedStage = d.stageId; });
 bus.emit('stageConsole', { stageId: 'stage2' });
 assert.equal(openedStage, 'stage2', 'the console event must identify the puzzle that should open');
-assert.equal(shouldOpenStage4Lab('stage4', false, 920, 1000), true, 'Stage 4 must open automatically when the player reaches the lab console');
-assert.equal(shouldOpenStage4Lab('stage4', true, 920, 1000), false, 'Stage 4 must not repeatedly reopen the lab');
-assert.equal(shouldOpenStage4Lab('stage3', false, 920, 1000), false, 'other console stages must keep their normal interaction flow');
+for (const avatarId of ['wizard', 'elf', 'archer', 'dwarf']) {
+  assert.equal(shouldOpenStage4Lab('stage4', false, { avatarId, x: 920 }, 1000), true, `Stage 4 must open for ${avatarId}`);
+}
+assert.equal(shouldOpenStage4Lab('stage4', true, { avatarId: 'wizard', x: 920 }, 1000), false, 'Stage 4 must not repeatedly reopen the lab');
+assert.equal(shouldOpenStage4Lab('stage3', false, { avatarId: 'wizard', x: 920 }, 1000), false, 'other console stages must keep their normal interaction flow');
 
 const returnedProgress = withCompletedStage({ completed: ['stage1'] }, 'stage2');
 assert.equal(stageStatus(returnedProgress.completed, 'stage3'), 'available', 'completing Stage 2 must unlock Stage 3 immediately');
