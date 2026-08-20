@@ -28,3 +28,7 @@ export function startBossScene(scene) {
   scene.startBossFight();
   return true;
 }
+
+export function shouldOpenStage4Lab(regionId, opened, playerX, consoleX) {
+  return regionId === 'stage4' && !opened && Math.abs(playerX - consoleX) < 90;
+}
