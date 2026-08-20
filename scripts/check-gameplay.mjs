@@ -59,6 +59,7 @@ assert.equal(stageStatus(returnedProgress.completed, 'stage3'), 'available', 'co
 assert.equal(stageStatus(['stage1', 'stage2', 'stage3', 'stage4'], 'stage5'), 'available', 'old saves that completed Stage 4 must unlock Stage 5');
 const automationSequence = createAutomationSequence(() => 0);
 assert.deepEqual(automationSequence, [0, 1, 0, 2], 'Stage 2 should generate a readable A-B-A-C pattern');
+assert.equal(automationSequence.length, 4, 'the Stage 2 chest code must always contain exactly four digits');
 assert.equal(matchesAutomationSequence('1213', automationSequence), true, 'the Stage 2 chest must accept the generated pattern');
 assert.equal(matchesAutomationSequence('1234', automationSequence), false, 'the Stage 2 chest must reject a wrong pattern');
 assert.equal(STAGE3_RAG_FRAGMENTS.length, 3, 'the Stage 3 jump quest needs all three RAG fragments');

@@ -114,11 +114,12 @@ export default function StageQuest() {
   if (phase === 'complete') return (
     <div style={overlay} dir="rtl">
       <div style={card(accent)}>
-        <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#22c55e' }}>✓ המשימה הושלמה</div>
+        <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#22c55e' }}>{stageId === 'boss' ? '🏆 כל הכבוד! סיימתם את ההרפתקה' : '✓ המשימה הושלמה'}</div>
+        {stageId === 'boss' && <p style={{ ...p, fontSize: '1.2rem', fontWeight: 800, color: '#fde68a' }}>במשחק הזה למדתם איך AI עובד ואיך הוא יכול לעזור לכם. אנחנו מקווים שעכשיו אתם סקרנים להמשיך ללמוד, לחקור ולהשתמש בו בעצמכם — כי אתם באמת יכולים!</p>}
         <div style={h}>מה למדנו?</div>
         {stage.recap.map((r, i) => <p key={i} style={{ ...p, fontWeight: i === stage.recap.length - 1 ? 700 : 400, color: i === stage.recap.length - 1 ? '#fde68a' : '#eaf6ff' }}>{r}</p>)}
         <div style={{ textAlign: 'center', marginTop: '.9rem' }}>
-          <button style={btn(accent)} onClick={() => { setPhase('active'); gameEvents.emit('machineContinue'); }}>המשך ←</button>
+          <button style={btn(accent)} onClick={() => { setPhase('active'); gameEvents.emit('machineContinue'); }}>{stageId === 'boss' ? 'חזרה לכפר — ולשחק שוב בשלבים ↻' : 'המשך ←'}</button>
         </div>
       </div>
     </div>

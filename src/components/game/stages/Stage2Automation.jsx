@@ -18,6 +18,7 @@ export default function Stage2Automation({ accent, onSolved, onClose }) {
   const [action, setAction] = useState(ACTIONS[0]);
   const [simulated, setSimulated] = useState(false);
   const [lit, setLit] = useState(-1);
+  const [sequenceStep, setSequenceStep] = useState(-1);
   const [code, setCode] = useState('');
   const [err, setErr] = useState(false);
   const [chestOpen, setChestOpen] = useState(false);
@@ -30,12 +31,15 @@ export default function Stage2Automation({ accent, onSolved, onClose }) {
     if (phase !== 'watch') return;
     let i = 0;
     const tick = () => {
-      setLit(sequence[i % sequence.length]);
-      timers.current.push(setTimeout(() => setLit(-1), 450));
+      const step = i % sequence.length;
+      setSequenceStep(step);
+      setLit(sequence[step]);
+      timers.current.push(setTimeout(() => setLit(-1), 500));
       i++;
-      timers.current.push(setTimeout(tick, 800));
+      timers.current.push(setTimeout(tick, step === sequence.length - 1 ? 1600 : 800));
     };
-    timers.current.push(setTimeout(tick, 400));
+    setSequenceStep(-1);
+    timers.current.push(setTimeout(tick, 1200));
     return () => { timers.current.forEach(clearTimeout); timers.current = []; };
   }, [phase, sequence]);
 
@@ -75,7 +79,8 @@ export default function Stage2Automation({ accent, onSolved, onClose }) {
 
       {phase === 'discover' && (
         <>
-          <p style={{ lineHeight: 1.6 }}><b style={{ color: accent }}>אוטומציה היא כוח־על למשימות חוזרות:</b> בוחרים אירוע שמתחיל אותה, פעולה שהמחשב יבצע, ואז היא פועלת שוב לבד.</p>
+          <p style={{ lineHeight: 1.6 }}><b style={{ color: accent }}>אוטומציה היא כלל שהמחשב מבצע לבד שוב ושוב:</b> כשמשהו קורה — המחשב מבצע פעולה שקבענו מראש. בונים את הכלל פעם אחת וכך חוסכים זמן ולא שוכחים משימות חוזרות.</p>
+          <p style={{ padding: '.65rem', background: '#102a43', borderRadius: 8, textAlign: 'center', fontWeight: 900 }}><span style={{ color: '#fde68a' }}>כש...</span> קורה הטריגר <span style={{ color: accent }}>← אז...</span> מתבצעת הפעולה</p>
           <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) auto minmax(0,1fr)', alignItems: 'end', gap: '.6rem', background: '#06121f', border: `2px solid ${accent}`, borderRadius: 10, padding: '.8rem' }}>
             <label><b>1. מתי זה יקרה?</b><select value={trigger} onChange={event => { setTrigger(event.target.value); setSimulated(false); }} style={{ display: 'block', width: '100%', marginTop: '.35rem', padding: '.55rem', borderRadius: 6, color: '#111827' }}>{TRIGGERS.map(value => <option key={value}>{value}</option>)}</select></label>
             <span style={{ color: accent, fontSize: '1.5rem', fontWeight: 900 }}>←</span>
@@ -93,7 +98,8 @@ export default function Stage2Automation({ accent, onSolved, onClose }) {
 
       {phase === 'watch' && (
         <>
-          <p style={{ lineHeight: 1.5, fontSize: '.92rem' }}>בדיוק כמו התזכורת שבניתם, גם המכונה צריכה כלל קבוע. צפו בתבנית החוזרת.</p>
+          <p style={{ lineHeight: 1.5, fontSize: '1rem' }}><b>קוד התיבה הוא תמיד בן 4 ספרות.</b> בכל סבב צפו בארבעה הבזקים, החל מהבזק מספר 1, ורשמו את מספר המתג שנדלק בכל צעד.</p>
+          <div role="status" aria-live="polite" style={{ textAlign: 'center', minHeight: 28, color: '#fde68a', fontWeight: 900, fontSize: '1.08rem' }}>{sequenceStep < 0 ? 'מוכנים? הסבב מתחיל במספר 1...' : sequenceStep === 0 ? '▶ התחלה — ספרה 1 מתוך 4' : sequenceStep === 3 ? '■ ספרה 4 מתוך 4 — סוף הסבב' : `ספרה ${sequenceStep + 1} מתוך 4`}</div>
           {switchRow}
           <div style={{ textAlign: 'center' }}>
             <button onClick={() => { setCode(''); setErr(false); setPhase('do'); }} style={{ background: accent, color: '#06121f', border: '2px solid #eaf6ff', borderRadius: 8, padding: '.5rem 1.2rem', fontWeight: 800, cursor: 'pointer' }}>אני מוכן/ה לפתוח את התיבה ←</button>
@@ -103,11 +109,11 @@ export default function Stage2Automation({ accent, onSolved, onClose }) {
 
       {phase === 'do' && (
         <>
-          <p style={{ lineHeight: 1.5, fontSize: '.92rem' }}>הקלידו בתיבה את ארבעת מספרי המתגים לפי הסדר שראיתם.</p>
+          <p style={{ lineHeight: 1.5, fontSize: '1rem' }}><b>הקלידו בדיוק 4 ספרות:</b> הספרה הראשונה היא המתג שנדלק ליד הכיתוב “התחלה — ספרה 1 מתוך 4”.</p>
           <form onSubmit={checkCode} style={{ textAlign: 'center' }}>
             <div style={{ width: 'min(300px, 100%)', margin: '1rem auto', padding: '1rem', background: 'linear-gradient(#6b4423,#3f2815)', border: '4px solid #d4a017', borderRadius: 12, boxShadow: 'inset 0 0 0 3px #2c1810, 5px 5px 0 #06121f' }}>
               <div style={{ fontSize: '1.8rem', marginBottom: '.35rem' }}>🔐</div>
-              <label htmlFor="automation-code" style={{ display: 'block', color: '#fde68a', fontWeight: 800, marginBottom: '.4rem' }}>תיבת הקוד</label>
+              <label htmlFor="automation-code" style={{ display: 'block', color: '#fde68a', fontWeight: 800, marginBottom: '.4rem' }}>קוד בן 4 ספרות ({code.length}/4)</label>
               <input
                 id="automation-code"
                 dir="ltr"
