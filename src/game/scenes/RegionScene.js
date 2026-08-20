@@ -41,6 +41,8 @@ export default class RegionScene extends Phaser.Scene {
     this.progress = data.progress || {};
     this.muted = false;
     this.reducedMotion = false;
+    this._lastNPC = this._lastReturn = this._lastConsole = null;
+    this._lastStage5Object = this._lastStage6Object = this._lastBossPedestal = null;
   }
 
   create() {
@@ -825,11 +827,11 @@ export default class RegionScene extends Phaser.Scene {
 
   _tryInteract() {
     if (this._lastNPC) { this._playBlip(330); gameEvents.emit('interact', { npcKey: this._lastNPC.npcKey, id: this._lastNPC.id }); return; }
-    if (this._lastStage5Object) { this._interactStage5(this._lastStage5Object); return; }
-    if (this._lastStage6Object) { this._interactStage6(this._lastStage6Object); return; }
-    if (this._lastBossPedestal) { this._selectBossSource(this._lastBossPedestal); return; }
+    if (this.regionId === 'stage5' && this._lastStage5Object) { this._interactStage5(this._lastStage5Object); return; }
+    if (this.regionId === 'stage6' && this._lastStage6Object) { this._interactStage6(this._lastStage6Object); return; }
+    if (this.isBoss && this._lastBossPedestal) { this._selectBossSource(this._lastBossPedestal); return; }
     // Console stages: E near the console opens the stage puzzle (React overlay).
-    if (this._lastConsole) {
+    if (['stage2', 'stage3', 'stage4'].includes(this.regionId) && this._lastConsole) {
       if (this.regionId === 'stage3' && this.stage3Collected.length < STAGE3_RAG_FRAGMENTS.length) {
         this._floatText(this.console.x, this.console.y - 110, `חסרים ${STAGE3_RAG_FRAGMENTS.length - this.stage3Collected.length} חלקים`, '#fde68a');
         return;
