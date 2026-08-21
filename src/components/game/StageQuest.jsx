@@ -127,18 +127,18 @@ export default function StageQuest() {
 
   if (phase === 'active') {
     if (stageId === 'boss') return (
-      <div dir="rtl" style={{ ...trackerBase(accent), maxWidth: 430 }}>
-        <div style={{ color: accent, fontWeight: 900, fontSize: '1.2rem' }}>{stage.emoji} {stage.title} — סבב {bossHealth.phase}/3</div>
-        <div style={{ margin: '.45rem 0', fontSize: '1rem' }}>חיי הבוס: <b>{'♥'.repeat(bossHealth.current)}{'♡'.repeat(bossHealth.max - bossHealth.current)}</b></div>
+      <div dir="rtl" style={{ ...trackerBase(accent), top: 110, left: '50%', transform: 'translateX(-50%)', width: 'min(760px, calc(100vw - 2rem))', minWidth: 0, padding: '.7rem 1rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', color: accent, fontWeight: 900, fontSize: '1.05rem' }}>
+          <span>{stage.emoji} סבב {bossHealth.phase}/3</span>
+          <span>חיי הבוס: {bossHealth.current}/{bossHealth.max}</span>
+        </div>
         {bossClaim && <>
-          <div style={{ color: '#bae6fd', fontWeight: 800, lineHeight: 1.45 }}>איך מאמתים? משווים את תשובת ה־AI לראיות שעל שלושת הלוחות ובוחרים בראיה ממקור שאפשר לבדוק.</div>
-          <div style={{ margin: '.5rem 0', padding: '.55rem', border: `2px solid ${bossClaim.shielded ? '#fde68a' : '#22c55e'}`, borderRadius: 8, background: '#06121f', fontSize: '1.08rem', fontWeight: 900, color: bossClaim.shielded ? '#fde68a' : '#86efac' }}>{bossClaim.shielded ? '1. קראו ראיות ובחרו את החזקה' : `2. האימות הושלם — ${bossClaim.hits}/3 פגיעות`}</div>
-          <div style={{ color: '#fff', fontWeight: 800 }}>{bossClaim.claim}</div>
-          {bossClaim.shielded && <ol style={{ margin: '.45rem 1.2rem .45rem 0', padding: 0 }}>{bossClaim.sources.map((source, index) => <li key={`${bossHealth.phase}-${index}`} style={{ marginBottom: '.35rem' }}><b>לוח {index + 1}:</b> {source.text}</li>)}</ol>}
+          <div style={{ margin: '.45rem 0', color: '#fff', fontWeight: 900, fontSize: '1.12rem', textAlign: 'center' }}>{bossClaim.claim}</div>
+          {bossClaim.shielded && <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '.45rem', direction: 'ltr' }}>{bossClaim.sources.map((source, index) => <div dir="rtl" key={`${bossHealth.phase}-${index}`} style={{ padding: '.45rem', border: '2px solid #7dd3fc', borderRadius: 7, background: '#06121f', textAlign: 'center', fontSize: '.92rem' }}><b style={{ color: '#fde68a' }}>אפשרות {index + 1}</b><br />{source.text}</div>)}</div>}
           {!bossClaim.shielded && <div style={{ margin: '.5rem 0', padding: '.55rem', background: '#052e16', borderRadius: 8, color: '#bbf7d0', fontWeight: 800 }}>מסקנת הבדיקה: {bossClaim.verdict}</div>}
-          <div style={{ color: bossClaim.shielded ? '#fbcfe8' : '#86efac', fontWeight: 800 }}>{bossClaim.feedback}</div>
+          {bossClaim.feedback && <div style={{ marginTop: '.4rem', color: bossClaim.shielded ? '#fbcfe8' : '#86efac', fontWeight: 800, textAlign: 'center' }}>{bossClaim.feedback}</div>}
         </>}
-        <div style={{ marginTop: '.55rem', color: '#7fefff', fontWeight: 700 }}>{bossClaim?.shielded ? 'עמדו ליד לוח 1, 2 או 3 ולחצו E · קליע נמוך: קפיצה · קליע גבוה: ↓' : 'לכו ימינה אל הבוס ולחצו J או S · אין מגבלת זמן'}</div>
+        <div style={{ marginTop: '.4rem', color: '#7fefff', fontWeight: 700, textAlign: 'center' }}>{bossClaim?.shielded ? 'עמדו ליד האפשרות ולחצו E · קפצו מעל עין נמוכה · לחצו ↓ מתחת לעין גבוהה' : 'המגן נשבר: לכו לבוס ולחצו J או S שלוש פעמים'}</div>
       </div>
     );
     // Stage 1 — combat tracker.
