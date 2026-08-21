@@ -97,6 +97,8 @@ for (const claim of BOSS_CLAIMS) {
   assert.equal(claim.sources.length, 3, 'each boss claim needs three evidence pedestals');
   assert.equal(claim.sources.filter(source => source[1]).length, 1, 'each boss claim needs exactly one trustworthy source');
   assert.equal(typeof claim.verdict, 'string', 'each boss claim must reveal what the evidence verified');
+  assert.equal(claim.claim.endsWith('?'), true, 'each boss prompt must be a clear question for children');
+  assert.equal(claim.sources.every(([text]) => text.length <= 50), true, 'boss choices must stay short enough to scan during combat');
 }
 assert.equal(bossStatus(STAGES.map(stage => stage.id), false), 'available', 'the boss gate unlocks only after all six stages');
 assert.equal(bossStatus(STAGES.slice(0, 5).map(stage => stage.id), false), 'locked', 'an incomplete save must keep the boss gate hidden');

@@ -544,19 +544,18 @@ export default class RegionScene extends Phaser.Scene {
   _startBossPhase() {
     this.bossShielded = true;
     this.bossHitsThisPhase = 0;
-    this.bossPhaseGraceUntil = this.time.now + 6000;
+    this.bossPhaseGraceUntil = this.time.now + 1200;
     this.bossShield.setVisible(true).setAlpha(1);
     (this.bossPedestals || []).forEach(pedestal => pedestal.art.destroy());
     const claim = this.bossClaims[this.bossPhase];
     const sources = Phaser.Utils.Array.Shuffle(claim.sources.map(([text, reliable]) => ({ text, reliable })));
     this.bossPedestals = [600, 850, 1100].map((x, index) => {
       const art = this.add.container(x, GROUND_Y - 42).setDepth(11);
-      art.add(this.add.rectangle(0, 0, 190, 100, 0x211735, 0.95).setStrokeStyle(4, 0xc084fc));
-      art.add(this.add.text(0, -62, `${index + 1}  [E]`, { fontSize: '24px', fontFamily: 'Arial', fontStyle: 'bold', color: '#fde68a', stroke: '#12091f', strokeThickness: 5 }).setOrigin(0.5));
-      art.add(this.add.text(0, 0, sources[index].text, { fontSize: '14px', fontFamily: 'Arial', align: 'center', color: '#ffffff', wordWrap: { width: 176 } }).setOrigin(0.5));
+      art.add(this.add.rectangle(0, 0, 150, 68, 0x211735, 0.95).setStrokeStyle(4, 0xc084fc));
+      art.add(this.add.text(0, 0, `אפשרות ${index + 1}  [E]`, { fontSize: '20px', fontFamily: 'Arial', fontStyle: 'bold', color: '#fde68a', stroke: '#12091f', strokeThickness: 5 }).setOrigin(0.5));
       return { x, source: sources[index], art };
     });
-    this._emitBossClaim('השוו בין הראיות: מי מציג עובדה שאפשר לבדוק ומי רק טוען או מוכר?');
+    this._emitBossClaim('');
     this._emitBossHealth();
   }
 
@@ -605,8 +604,8 @@ export default class RegionScene extends Phaser.Scene {
         this.add.circle(2, -2, 3, 0xffffff),
       ]);
       this.physics.add.existing(projectile);
-      projectile.body.setAllowGravity(false).setVelocityX(this.playerHealth?.assisted ? -155 : -210);
       this.bossProjectiles.add(projectile);
+      projectile.body.setAllowGravity(false).setVelocityX(this.playerHealth?.assisted ? -155 : -210);
       this.tweens.add({ targets: projectile, angle: 360, duration: 900, repeat: -1 });
     });
   }
