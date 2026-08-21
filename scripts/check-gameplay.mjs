@@ -141,12 +141,12 @@ const crouchPlayer = {
 };
 setPlayerCrouching(crouchPlayer, true);
 assert.deepEqual(crouchPlayer.body.size, [28, 34], 'crouching must shrink the damage body');
-assert.deepEqual(crouchLayer.scale, [2, 2], 'real crouch frames must keep character art at its normal scale');
+assert.deepEqual(crouchLayer.scale, [2, 1.36], 'the safe brace pose must stay upright and visibly duck');
 setPlayerCrouching(crouchPlayer, false);
 assert.deepEqual(crouchPlayer.body.size, [28, 64], 'standing must restore the normal damage body');
 const characterAnimations = [];
 defineCharacterAnimations({ anims: { exists: () => false, generateFrameNumbers: (texture, config) => ({ texture, ...config }), create: config => characterAnimations.push(config) } });
-assert.equal(characterAnimations.some(animation => animation.key === 'hero_mage_body-crouch' && animation.start === 62 && animation.end === 65), true, 'layered characters need real crouch frames');
-assert.equal(characterAnimations.some(animation => animation.key === 'hero_archer-crouch' && animation.start === 46 && animation.end === 49), true, 'the archer needs real crouch frames');
+assert.equal(characterAnimations.some(animation => animation.key === 'hero_mage_body-crouch' && animation.start === 0 && animation.end === 0), true, 'layered characters must use the neutral crouch frame');
+assert.equal(characterAnimations.some(animation => animation.key === 'hero_archer-crouch' && animation.start === 0 && animation.end === 0), true, 'the archer must use the neutral crouch frame');
 
 console.log('Gameplay event delivery and avatar facing checks passed.');
