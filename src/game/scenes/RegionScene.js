@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { regions, finalRegion } from '@/lib/gameData';
-import { input } from '../inputState';
+import { input, resetInput } from '../inputState';
 import { gameEvents } from '../gameEvents';
 import { buildMachineBackground, buildMachineGround, buildMachinePortal, buildMachineEnemies, updateMachineEnemies } from '../machineWorld';
 import { attackReachFor, bossAttackConnects, createPlayer, facePlayer, playCharacterAttack, playPlayerState, setPlayerCrouching, syncPlayerVisuals } from '../playerCharacter';
@@ -47,6 +47,7 @@ export default class RegionScene extends Phaser.Scene {
   }
 
   create() {
+    resetInput();
     this.physics.world.resume();
     const all = [...regions, finalRegion];
     this.region = all.find(r => r.id === this.regionId) || all[0];
@@ -96,7 +97,7 @@ export default class RegionScene extends Phaser.Scene {
 
     if (this.isStage) { this.cameras.main.setZoom(1.0); }
     else { this.cameras.main.startFollow(this.player, true, 0.1, 0.1, 0, 40); }
-    this.events.on('resume', () => { input.left = input.right = input.down = input.jump = false; });
+    this.events.on('resume', resetInput);
   }
 
   // ─── World building ───────────────────────────────────────────────────────
@@ -657,7 +658,7 @@ export default class RegionScene extends Phaser.Scene {
     if (object.task && !this.stage6Carried) {
       this.stage6Carried = object;
       object.number.setVisible(false);
-      gameEvents.emit('stage6Progress', { completed: this.stage6Done, message: `נושאים: ${object.task.text}. עברו דרך השער המתאים.` });
+      gameEvents.emit('stage6Progress', { completed: this.stage6Done, message: `המשימה שעל הגביש: ${object.task.text}. עברו דרך השער המתאים.` });
       return;
     }
     if (!this.stage6Carried || !['ai', 'human'].includes(object.id)) return;
@@ -675,7 +676,7 @@ export default class RegionScene extends Phaser.Scene {
     gameEvents.emit('stage6Progress', { completed: this.stage6Done, message: `נכון: ${crystal.task.explanation}` });
     if (this.stage6Done === this.stage6Crystals.length) {
       this.stage6Seal.art.setVisible(true);
-      gameEvents.emit('stage6Progress', { completed: this.stage6Done, message: 'כל הגבישים מוינו! חזרו למרכז ועברו דרך חותם הסיום הירוק.' });
+      gameEvents.emit('stage6Progress', { completed: this.stage6Done, message: 'כל הגבישים מוינו! גשו לחותם הסיום הירוק שבמרכז הזירה ולחצו E.' });
     }
   }
 

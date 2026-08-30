@@ -7,6 +7,7 @@ import MapScene from './scenes/MapScene';
 import { avatars } from '@/lib/gameData';
 import { gameEvents } from './gameEvents';
 import { continueRegionScene, retryRegionScene, startBossScene } from './regionFlow';
+import { resetInput } from './inputState';
 
 export default function PhaserGame({ progress, avatarId, paused, muted, reducedMotion }) {
   const ref = useRef(null);
@@ -30,7 +31,7 @@ export default function PhaserGame({ progress, avatarId, paused, muted, reducedM
     game.registry.set('initData', { avatar, progress });
     game.scene.start('Boot');
     gameRef.current = game;
-    return () => { game.destroy(true); gameRef.current = null; };
+    return () => { resetInput(); game.destroy(true); gameRef.current = null; };
   }, []);
   useEffect(() => {
     const game = gameRef.current; if (!game) return;
@@ -57,7 +58,7 @@ export default function PhaserGame({ progress, avatarId, paused, muted, reducedM
     // the resume branch — otherwise resume() is never called and the game stays
     // frozen after closing any pause-inducing modal (quest log, inventory, etc.).
     if (s) {
-      if (paused && s.scene.isActive()) s.scene.pause();
+      if (paused && s.scene.isActive()) { resetInput(); s.scene.pause(); }
       else if (!paused && s.scene.isPaused()) s.scene.resume();
     }
   }, [paused]);

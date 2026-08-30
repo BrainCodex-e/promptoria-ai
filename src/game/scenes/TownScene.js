@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { input } from '../inputState';
+import { input, resetInput } from '../inputState';
 import { gameEvents } from '../gameEvents';
 import { buildMachinePortal } from '../machineHub';
 import { FINAL_BOSS, STAGES, bossStatus, stageStatus } from '@/lib/stages';
@@ -39,7 +39,7 @@ export default class TownScene extends Phaser.Scene {
     this.keys = this.input.keyboard.addKeys('A,D,E,Q,I,M,S,SPACE');
     // Reset shared input flags so stale key holds from the mission don't carry
     // over and cause the player to drift/move on hub load.
-    input.left = input.right = input.down = input.jump = input.interact = input.up = input.swing = false;
+    resetInput();
     this.input.keyboard.on('keydown-E', () => this._tryEnterMission());
     this.input.keyboard.on('keydown-S', () => this._swing());
     this.input.keyboard.on('keydown-J', () => this._swing());
@@ -63,7 +63,7 @@ export default class TownScene extends Phaser.Scene {
     // Follow the player horizontally only; vertical is clamped by bounds so the
     // background's foreground ground stays aligned with the invisible collider.
     this.cameras.main.startFollow(this.player, true, 0.1, 0.1, 0, 0);
-    this.events.on('resume', () => { input.left = input.right = input.down = input.jump = false; });
+    this.events.on('resume', resetInput);
   }
 
   // ─── World building ───────────────────────────────────────────────────────

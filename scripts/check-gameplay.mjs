@@ -1,11 +1,20 @@
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { ASSETS } from '../src/game/assetUrls.js';
 import { Bus, gameEvents } from '../src/game/gameEvents.js';
 import { attackReachFor, attackStyleFor, bossAttackConnects, defineCharacterAnimations, facePlayer, setPlayerCrouching } from '../src/game/playerCharacter.js';
 import { canOfferAssist, maxHealthFor, nextHealth } from '../src/game/playerHealth.js';
 import { continueRegionScene, retryRegionScene, shouldOpenStage4Lab, startBossScene } from '../src/game/regionFlow.js';
+import { input, resetInput } from '../src/game/inputState.js';
 import { BOSS_CLAIMS, STAGES, STAGE1_AI_FACTS, STAGE1_FACT_ITEMS, STAGE1_QUESTION_POOL, STAGE3_FOLLOW_UPS, STAGE3_RAG_FRAGMENTS, STAGE4_BRIEFS, STAGE5_REVIEW, STAGE6_TASKS, bossStatus, createAutomationSequence, isStage1QuizAnswerCorrect, isStage5ReviewAnswerCorrect, isStage6PlacementCorrect, matchesAutomationSequence, matchesRagMethod, pickStage1Questions, pickStage3FollowUp, shuffleStage6Tasks, stage4ResultFor, stage6GateForPosition, stageStatus, withCompletedStage } from '../src/lib/stages.js';
 
 const bus = new Bus();
+for (const [name, asset] of Object.entries(ASSETS).filter(([, asset]) => asset.startsWith('/'))) {
+  assert.equal(existsSync(`public${asset}`), true, `${name} points to a missing local asset`);
+}
+Object.keys(input).forEach(key => { input[key] = true; });
+resetInput();
+assert.equal(Object.values(input).every(value => value === false), true, 'scene changes and lost touches must clear every shared input');
 let delivered = false;
 bus.on('missionStart', () => { throw new Error('stale scene'); });
 bus.on('missionStart', () => { delivered = true; });
@@ -75,6 +84,7 @@ assert.equal(STAGE4_BRIEFS.length, 2, 'Stage 4 needs two replayable creative bri
 for (const brief of STAGE4_BRIEFS) {
   assert.equal(brief.candidates.length, 5, `${brief.id} needs one correct result and four mistake results`);
   assert.equal(brief.candidates.filter(candidate => candidate.correct).length, 1, `${brief.id} needs exactly one best match`);
+  assert.equal(brief.candidates.every(candidate => existsSync(`public${candidate.src}`)), true, `${brief.id} contains a missing result image`);
   assert.deepEqual(brief.candidates.filter(candidate => candidate.misses).map(candidate => candidate.misses).sort(), ['audience', 'details', 'goal', 'style'], `${brief.id} needs a result for every vague prompt part`);
   const precise = Object.fromEntries(brief.parts.map(part => [part.id, { precise: true }]));
   assert.equal(stage4ResultFor(brief, precise, () => 0).correct, true, 'a precise prompt must create the correct result');

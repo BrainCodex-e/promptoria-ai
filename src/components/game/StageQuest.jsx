@@ -16,7 +16,7 @@ const h = { color: '#7fefff', fontWeight: 800, margin: '.65rem 0 .2rem', fontSiz
 const p = { margin: '.35rem 0', lineHeight: 1.6, fontSize: '1.04rem' };
 const tag = (accent) => ({ display: 'inline-block', background: accent, color: '#1a1208', fontWeight: 800, borderRadius: 4, padding: '0 .4rem', fontSize: '.78rem', marginLeft: '.3rem' });
 
-const trackerBase = (accent) => ({ position: 'absolute', top: 105, left: '.65rem', zIndex: 22, pointerEvents: 'none', background: 'linear-gradient(#0e1a2a,#14203a)', border: `3px solid ${accent}`, borderRadius: 10, boxShadow: `0 0 14px ${accent}55`, padding: '.85rem 1.1rem', color: '#eaf6ff', fontFamily: 'Rubik, Arial', minWidth: 310 });
+const trackerBase = (accent) => ({ position: 'absolute', top: 105, left: '.65rem', zIndex: 22, pointerEvents: 'none', background: 'linear-gradient(#0e1a2a,#14203a)', border: `3px solid ${accent}`, borderRadius: 10, boxShadow: `0 0 14px ${accent}55`, padding: '.85rem 1.1rem', color: '#eaf6ff', fontFamily: 'Rubik, Arial', width: 'min(340px, calc(100vw - 1.3rem))' });
 
 export default function StageQuest() {
   const [active, setActive] = useState(false);
@@ -40,7 +40,7 @@ export default function StageQuest() {
 
   useEffect(() => {
     const offs = [
-      gameEvents.on('missionBriefing', d => { setActive(true); setStageId(d.stageId); setPhase('briefing'); setKills(0); setFacts([]); setStage3Fragments([]); setQuizReady(false); setQuizQuestions([]); setQuizIndex(0); setQuizAnswer(null); setStage5Review(null); setStage5Answer(null); setPuzzleOpen(false); }),
+      gameEvents.on('missionBriefing', d => { setActive(true); setStageId(d.stageId); setPhase('briefing'); setKills(0); setFacts([]); setStage3Fragments([]); setQuizReady(false); setQuizQuestions([]); setQuizIndex(0); setQuizAnswer(null); setStage5Progress({ step: 0, message: '' }); setStage5Review(null); setStage5Answer(null); setStage6Progress({ completed: 0, message: '' }); setDefeat(null); setPuzzleOpen(false); }),
       gameEvents.on('machineReady', () => setPhase('active')),
       gameEvents.on('machineKill', d => setKills(d.kills)),
       gameEvents.on('machineFactCollected', d => setFacts(current => [...current, d.item])),
@@ -64,7 +64,7 @@ export default function StageQuest() {
       gameEvents.on('roomDefeated', setDefeat),
       gameEvents.on('machineReady', () => setDefeat(null)),
       gameEvents.on('machineComplete', () => { setPuzzleOpen(false); setPhase('complete'); }),
-      gameEvents.on('machineExit', () => { setActive(false); setPhase('idle'); setStageId(null); setKills(0); setFacts([]); setStage3Fragments([]); setQuizReady(false); setQuizQuestions([]); setQuizIndex(0); setQuizAnswer(null); setStage5Review(null); setStage5Answer(null); setDefeat(null); setPuzzleOpen(false); }),
+      gameEvents.on('machineExit', () => { setActive(false); setPhase('idle'); setStageId(null); setKills(0); setFacts([]); setStage3Fragments([]); setQuizReady(false); setQuizQuestions([]); setQuizIndex(0); setQuizAnswer(null); setStage5Progress({ step: 0, message: '' }); setStage5Review(null); setStage5Answer(null); setStage6Progress({ completed: 0, message: '' }); setBossClaim(null); setBossHealth({ current: 9, max: 9, phase: 1 }); setDefeat(null); setPuzzleOpen(false); }),
     ];
     return () => offs.forEach(o => o());
   }, []);

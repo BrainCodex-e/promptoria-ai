@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { getMap } from '@/game/maps';
 import MapGenerator from '@/game/MapGenerator';
-import { input } from '../inputState';
+import { input, resetInput } from '../inputState';
 import { gameEvents } from '../gameEvents';
 import { WG_LOCATIONS, WG_OBJECTS } from '@/lib/whisperingGroveQuests';
 import { createPlayer, facePlayer, playCharacterAttack, playPlayerState, syncPlayerVisuals } from '../playerCharacter';
@@ -22,6 +22,7 @@ export default class MapScene extends Phaser.Scene {
   }
 
   create() {
+    resetInput();
     const mapData = getMap(this.mapId);
     if (!mapData) { this.scene.start('Town', { avatar: this.avatar, progress: this.progress }); return; }
     this.mapData = mapData;
@@ -90,7 +91,7 @@ export default class MapScene extends Phaser.Scene {
     }
 
     this.events.on('resume', () => {
-      input.left = input.right = input.jump = false;
+      resetInput();
       this.climbing = false;
       if (this.player) this.player.body.setAllowGravity(true);
     });
