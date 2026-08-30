@@ -3,7 +3,7 @@ import { Bus, gameEvents } from '../src/game/gameEvents.js';
 import { attackReachFor, attackStyleFor, bossAttackConnects, defineCharacterAnimations, facePlayer, setPlayerCrouching } from '../src/game/playerCharacter.js';
 import { canOfferAssist, maxHealthFor, nextHealth } from '../src/game/playerHealth.js';
 import { continueRegionScene, retryRegionScene, shouldOpenStage4Lab, startBossScene } from '../src/game/regionFlow.js';
-import { BOSS_CLAIMS, STAGES, STAGE1_AI_FACTS, STAGE1_FACT_ITEMS, STAGE1_QUESTION_POOL, STAGE3_RAG_FRAGMENTS, STAGE4_BRIEFS, STAGE5_REVIEW, STAGE6_TASKS, bossStatus, createAutomationSequence, isStage1QuizAnswerCorrect, isStage5ReviewAnswerCorrect, isStage6PlacementCorrect, matchesAutomationSequence, matchesRagMethod, pickStage1Questions, shuffleStage6Tasks, stage4ResultFor, stage6GateForPosition, stageStatus, withCompletedStage } from '../src/lib/stages.js';
+import { BOSS_CLAIMS, STAGES, STAGE1_AI_FACTS, STAGE1_FACT_ITEMS, STAGE1_QUESTION_POOL, STAGE3_FOLLOW_UPS, STAGE3_RAG_FRAGMENTS, STAGE4_BRIEFS, STAGE5_REVIEW, STAGE6_TASKS, bossStatus, createAutomationSequence, isStage1QuizAnswerCorrect, isStage5ReviewAnswerCorrect, isStage6PlacementCorrect, matchesAutomationSequence, matchesRagMethod, pickStage1Questions, pickStage3FollowUp, shuffleStage6Tasks, stage4ResultFor, stage6GateForPosition, stageStatus, withCompletedStage } from '../src/lib/stages.js';
 
 const bus = new Bus();
 let delivered = false;
@@ -67,6 +67,9 @@ assert.equal(matchesAutomationSequence('1234', automationSequence), false, 'the 
 assert.equal(STAGE3_RAG_FRAGMENTS.length, 3, 'the Stage 3 jump quest needs all three RAG fragments');
 assert.equal(matchesRagMethod('rag'), true, 'the Stage 3 console must accept the method assembled from the fragments');
 assert.equal(matchesRagMethod('AI'), false, 'the Stage 3 console must reject an unrelated answer');
+assert.equal(STAGE3_FOLLOW_UPS.length >= 5, true, 'Stage 3 needs a replayable follow-up pool');
+assert.equal(STAGE3_FOLLOW_UPS.every(question => question.options.includes(question.answer)), true, 'every RAG follow-up answer must appear in its options');
+assert.notEqual(pickStage3FollowUp(() => 0), pickStage3FollowUp(() => 0.99), 'different Stage 3 runs should be able to ask different questions');
 assert.equal(STAGES.find(stage => stage.id === 'stage2').reward.id, 'automation-charm', 'the Stage 2 chest needs a persistent prize');
 assert.equal(STAGE4_BRIEFS.length, 2, 'Stage 4 needs two replayable creative briefs');
 for (const brief of STAGE4_BRIEFS) {
