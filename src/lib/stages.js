@@ -58,6 +58,18 @@ export function matchesRagMethod(answer) {
   return String(answer).trim().toUpperCase() === 'RAG';
 }
 
+export const STAGE3_FOLLOW_UPS = [
+  { question: 'מה עושים לפני ש־AI יוצר תשובה בשיטת RAG?', options: ['מחפשים מידע במקורות אמינים', 'מנחשים תשובה', 'מוחקים את השאלה'], answer: 'מחפשים מידע במקורות אמינים' },
+  { question: 'למה מצרפים את המידע שמצאנו לבקשה?', options: ['כדי שהתשובה תתבסס על המקורות', 'כדי להאריך את הפרומפט', 'כדי להסתיר את השאלה'], answer: 'כדי שהתשובה תתבסס על המקורות' },
+  { question: 'מה ה־G ב־RAG עושה?', options: ['יוצרת תשובה שמבוססת על המידע', 'מוחקת את המקורות', 'בוחרת אקראית'], answer: 'יוצרת תשובה שמבוססת על המידע' },
+  { question: 'לאיזו משימה RAG יכול לעזור?', options: ['לענות על שאלה לפי חומר מהספרייה', 'לגלות סיסמה', 'להחליט במקומנו'], answer: 'לענות על שאלה לפי חומר מהספרייה' },
+  { question: 'האם RAG מבטיח שכל תשובה נכונה?', options: ['לא, עדיין בודקים את המקורות והתשובה', 'כן, תמיד', 'כן, אם התשובה ארוכה'], answer: 'לא, עדיין בודקים את המקורות והתשובה' },
+];
+
+export function pickStage3FollowUp(random = Math.random) {
+  return STAGE3_FOLLOW_UPS[Math.floor(random() * STAGE3_FOLLOW_UPS.length)];
+}
+
 export const STAGE4_BRIEFS = [
   {
     id: 'map', title: 'מפת הרפתקה', instruction: 'צרו מפה צבעונית לילדים עם שלושה מסלולים שונים לטירה.',
