@@ -407,7 +407,7 @@ export default class RegionScene extends Phaser.Scene {
     const plateZone = this.physics.add.staticImage(1270, 568, 'pixel').setDisplaySize(90, 24).setVisible(false).refreshBody();
     this.physics.add.overlap(this.player, plateZone, () => this._activateStage5Bridge());
     this.stage5BridgeGate = this._stage5Gate(1460, 0xf97316);
-    gameEvents.emit('stage5Progress', { step: 0, message: 'גשו למסוף ולחצו E: ה־AI ינתח את הדפוס, ואתם תבדקו את ההצעה.' });
+    gameEvents.emit('stage5Progress', { step: 0, instruction: 'לכו ימינה אל מסוף הסריקה ולחצו E.', message: 'המטרה: לבקש מה־AI הצעה לנתיב ואז לבדוק אותה בעצמכם.' });
   }
 
   _stage5Object(id, x, label, color) {
@@ -446,7 +446,7 @@ export default class RegionScene extends Phaser.Scene {
       this.stage5Objects[1].art.setAlpha(1); this.stage5Objects[2].art.setAlpha(1);
       this._openStage5Gate(this.stage5Gate1);
       const order = this.stage5SwitchOrder.map(id => id === 'cyan' ? 'תכלת' : 'זהב').join(' ואז ');
-      gameEvents.emit('stage5Progress', { step: 1, message: `הדפוס שנמצא: ${order}. הפעילו ובדקו בעצמכם.` });
+      gameEvents.emit('stage5Progress', { step: 1, instruction: `לכו למתג ${order} ולחצו E ליד כל מתג.`, message: 'ה־AI הציע סדר. אתם בודקים אם הוא באמת פותח את השער.' });
     }
   }
 
@@ -455,12 +455,12 @@ export default class RegionScene extends Phaser.Scene {
     this.stage5BridgeActive = true;
     this.stage5Objects[3].art.setAlpha(1);
     this._openStage5Gate(this.stage5BridgeGate);
-    gameEvents.emit('stage5Progress', { step: 3, message: 'הגשר פעיל ל־8 שניות! חצו ואמתו את היציאה.' });
+    gameEvents.emit('stage5Progress', { step: 3, instruction: 'הגשר פתוח ל־8 שניות: רוצו ימינה ועברו את היציאה הירוקה.', message: 'אתם בודקים בעולם האמיתי שהיציאה שהוצעה באמת עובדת.' });
     this.stage5BridgeTimer = this.time.delayedCall(8000, () => {
       if (this.stage5Phase !== 'bridge') return;
       this.stage5BridgeActive = false;
       this.stage5BridgeGate = this._stage5Gate(1460, 0xf97316);
-      gameEvents.emit('stage5Progress', { step: 3, message: 'הזמן נגמר. חזרו ללוח הלחץ ונסו שוב.' });
+      gameEvents.emit('stage5Progress', { step: 3, instruction: 'חזרו ללוח הזהב, דרכו עליו ואז רוצו ימינה.', message: 'הזמן נגמר — אפשר לבדוק ולנסות שוב.' });
     });
   }
 
@@ -469,7 +469,7 @@ export default class RegionScene extends Phaser.Scene {
       this.stage5Phase = 'path'; this.stage5PathDone = 0;
       this.stage5Path.forEach(({ art }) => art.setFillStyle(0x22d3ee, 0.85));
       this._floatText(object.x, 460, 'ה־AI הציע נתיב — עכשיו בדקו ועברו בו', '#67e8f9');
-      gameEvents.emit('stage5Progress', { step: 0, message: 'ה־AI זיהה דפוס והציע שלוש אבנים תכולות. בדקו את ההצעה כשאתם עוברים עליהן.' });
+      gameEvents.emit('stage5Progress', { step: 0, instruction: 'לכו ימינה ועברו לפי הסדר על שלוש האבנים התכולות.', message: 'ה־AI סימן נתיב אפשרי. המעבר שלכם בודק שההצעה בטוחה.' });
       return;
     }
     if (['cyan', 'gold'].includes(object.id) && this.stage5Phase === 'switches') {
@@ -478,13 +478,14 @@ export default class RegionScene extends Phaser.Scene {
         this.stage5SwitchesDone = [];
         this.stage5Objects[1].art.setAlpha(1); this.stage5Objects[2].art.setAlpha(1);
         damagePlayer(this, object.x);
-        gameEvents.emit('stage5Progress', { step: 1, message: 'הסדר לא התאים לדפוס. בדקו שוב את ההצעה לפני שפועלים.' });
+        const order = this.stage5SwitchOrder.map(id => id === 'cyan' ? 'התכלת' : 'הזהוב').join(' ואז ');
+        gameEvents.emit('stage5Progress', { step: 1, instruction: `נסו שוב: לחצו E ליד המתג ${order}.`, message: 'הסדר לא התאים. טעות היא סימן לעצור, לבדוק ולתקן.' });
         return;
       }
       this.stage5SwitchesDone.push(object.id); object.art.setAlpha(0.5); this._playCue('switch');
       if (this.stage5SwitchesDone.length === 2) {
         this.stage5Phase = 'guard'; this._openStage5Gate(this.stage5Gate2);
-        gameEvents.emit('stage5Progress', { step: 2, message: 'בדקתם שהסדר שה־AI מצא עובד. עכשיו אתם פועלים: הביסו את השומר בעזרת J או S.' });
+        gameEvents.emit('stage5Progress', { step: 2, instruction: 'התקרבו לשומר ולחצו J או S כדי לתקוף.', message: 'ההצעה פתחה את הדרך, אבל אתם אלה שמחליטים ופועלים.' });
       }
       return;
     }
@@ -497,7 +498,7 @@ export default class RegionScene extends Phaser.Scene {
     if (this.stage5Phase !== 'bridge' || !this.stage5BridgeActive) return;
     this.stage5Phase = 'review';
     this.stage5BridgeTimer?.remove(false);
-    gameEvents.emit('stage5Progress', { step: 4, message: 'עברתם את הדרך. עכשיו הראו מי עשה מה בשיתוף הפעולה.' });
+    gameEvents.emit('stage5Progress', { step: 4, instruction: 'ענו על שלוש שאלות הסיכום בעזרת ↑↓ ו־Enter.', message: 'עברתם את הדרך. עכשיו הראו מי עשה מה בשיתוף הפעולה.' });
     gameEvents.emit('stage5Review');
   }
 
@@ -906,7 +907,7 @@ export default class RegionScene extends Phaser.Scene {
         gameEvents.emit('machineKill', { kills: this.kills, total: STAGE1_FACT_ITEMS.length });
       } else if (this.regionId === 'stage5') {
         this.stage5Phase = 'bridge';
-        gameEvents.emit('stage5Progress', { step: 3, message: 'השומר הובס. דרכו על לוח הלחץ כדי להפעיל את הגשר.' });
+        gameEvents.emit('stage5Progress', { step: 3, instruction: 'לכו ימינה ועמדו על לוח הלחץ הזהוב כדי לפתוח את הגשר.', message: 'ה־AI יכול להציע יציאה; אתם מפעילים אותה ובודקים שהיא בטוחה.' });
       }
     }
   }
