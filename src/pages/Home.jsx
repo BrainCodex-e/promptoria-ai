@@ -22,10 +22,10 @@ export default function Home() {
   const [npcKey, setNpcKey] = useState(null);
   const [questId, setQuestId] = useState(null);
   const [nearby, setNearby] = useState(null);
-  const [playerX, setPlayerX] = useState(220);
   const [toast, setToast] = useState(null);
   const [subtitle, setSubtitle] = useState(null);
   const [health, setHealth] = useState({ current: 3, max: 3 });
+  const [missionActive, setMissionActive] = useState(false);
   // Centralized game state machine. The Phaser scene is paused whenever this
   // is not "playing", and player controls are only enabled when it is "playing".
   // playing   → hub/mission runs, controls live
@@ -42,7 +42,6 @@ export default function Home() {
       gameEvents.on('collect', d => { game.collectScroll(d.id); setToast({ text: '📜 ' + d.text, t: Date.now() }); }),
       gameEvents.on('machineFactCollected', d => { game.collectFactItem(d.item); setToast({ text: `🎒 ${d.item.name} נוסף לתרמיל!`, t: Date.now() }); }),
       gameEvents.on('nearby', setNearby),
-      gameEvents.on('player', d => setPlayerX(d.x)),
       gameEvents.on('subtitle', s => setSubtitle({ text: s, t: Date.now() })),
       gameEvents.on('playerHealth', setHealth),
       // Educational quest chain — world events drive gameplay progress.
@@ -70,16 +69,17 @@ export default function Home() {
       gameEvents.on('eliteDefeated', () => { game.eduGameplayDefeatElite(); setToast({ text: '✨ הבסת את השומר! חזרו לדאטה להמשך.', t: Date.now() }); }),
       // ── Centralized game-state machine ──
       // Mission flow: briefing (hub) → playing (mission) → completed → playing.
-      // Region emits machineReady after the synchronous scene swap; it is the
-      // single authority that resumes play, regardless of listener order.
-      gameEvents.on('missionBriefing', () => setGameState('briefing')),
+      // Region confirms the synchronous scene swap before controls resume.
+      gameEvents.on('missionBriefing', () => { setMissionActive(true); setGameState('briefing'); }),
       gameEvents.on('machineReady', () => setGameState('playing')),
       gameEvents.on('bossInstructions', () => setGameState('paused')),
       gameEvents.on('bossStart', () => setGameState('playing')),
       gameEvents.on('machineComplete', d => { game.completeStage((d && d.stageId) || 'stage1'); setGameState('completed'); }),
       gameEvents.on('bossComplete', () => { game.completeBoss(); setGameState('completed'); }),
       gameEvents.on('machineContinue', () => setGameState('playing')),
-      gameEvents.on('machineExit', () => setGameState('playing')),
+      gameEvents.on('machineExit', () => { setMissionActive(false); setGameState('playing'); }),
+      gameEvents.on('roomDefeated', () => setGameState('paused')),
+      gameEvents.on('roomRetry', () => setGameState('playing')),
       // Stages 2-4: opening the console puzzle pauses the world; closing it resumes.
       gameEvents.on('stageConsole', () => setGameState('paused')),
       gameEvents.on('stageConsoleClose', () => setGameState('playing')),
@@ -123,6 +123,7 @@ export default function Home() {
   // The Phaser scene is paused unless we are actively playing. This single
   // flag replaces the old scattered pause system (requestPause/machinePaused/locked).
   const paused = gameState !== 'playing';
+  const openOverlay = name => { setOverlay(name); setGameState('paused'); };
   const closeOverlay = () => { setOverlay(null); setNpcKey(null); setQuestId(null); setGameState('playing'); };
   const startQuest = id => { setQuestId(id); setOverlay(id === 'final' ? 'final' : 'quest'); setGameState('paused'); };
   const onQuestComplete = id => { if (id === 'final') game.completeFinal(); else game.completeQuest(id); };
@@ -130,8 +131,8 @@ export default function Home() {
   return (
     <div className="game-root" dir="rtl">
       <PhaserGame progress={progress} avatarId={game.player.avatarId} paused={paused} muted={game.player.settings.muted} reducedMotion={game.player.settings.reducedMotion} />
-      <GameHUD nearby={nearby} playerX={playerX} health={health} onOpen={setOverlay} />
-      <WhisperingGroveQuestTracker />
+      {(gameState === 'playing' || missionActive) && <GameHUD compact={missionActive} nearby={nearby} health={health} onOpen={openOverlay} />}
+      {gameState === 'playing' && !missionActive && <WhisperingGroveQuestTracker />}
       <StageQuest />
       <TouchControls />
       {subtitle && <div className="subtitle" role="status" aria-live="polite">{subtitle.text}</div>}

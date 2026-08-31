@@ -9,7 +9,7 @@ import Stage4Reasoning from './stages/Stage4Reasoning';
 // mission flow already wired in Home (missionBriefing → missionStart →
 // machineReady → machineComplete → machineContinue → machineExit).
 // Stage 1 is combat (kill tracker); stages 2-4 open a puzzle at a console.
-const overlay = { position: 'absolute', inset: 0, zIndex: 50, display: 'grid', placeItems: 'center', background: 'rgba(8,16,26,0.72)', fontFamily: 'Rubik, Arial, sans-serif', padding: '1rem' };
+const overlay = { position: 'absolute', inset: 0, zIndex: 50, display: 'grid', placeItems: 'center', background: 'rgba(8,16,26,0.9)', fontFamily: 'Rubik, Arial, sans-serif', padding: '1rem' };
 const card = (accent) => ({ width: 'min(680px, 94vw)', maxHeight: '90vh', overflow: 'auto', background: 'linear-gradient(#0e1a2a,#14203a)', border: `3px solid ${accent}`, borderRadius: 12, boxShadow: `0 0 24px ${accent}55, 6px 6px 0 #06121f`, padding: '1.5rem 1.7rem', color: '#eaf6ff', textAlign: 'right' });
 const btn = (accent) => ({ background: `linear-gradient(${accent},${accent}aa)`, color: '#06121f', border: '2px solid #eaf6ff', borderRadius: 8, padding: '.75rem 1.8rem', fontWeight: 800, fontSize: '1.08rem', cursor: 'pointer' });
 const h = { color: '#7fefff', fontWeight: 800, margin: '.65rem 0 .2rem', fontSize: '1.08rem' };

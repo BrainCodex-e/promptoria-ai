@@ -322,14 +322,13 @@ export default class RegionScene extends Phaser.Scene {
   _buildConsole(x = 1000) {
     const y = GROUND_Y;
     const accent = this._stageAccent();
-    const g = this.add.graphics().setDepth(8);
-    g.fillStyle(0x2a3a4a, 1); g.fillRect(x - 32, y - 84, 64, 84);
-    g.fillStyle(0x16202c, 1); g.fillRect(x - 26, y - 78, 52, 54);
-    g.fillStyle(accent, 0.85); g.fillRect(x - 22, y - 74, 44, 34);
-    g.fillStyle(0x0b1026, 0.6); g.fillRect(x - 18, y - 70, 36, 26);
-    g.fillStyle(0xffffff, 0.9); g.fillRect(x - 14, y - 66, 4, 4);
-    // base legs
-    g.fillStyle(0x4a5e72, 1); g.fillRect(x - 26, y - 6, 12, 6); g.fillRect(x + 14, y - 6, 12, 6);
+    const g = this.add.container(x, y - 42).setDepth(8);
+    g.add(this.add.ellipse(0, 45, 88, 18, 0x06121f, 0.6));
+    g.add(this.add.rectangle(0, 28, 76, 22, 0x26384d).setStrokeStyle(3, accent, 0.8));
+    g.add(this.add.rectangle(0, -12, 62, 70, 0x172033).setStrokeStyle(4, 0x94a3b8));
+    g.add(this.add.rectangle(0, -18, 48, 38, 0x06121f).setStrokeStyle(3, accent));
+    g.add(this.add.rectangle(0, -18, 20, 20, accent, 0.9).setAngle(45).setStrokeStyle(2, 0xffffff, 0.8));
+    g.add(this.add.circle(0, -18, 5, 0xffffff, 0.9));
     this.console = { x, y };
     this.add.text(x, y - 104, 'קונסולה', { fontSize: '14px', fontFamily: 'Arial', color: '#7fefff', stroke: '#0b1026', strokeThickness: 3 }).setOrigin(0.5).setDepth(10);
     this.add.text(x, y - 122, 'לחצו E', { fontSize: '12px', fontFamily: 'Arial', color: '#fde68a', stroke: '#0b1026', strokeThickness: 3 }).setOrigin(0.5).setDepth(10).setAlpha(0.8);
@@ -339,7 +338,10 @@ export default class RegionScene extends Phaser.Scene {
   _buildStage3JumpQuest() {
     const defs = [[420, 500, 150], [650, 410, 140], [880, 330, 150], [1110, 410, 150], [1360, 330, 150]];
     defs.forEach(([x, y, width]) => {
-      this.add.rectangle(x, y, width, 22, 0x14532d).setStrokeStyle(4, 0x4ade80).setDepth(7);
+      const art = this.add.container(x, y).setDepth(7);
+      art.add(this.add.rectangle(0, 7, width, 28, 0x172033).setStrokeStyle(3, 0x86efac));
+      art.add(this.add.rectangle(0, -5, width - 8, 7, 0xd4a017));
+      for (let dx = -width / 2 + 24; dx < width / 2; dx += 34) art.add(this.add.line(0, 0, dx, -7, dx, 18, 0x64748b).setLineWidth(2));
       const body = this.physics.add.staticImage(x, y, 'pixel').setDisplaySize(width, 22).setVisible(false).refreshBody();
       this.platforms.add(body);
     });
@@ -356,7 +358,9 @@ export default class RegionScene extends Phaser.Scene {
 
     this.stage3Hazards = this.physics.add.staticGroup();
     [535, 765, 1240].forEach(x => {
-      const art = this.add.graphics().setDepth(9).fillStyle(0xfb7185, 1);
+      const art = this.add.graphics().setDepth(9).fillStyle(0x3f0712, 1);
+      art.fillRoundedRect(x - 48, 596, 96, 10, 4);
+      art.fillStyle(0xfb7185, 1);
       for (let dx = -42; dx < 42; dx += 21) art.fillTriangle(x + dx, 600, x + dx + 10, 570, x + dx + 20, 600);
       this.stage3Hazards.add(this.physics.add.staticImage(x, 585, 'pixel').setDisplaySize(84, 30).setVisible(false).refreshBody());
     });
@@ -408,14 +412,19 @@ export default class RegionScene extends Phaser.Scene {
 
   _stage5Object(id, x, label, color) {
     const art = this.add.container(x, GROUND_Y - 48).setDepth(10);
-    art.add(this.add.rectangle(0, 0, 54, 82, 0x172033).setStrokeStyle(4, color));
-    art.add(this.add.rectangle(0, -10, 34, 28, color, 0.8));
+    art.add(this.add.ellipse(0, 48, 76, 16, 0x06121f, 0.55));
+    art.add(this.add.rectangle(0, 32, 70, 20, 0x26384d).setStrokeStyle(3, color));
+    art.add(this.add.rectangle(0, -5, 54, 62, 0x172033).setStrokeStyle(4, color));
+    art.add(this.add.rectangle(0, -10, 26, 26, color, 0.9).setAngle(45).setStrokeStyle(2, 0xffffff, 0.75));
+    art.add(this.add.circle(0, -10, 6, 0xffffff, 0.9));
     art.add(this.add.text(0, -65, label, { fontSize: '16px', fontFamily: 'Arial', color: '#ffffff', stroke: '#06121f', strokeThickness: 4 }).setOrigin(0.5));
     return { id, x, art };
   }
 
   _stage5Gate(x, color = 0x22d3ee) {
-    const art = this.add.rectangle(x, 420, 24, 320, color, 0.65).setStrokeStyle(4, 0xffffff).setDepth(10);
+    const art = this.add.container(x, 420).setDepth(10);
+    art.add(this.add.rectangle(0, 0, 18, 320, 0x06121f, 0.72).setStrokeStyle(3, color));
+    for (let y = -125; y <= 125; y += 50) art.add(this.add.rectangle(0, y, 22, 22, color, 0.85).setAngle(45).setStrokeStyle(2, 0xffffff, 0.7));
     const body = this.physics.add.staticImage(x, 420, 'pixel').setDisplaySize(24, 320).setVisible(false).refreshBody();
     this.physics.add.collider(this.player, body);
     return { art, body };
