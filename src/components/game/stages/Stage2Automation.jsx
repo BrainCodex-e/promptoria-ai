@@ -144,7 +144,7 @@ export default function Stage2Automation({ accent, onSolved, onClose }) {
               <b style={{ color: '#fde68a', fontSize: '1.05rem' }}>{chestOpen ? '✨ התיבה נפתחה!' : 'לחצו לפתיחת הפרס'}</b>
             </button>
           </div>
-          {chestOpen && <div style={{ marginTop: '.8rem', padding: '.8rem', textAlign: 'center', background: '#052e16', border: '2px solid #22c55e', borderRadius: 8 }}><div style={{ fontSize: '2rem' }}>⚡</div><b style={{ color: '#fde68a', fontSize: '1.2rem' }}>קיבלתם: קמע האוטומציה</b><p>המזכרת נשמרת בתרמיל ומזכירה: טריגר מתחיל, פעולה מתבצעת.</p><button onClick={() => { setPhase('done'); onSolved(); }} style={{ background: accent, color: '#06121f', border: '2px solid #eaf6ff', borderRadius: 8, padding: '.6rem 1.4rem', fontWeight: 900, cursor: 'pointer' }}>לקחת את הפרס ←</button></div>}
+          {chestOpen && <div style={{ marginTop: '.8rem', padding: '.8rem', textAlign: 'center', background: '#052e16', border: '2px solid #22c55e', borderRadius: 8 }}><img src={ASSETS.automationCharm} alt="קמע אוטומציה מוזהב עם גלגלי שיניים זוהרים" width="150" height="150" style={{ display: 'block', margin: '0 auto .4rem', objectFit: 'contain' }} /><b style={{ color: '#fde68a', fontSize: '1.2rem' }}>קיבלתם: קמע האוטומציה</b><p>המזכרת נשמרת בתרמיל ומזכירה: טריגר מתחיל, פעולה מתבצעת.</p><button onClick={() => { setPhase('done'); onSolved(); }} style={{ background: accent, color: '#06121f', border: '2px solid #eaf6ff', borderRadius: 8, padding: '.6rem 1.4rem', fontWeight: 900, cursor: 'pointer' }}>לקחת את הפרס ←</button></div>}
         </>
       )}
 

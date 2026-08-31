@@ -97,6 +97,26 @@ export default function Home() {
   useEffect(() => { if (toast) { const id = setTimeout(() => setToast(null), 3500); return () => clearTimeout(id); } }, [toast]);
   useEffect(() => { if (subtitle) { const id = setTimeout(() => setSubtitle(null), 1200); return () => clearTimeout(id); } }, [subtitle]);
 
+  // Keep every game dialog keyboard-ready, including multi-step quests whose
+  // focused control disappears when the next step is rendered.
+  useEffect(() => {
+    let frame;
+    const focusDialog = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const dialogs = document.querySelectorAll('.stage-dialog, [role="dialog"][aria-modal="true"]');
+        const dialog = dialogs[dialogs.length - 1];
+        const current = document.activeElement;
+        if (!dialog || (dialog.contains(current) && !current.disabled)) return;
+        dialog.querySelector('input:not([disabled]), select:not([disabled]), button:not([disabled]), [tabindex="0"]')?.focus();
+      });
+    };
+    const observer = new MutationObserver(focusDialog);
+    observer.observe(document.body, { childList: true, subtree: true });
+    focusDialog();
+    return () => { observer.disconnect(); cancelAnimationFrame(frame); };
+  }, []);
+
   // Global ESC: closes whatever menu/overlay is open so the player is never trapped.
   // Also releases the mission briefing/debrief so controls always restore to "playing".
   useEffect(() => {
