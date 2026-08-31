@@ -20,7 +20,7 @@ export default function Stage3Search({ accent, fragments = [], onSolved, onClose
     </form>
     {checked && !correct && <p style={{ color: '#fca5a5', fontWeight: 800 }}>לא בדיוק. חברו את האותיות R, A ו־G לפי סדר הגבישים.</p>}
     {checked && correct && <div style={{ marginTop: '.8rem', padding: '.8rem', background: '#052e16', border: '2px solid #22c55e', borderRadius: 8, lineHeight: 1.5 }}>
-      <b style={{ color: '#86efac' }}>✓ RAG!</b> כך AI מאחזר מידע, מצרף אותו לבקשה ויוצר תשובה.
+      <b style={{ color: '#86efac' }}>✓ הפעלתם את סדר ה־RAG:</b> אחזור מקור אמין ← צירוף המידע ← יצירת תשובה לבדיקה.
       <div style={{ marginTop: '.7rem', fontWeight: 900, color: '#fde68a' }}>שאלת יישום אקראית:</div>
       <div style={{ margin: '.35rem 0', fontWeight: 800 }}>{followUp.question}</div>
       <div style={{ display: 'grid', gap: '.4rem' }}>{followUp.options.map(option => <button type="button" key={option} onClick={() => setFollowUpAnswer(option)} style={{ padding: '.55rem', border: `2px solid ${followUpAnswer === option ? accent : '#64748b'}`, borderRadius: 7, background: followUpAnswer === option ? '#102a43' : '#06121f', color: '#eaf6ff', fontWeight: 800, cursor: 'pointer' }}>{option}</button>)}</div>

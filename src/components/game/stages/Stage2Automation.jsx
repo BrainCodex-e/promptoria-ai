@@ -137,7 +137,7 @@ export default function Stage2Automation({ accent, onSolved, onClose }) {
 
       {phase === 'automate' && (
         <>
-          <p style={{ lineHeight: 1.6, fontSize: '1rem', background: '#102a43', border: `2px solid ${accent}`, borderRadius: 8, padding: '.8rem' }}><b style={{ color: accent }}>מה למדנו?</b><br />אוטומציה בנויה מ־<b>טריגר</b> (מתי להתחיל) ומ־<b>פעולה</b> (מה לבצע). היא חוסכת זמן, מונעת שכחה ומטפלת במשימות שחוזרות. AI מתאים כשצריך ליצור או לשקול מידע; אוטומציה רגילה מצוינת כשיש כלל ברור.</p>
+          <p style={{ lineHeight: 1.6, fontSize: '1rem', background: '#102a43', border: `2px solid ${accent}`, borderRadius: 8, padding: '.8rem' }}><b style={{ color: accent }}>הכלל שהפעלתם:</b><br />הטריגר התחיל את הרצף, והמכונה ביצעה את הפעולה הקבועה בלי שתזכרו אותה בכל פעם. כך אוטומציה חוסכת זמן במשימות שחוזרות.</p>
           <div style={{ textAlign: 'center' }}>
             <button aria-label="פתיחת תיבת הפרס" onClick={() => setChestOpen(true)} disabled={chestOpen} style={{ background: '#3f2815', border: `4px solid ${accent}`, borderRadius: 12, padding: '1rem', cursor: chestOpen ? 'default' : 'pointer', boxShadow: chestOpen ? `0 0 32px ${accent}` : '5px 5px 0 #06121f' }}>
               <span style={{ display: 'block', width: 96, height: 96, backgroundImage: `url(${ASSETS.itemChest})`, backgroundSize: '400% 100%', backgroundPosition: chestOpen ? '100% 0' : '0 0', imageRendering: 'pixelated' }} />

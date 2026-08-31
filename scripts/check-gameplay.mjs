@@ -6,7 +6,7 @@ import { attackReachFor, attackStyleFor, bossAttackConnects, defineCharacterAnim
 import { canOfferAssist, maxHealthFor, nextHealth } from '../src/game/playerHealth.js';
 import { continueRegionScene, retryRegionScene, shouldOpenStage4Lab, startBossScene } from '../src/game/regionFlow.js';
 import { input, resetInput } from '../src/game/inputState.js';
-import { BOSS_CLAIMS, STAGES, STAGE1_AI_FACTS, STAGE1_FACT_ITEMS, STAGE1_QUESTION_POOL, STAGE3_FOLLOW_UPS, STAGE3_RAG_FRAGMENTS, STAGE4_BRIEFS, STAGE5_REVIEW, STAGE6_TASKS, bossStatus, createAutomationSequence, isStage1QuizAnswerCorrect, isStage5ReviewAnswerCorrect, isStage6PlacementCorrect, matchesAutomationSequence, matchesRagMethod, pickStage1Questions, pickStage3FollowUp, shuffleStage6Tasks, stage4ResultFor, stage6GateForPosition, stageStatus, withCompletedStage } from '../src/lib/stages.js';
+import { BOSS_CLAIMS, FINAL_BOSS, STAGES, STAGE1_AI_FACTS, STAGE1_FACT_ITEMS, STAGE1_QUESTION_POOL, STAGE3_FOLLOW_UPS, STAGE3_RAG_FRAGMENTS, STAGE4_BRIEFS, STAGE5_REVIEW, STAGE6_TASKS, bossStatus, createAutomationSequence, isStage1QuizAnswerCorrect, isStage5ReviewAnswerCorrect, isStage6PlacementCorrect, matchesAutomationSequence, matchesRagMethod, pickStage1Questions, pickStage3FollowUp, shuffleStage6Tasks, stage4ResultFor, stage6GateForPosition, stageStatus, withCompletedStage } from '../src/lib/stages.js';
 
 const bus = new Bus();
 for (const [name, asset] of Object.entries(ASSETS).filter(([, asset]) => asset.startsWith('/'))) {
@@ -80,6 +80,7 @@ assert.equal(STAGE3_FOLLOW_UPS.length >= 5, true, 'Stage 3 needs a replayable fo
 assert.equal(STAGE3_FOLLOW_UPS.every(question => question.options.includes(question.answer)), true, 'every RAG follow-up answer must appear in its options');
 assert.notEqual(pickStage3FollowUp(() => 0), pickStage3FollowUp(() => 0.99), 'different Stage 3 runs should be able to ask different questions');
 assert.equal(STAGES.find(stage => stage.id === 'stage2').reward.id, 'automation-charm', 'the Stage 2 chest needs a persistent prize');
+assert.equal([...STAGES, FINAL_BOSS].every(stage => stage.rule?.length >= 40), true, 'every activity must teach an actionable rule before and during play');
 assert.equal(STAGE4_BRIEFS.length, 2, 'Stage 4 needs two replayable creative briefs');
 for (const brief of STAGE4_BRIEFS) {
   assert.equal(brief.candidates.length, 5, `${brief.id} needs one correct result and four mistake results`);
