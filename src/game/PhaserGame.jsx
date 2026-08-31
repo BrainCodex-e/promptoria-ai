@@ -31,7 +31,12 @@ export default function PhaserGame({ progress, avatarId, paused, muted, reducedM
     game.registry.set('initData', { avatar, progress });
     game.scene.start('Boot');
     gameRef.current = game;
-    return () => { resetInput(); game.destroy(true); gameRef.current = null; };
+    if (import.meta.env.DEV) window.__promptoriaGame = game;
+    return () => {
+      resetInput();
+      if (window.__promptoriaGame === game) delete window.__promptoriaGame;
+      game.destroy(true); gameRef.current = null;
+    };
   }, []);
   useEffect(() => {
     const game = gameRef.current; if (!game) return;
