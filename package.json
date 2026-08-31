@@ -10,6 +10,7 @@
     "lint:fix": "eslint . --fix",
     "typecheck": "tsc -p ./jsconfig.json",
     "check:gameplay": "node scripts/check-gameplay.mjs",
+    "check:complete-game": "node scripts/check-complete-game.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

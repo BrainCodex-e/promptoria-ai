@@ -43,6 +43,8 @@ export default class RegionScene extends Phaser.Scene {
     this.reducedMotion = false;
     this._lastNPC = this._lastReturn = this._lastConsole = null;
     this._lastStage5Object = this._lastStage6Object = this._lastBossPedestal = null;
+    this.enemies = [];
+    this.stage3Hazards = this.stage3Energy = this.bossProjectiles = null;
     this.stage4LabOpened = false;
   }
 
