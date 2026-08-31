@@ -190,7 +190,7 @@ try {
       if (second === first || last === first || last === second) continue;
       await setInput('#automation-code', `${first}${second}${first}${last}`);
       await clickText('בדיקת הקוד');
-      codeSolved = (await evaluate('document.body.innerText')).includes('מה למדנו?');
+      codeSolved = (await evaluate('document.body.innerText')).includes('הכלל שהפעלתם:');
     }
     assert.equal(codeSolved, true, `${avatarId}: Stage 2 code never opened`);
     await clickText('פתיחת הפרס');
@@ -207,7 +207,7 @@ try {
     await waitFor(`!!document.querySelector('#rag-answer')`, `${avatarId}: Stage 3 console failed`);
     await setInput('#rag-answer', 'RAG');
     await clickText('בדיקה');
-    await waitFor(`document.body.innerText.includes('✓ RAG!')`, `${avatarId}: RAG answer failed`);
+    await waitFor(`document.body.innerText.includes('✓ הפעלתם את סדר ה־RAG:')`, `${avatarId}: RAG answer failed`);
     const stage3Options = await evaluate(`(() => { const root = [...document.querySelectorAll('div')].find(node => node.style.zIndex === '50'); return [...root.querySelectorAll('button')].map(button => button.textContent).filter(text => !/בדיקה|סיום|סגירה/.test(text)); })()`);
     let stage3Solved = false;
     for (const option of stage3Options) {
@@ -223,7 +223,7 @@ try {
     if (!(await evaluate(`document.body.innerText.includes('מעבדת התמונות')`))) await touch('אינטראקציה');
     await waitFor(`document.body.innerText.includes('מעבדת התמונות')`, `${avatarId}: Prompt Lab did not open`);
     for (let index = 0; index < 4; index++) {
-      await evaluate(`document.querySelectorAll('fieldset')[${index}].querySelector('button').click()`);
+      await evaluate(`document.querySelectorAll('fieldset')[${index}].querySelector('[data-precise="true"]').click()`);
       await delay(40);
     }
     await clickText('יצירת תמונה');

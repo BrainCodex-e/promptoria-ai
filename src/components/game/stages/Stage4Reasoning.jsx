@@ -6,8 +6,16 @@ const button = (accent, selected = false) => ({
   background: selected ? '#052e16' : '#102a43', color: '#eaf6ff', fontWeight: 800, cursor: 'pointer',
 });
 
+const PART_HELP = {
+  goal: 'מה בדיוק רוצים ליצור?',
+  audience: 'למי התוצאה צריכה להתאים?',
+  details: 'אילו דברים חייבים להופיע?',
+  style: 'איך התוצאה צריכה להיראות ולהרגיש?',
+};
+
 export default function Stage4Reasoning({ accent, onSolved, onClose }) {
   const [brief] = useState(pickStage4Brief);
+  const [choiceOrder] = useState(() => Object.fromEntries(brief.parts.map(part => [part.id, Math.random() < .5 ? [...part.choices].reverse() : part.choices])));
   const [picked, setPicked] = useState({});
   const [phase, setPhase] = useState('build');
   const [result, setResult] = useState(null);
@@ -26,7 +34,8 @@ export default function Stage4Reasoning({ accent, onSolved, onClose }) {
       <p style={{ lineHeight: 1.55 }}><b>המשימה:</b> {brief.instruction}</p>
       <div style={{ display: 'grid', gap: '.6rem' }}>{brief.parts.map(part => <fieldset key={part.id} style={{ border: `2px solid ${accent}`, borderRadius: 8, padding: '.55rem' }}>
         <legend style={{ color: '#fde68a', fontWeight: 900 }}>{part.label}</legend>
-        <div style={{ display: 'flex', gap: '.45rem', flexWrap: 'wrap' }}>{part.choices.map(([text, isPrecise]) => <button key={text} onClick={() => setPicked(current => ({ ...current, [part.id]: { text, precise: isPrecise } }))} style={{ ...button(accent, picked[part.id]?.text === text), flex: 1, minWidth: 190 }}>{picked[part.id]?.text === text ? '✓ ' : ''}{text}</button>)}</div>
+        <div style={{ marginBottom: '.45rem', color: '#bae6fd', fontWeight: 700 }}>{PART_HELP[part.id]}</div>
+        <div style={{ display: 'flex', gap: '.45rem', flexWrap: 'wrap' }}>{choiceOrder[part.id].map(([text, isPrecise]) => <button key={text} data-precise={isPrecise} onClick={() => setPicked(current => ({ ...current, [part.id]: { text, precise: isPrecise } }))} style={{ ...button(accent, picked[part.id]?.text === text), flex: 1, minWidth: 190 }}>{picked[part.id]?.text === text ? '✓ ' : ''}{text}</button>)}</div>
       </fieldset>)}</div>
       <div style={{ marginTop: '.65rem', padding: '.7rem', borderRadius: 8, background: '#06121f' }}><b style={{ color: accent }}>הפרומפט:</b><br />{prompt || 'בחרו את ארבעת החלקים...'}</div>
       <div style={{ textAlign: 'center', marginTop: '.7rem' }}><button disabled={!complete} onClick={generate} style={{ ...button(accent), opacity: complete ? 1 : .5 }}>✨ יצירת תמונה מהפרומפט</button></div>

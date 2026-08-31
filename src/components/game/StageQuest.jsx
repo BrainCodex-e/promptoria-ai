@@ -89,6 +89,7 @@ export default function StageQuest() {
       <div style={card(accent)}>
         <div style={{ fontSize: '1.7rem', fontWeight: 900, color: accent }}>{stage.emoji} {stage.title}</div>
         <div style={{ color: '#7fefff', fontWeight: 700, marginBottom: '.5rem' }}>{stage.subtitle}</div>
+        <p style={{ ...p, padding: '.7rem', background: '#06121f', border: `2px solid ${accent}`, borderRadius: 8 }}><b style={{ color: '#fde68a' }}>כלל שיעזור לכם לפתור:</b><br />{stage.rule}</p>
         {(stageId === 'boss' ? [{ tag: 'שער הבוס', text: 'היכנסו לזירה. הקרב יישאר מושהה עד שתקראו את ההוראות ותלחצו להתחלה.' }] : stage.brief).map((b, i) => (
           <div key={i}>
             <div style={h}><span style={tag(accent)}>{b.tag}</span></div>
@@ -106,6 +107,7 @@ export default function StageQuest() {
     <div style={overlay} dir="rtl"><div style={card(accent)}>
       <div style={{ fontSize: '1.7rem', fontWeight: 900, color: accent }}>🦉 רגע לפני הקרב</div>
       <p style={p}>הקרב יתחיל רק כשתלחצו על הכפתור. זה מה שצריך לעשות:</p>
+      <p style={{ ...p, padding: '.7rem', background: '#06121f', borderRadius: 8 }}><b style={{ color: '#fde68a' }}>כלל הבדיקה:</b> {stage.rule}</p>
       {stage.brief.map((item, index) => <p key={index} style={p}><b style={{ color: '#fde68a' }}>{item.tag}:</b> {item.text}</p>)}
       <div style={{ textAlign: 'center', marginTop: '.9rem' }}><button style={btn(accent)} onClick={() => { setPhase('active'); gameEvents.emit('bossStart'); }}>הבנתי — מתחילים! ←</button></div>
     </div></div>
@@ -167,6 +169,7 @@ export default function StageQuest() {
         <div dir="rtl" style={trackerBase(accent)}>
           <div style={{ color: accent, fontWeight: 800, fontSize: '1rem' }}>{stage.emoji} {stage.title}</div>
           <div style={{ color: '#7fefff', fontSize: '.9rem', fontWeight: 700 }}>{stage.hint}</div>
+          <div style={{ marginTop: '.35rem', color: '#fde68a', fontSize: '.86rem', fontWeight: 700 }}>{stage.rule}</div>
           <div style={{ marginTop: '.4rem', fontSize: '.9rem' }}>⚔ יצורים הובסו: <b>{kills}/{STAGE1_FACT_ITEMS.length}</b></div>
           <div style={{ fontSize: '.9rem' }}>🎒 פריטים בתרמיל: <b>{facts.length}/{STAGE1_FACT_ITEMS.length}</b></div>
           {facts.length > 0 && <div style={{ marginTop: '.45rem', padding: '.5rem', border: '1px solid #22c55e', borderRadius: 6, color: '#bbf7d0', maxWidth: 340 }}><b>💎 {facts[facts.length - 1].name}</b><br />{facts[facts.length - 1].fact}</div>}
@@ -189,6 +192,7 @@ export default function StageQuest() {
       <div dir="rtl" style={trackerBase(accent)}>
         <div style={{ color: accent, fontWeight: 800, fontSize: '1rem' }}>{stage.emoji} {stage.title}</div>
         <div style={{ color: '#7fefff', fontSize: '.95rem', fontWeight: 700 }}>{stage5Progress.message || stage.hint}</div>
+        <div style={{ marginTop: '.35rem', color: '#fde68a', fontSize: '.86rem', fontWeight: 700 }}>{stage.rule}</div>
         <div style={{ marginTop: '.5rem', fontSize: '.9rem' }}>שלב <b>{Math.min(stage5Progress.step + 1, 4)}/4</b> — AI מציע, אתם בודקים ופועלים.</div>
       </div>
     );
@@ -196,6 +200,7 @@ export default function StageQuest() {
       <div dir="rtl" style={trackerBase(accent)}>
         <div style={{ color: accent, fontWeight: 800, fontSize: '1rem' }}>{stage.emoji} {stage.title}</div>
         <div style={{ color: '#7fefff', fontSize: '.95rem', fontWeight: 700 }}>{stage6Progress.message || stage.hint}</div>
+        <div style={{ marginTop: '.35rem', color: '#fde68a', fontSize: '.86rem', fontWeight: 700 }}>{stage.rule}</div>
         <div style={{ marginTop: '.5rem', fontSize: '.9rem' }}>💎 מוינו נכון: <b>{stage6Progress.completed}/6</b></div>
       </div>
     );
@@ -206,6 +211,7 @@ export default function StageQuest() {
       return (
         <div style={overlay} dir="rtl">
           <div style={{ ...card(accent), width: 'min(640px, 94vw)' }}>
+            <div style={{ marginBottom: '.75rem', padding: '.65rem', background: '#06121f', border: `2px solid ${accent}`, borderRadius: 8, color: '#fde68a', fontWeight: 800 }}>{stage.rule}</div>
             {puzzle}
           </div>
         </div>
@@ -216,6 +222,7 @@ export default function StageQuest() {
       <div dir="rtl" style={trackerBase(accent)}>
         <div style={{ color: accent, fontWeight: 800, fontSize: '1rem' }}>{stage.emoji} {stage.title}</div>
         <div style={{ color: '#7fefff', fontSize: '.9rem', fontWeight: 700 }}>{stage.hint}</div>
+        <div style={{ marginTop: '.35rem', color: '#fde68a', fontSize: '.86rem', fontWeight: 700 }}>{stage.rule}</div>
         {stageId === 'stage3' && <div style={{ marginTop: '.4rem', fontSize: '.95rem' }}>🔑 חלקי RAG: <b>{stage3Fragments.length}/3</b>{stage3Fragments.length > 0 && <div style={{ color: '#bbf7d0', marginTop: '.3rem' }}>{stage3Fragments.at(-1).title}: {stage3Fragments.at(-1).text}</div>}</div>}
       </div>
     );
