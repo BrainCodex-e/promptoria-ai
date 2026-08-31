@@ -22,6 +22,7 @@ export const ASSETS = {
   itemGem:          'https://media.base44.com/images/public/6a818869233e2822d871f70a/da4f1109b_item-gem.png',
   itemKey:          'https://media.base44.com/images/public/6a818869233e2822d871f70a/697476fb5_item-key.png',
   itemChest:        'https://media.base44.com/images/public/6a818869233e2822d871f70a/726a42a51_item-treasure-chest.png',
+  automationCharm:  '/assets/world/automation-charm.png',
   propSign:         'https://media.base44.com/images/public/6a818869233e2822d871f70a/db1d7f76f_prop-sign.png',
   hudBase:          'https://media.base44.com/images/public/6a818869233e2822d871f70a/d6dd460bb_hud-base.png',
   machineWorldBg:   'https://media.base44.com/images/public/6a818869233e2822d871f70a/dfc159416_ChatGPTImageAug17202608_58_19PM.png',

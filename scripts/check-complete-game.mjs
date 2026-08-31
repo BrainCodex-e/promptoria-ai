@@ -71,6 +71,14 @@ try {
     }
     throw new Error(message);
   };
+  const pressKey = async key => {
+    const code = key === ' ' ? 'Space' : key.length === 1 ? `Key${key.toUpperCase()}` : key;
+    const windowsVirtualKeyCode = key === 'Enter' ? 13 : key === ' ' ? 32 : key.toUpperCase().charCodeAt(0);
+    const text = key === 'Enter' ? '\r' : key.length === 1 ? key : '';
+    await send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key, code, text, unmodifiedText: text, windowsVirtualKeyCode });
+    await send('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode });
+    await delay(80);
+  };
   const clickText = async text => {
     const clicked = await evaluate(`(() => { const button = [...document.querySelectorAll('button')].find(node => node.textContent.includes(${JSON.stringify(text)})); button?.click(); return !!button; })()`);
     assert.equal(clicked, true, `Missing button: ${text}`);
@@ -97,8 +105,9 @@ try {
     await waitFor(`window.__promptoriaGame?.registry.get('activeScene') === 'Town'`, `${stageId}: hub did not load`);
     await teleport(portalX);
     await waitFor(`window.__promptoriaGame.scene.getScene('Town')._lastPortal?.stage.id === ${JSON.stringify(stageId)}`, `${stageId}: portal proximity failed`);
-    await touch('אינטראקציה');
+    await pressKey('e');
     await waitFor(`[...document.querySelectorAll('button')].some(button => button.textContent.includes('התחילו משימה') || button.textContent.includes('היכנסו לזירה'))`, `${stageId}: briefing did not open`);
+    assert.equal(await evaluate(`document.activeElement?.tagName === 'BUTTON'`), true, `${stageId}: briefing did not receive keyboard focus`);
     await clickText(stageId === 'boss' ? 'היכנסו לזירה' : 'התחילו משימה');
     await waitFor(`window.__promptoriaGame?.registry.get('activeScene') === 'Region' && window.__promptoriaGame.scene.getScene('Region').regionId === ${JSON.stringify(stageId)}`, `${stageId}: region did not start`);
   };
@@ -180,8 +189,9 @@ try {
 
     await enterStage('stage2', 470);
     await teleport(1000);
-    await touch('אינטראקציה');
+    await pressKey('e');
     await waitFor(`document.body.innerText.includes('אוטומציה היא כלל')`, `${avatarId}: Stage 2 console failed`);
+    assert.equal(await evaluate(`document.activeElement?.tagName === 'SELECT'`), true, `${avatarId}: Stage 2 did not focus its first keyboard control`);
     await clickText('הרצת האוטומציה');
     await clickText('עכשיו נתקן');
     await clickText('אני מוכן');
@@ -193,7 +203,9 @@ try {
       codeSolved = (await evaluate('document.body.innerText')).includes('הכלל שהפעלתם:');
     }
     assert.equal(codeSolved, true, `${avatarId}: Stage 2 code never opened`);
-    await clickText('פתיחת הפרס');
+    await evaluate(`(() => { const button = [...document.querySelectorAll('button')].find(node => node.getAttribute('aria-label') === 'פתיחת תיבת הפרס'); button.focus(); button.click(); })()`);
+    await waitFor(`(() => { const image = document.querySelector('img[src$="automation-charm.png"]'); return image?.complete && image.naturalWidth > 0; })()`, `${avatarId}: Stage 2 prize image did not load`);
+    await waitFor(`document.activeElement?.textContent.includes('לקחת את הפרס')`, `${avatarId}: Stage 2 reward did not retain keyboard focus`);
     await clickText('לקחת את הפרס');
     await continueStage('stage2');
 
@@ -203,7 +215,7 @@ try {
       await delay(180);
     }
     await teleport(1640);
-    await touch('אינטראקציה');
+    await pressKey('e');
     await waitFor(`!!document.querySelector('#rag-answer')`, `${avatarId}: Stage 3 console failed`);
     await setInput('#rag-answer', 'RAG');
     await clickText('בדיקה');
@@ -220,7 +232,7 @@ try {
 
     await enterStage('stage4', 1080);
     await teleport(1000);
-    if (!(await evaluate(`document.body.innerText.includes('מעבדת התמונות')`))) await touch('אינטראקציה');
+    if (!(await evaluate(`document.body.innerText.includes('מעבדת התמונות')`))) await pressKey('e');
     await waitFor(`document.body.innerText.includes('מעבדת התמונות')`, `${avatarId}: Prompt Lab did not open`);
     for (let index = 0; index < 4; index++) {
       await evaluate(`document.querySelectorAll('fieldset')[${index}].querySelector('[data-precise="true"]').click()`);
@@ -233,13 +245,13 @@ try {
 
     await enterStage('stage5', 1330);
     await teleport(430);
-    await touch('אינטראקציה');
+    await pressKey('e');
     for (const x of [520, 570, 620]) await teleport(x);
     const switchOrder = await sceneValue('scene.stage5SwitchOrder');
     for (const switchId of switchOrder) {
       const x = await sceneValue(`scene.stage5Objects.find(object => object.id === ${JSON.stringify(switchId)}).x`);
       await teleport(x);
-      await touch('אינטראקציה');
+      await pressKey('e');
     }
     const guardX = await sceneValue('scene.enemies.find(enemy => enemy.alive).sprite.x');
     await teleport(guardX - 70);
@@ -257,7 +269,7 @@ try {
     for (let index = 0; index < 6; index++) {
       const crystalX = await sceneValue('scene.stage6Crystals.find(crystal => !crystal.placed).homeX');
       await teleport(crystalX);
-      await touch('אינטראקציה');
+      await pressKey('e');
       const gate = await sceneValue('scene.stage6Carried.task.gate');
       await teleport(gate === 'ai' ? 250 : 1550);
       await waitFor(`window.__promptoriaGame.scene.getScene('Region').stage6Done === ${index + 1}`, `${avatarId}: Stage 6 crystal ${index + 1} failed`);
@@ -271,7 +283,7 @@ try {
     for (let phase = 0; phase < 3; phase++) {
       const sourceX = await sceneValue('scene.bossPedestals.find(pedestal => pedestal.source.reliable).x');
       await teleport(sourceX);
-      await touch('אינטראקציה');
+      await pressKey('e');
       await waitFor(`window.__promptoriaGame.scene.getScene('Region').bossShielded === false`, `${avatarId}: boss shield ${phase + 1} failed`);
       const attackX = await sceneValue('scene.boss.x - 280');
       await teleport(attackX);

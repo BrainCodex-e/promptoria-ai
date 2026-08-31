@@ -74,7 +74,7 @@ export default function StageQuest() {
   if (!stage) return null;
   const accent = hexFromInt(stage.color);
 
-  if (defeat) return <div style={overlay} dir="rtl"><div style={card(accent)}>
+  if (defeat) return <div className="stage-dialog" style={overlay} dir="rtl" role="dialog" aria-modal="true"><div style={card(accent)}>
     <div style={{ fontSize: '1.55rem', fontWeight: 900, color: '#fb7185' }}>💔 נסו שוב</div>
     <p style={p}>החדר מתחיל מחדש. אפשר לנסות כמה פעמים שרוצים.</p>
     {defeat.assistAvailable && <p style={{ ...p, color: '#fde68a' }}>רוצים עזרה? מצב סיוע נותן 5 לבבות ומאט את המלכודות.</p>}
@@ -85,7 +85,7 @@ export default function StageQuest() {
   </div></div>;
 
   if (phase === 'briefing') return (
-    <div style={overlay} dir="rtl">
+    <div className="stage-dialog" style={overlay} dir="rtl" role="dialog" aria-modal="true">
       <div style={card(accent)}>
         <div style={{ fontSize: '1.7rem', fontWeight: 900, color: accent }}>{stage.emoji} {stage.title}</div>
         <div style={{ color: '#7fefff', fontWeight: 700, marginBottom: '.5rem' }}>{stage.subtitle}</div>
@@ -104,7 +104,7 @@ export default function StageQuest() {
   );
 
   if (phase === 'bossIntro') return (
-    <div style={overlay} dir="rtl"><div style={card(accent)}>
+    <div className="stage-dialog" style={overlay} dir="rtl" role="dialog" aria-modal="true"><div style={card(accent)}>
       <div style={{ fontSize: '1.7rem', fontWeight: 900, color: accent }}>🦉 רגע לפני הקרב</div>
       <p style={p}>הקרב יתחיל רק כשתלחצו על הכפתור. זה מה שצריך לעשות:</p>
       <p style={{ ...p, padding: '.7rem', background: '#06121f', borderRadius: 8 }}><b style={{ color: '#fde68a' }}>כלל הבדיקה:</b> {stage.rule}</p>
@@ -114,7 +114,7 @@ export default function StageQuest() {
   );
 
   if (phase === 'complete') return (
-    <div style={overlay} dir="rtl">
+    <div className="stage-dialog" style={overlay} dir="rtl" role="dialog" aria-modal="true">
       <div style={card(accent)}>
         <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#22c55e' }}>{stageId === 'boss' ? '🏆 כל הכבוד! סיימתם את ההרפתקה' : '✓ המשימה הושלמה'}</div>
         {stageId === 'boss' && <p style={{ ...p, fontSize: '1.2rem', fontWeight: 800, color: '#fde68a' }}>במשחק הזה גיליתם איך AI לומד מדוגמאות, איך הוא יכול לעזור ומתי צריך לבדוק אותו. המשיכו לשאול, לחקור וליצור — עכשיו יש לכם כלים להשתמש ב־AI בצורה חכמה ואחראית!</p>}
@@ -149,7 +149,7 @@ export default function StageQuest() {
       const correct = isStage1QuizAnswerCorrect(question, quizAnswer);
       const lastQuestion = quizIndex === quizQuestions.length - 1;
       return (
-      quizReady ? <div style={overlay} dir="rtl"><div style={card(accent)}>
+      quizReady ? <div className="stage-dialog" style={overlay} dir="rtl" role="dialog" aria-modal="true"><div style={card(accent)}>
         <div style={{ fontSize: '1.55rem', fontWeight: 900, color: accent }}>🎒 בודקים מה אספנו</div>
         <p style={p}>חמשת פריטי המידע נשמרו בתרמיל. ענו נכון על שלוש שאלות שונות כדי לסיים.</p>
         <details style={{ background: '#102a43', border: `2px solid ${accent}`, borderRadius: 8, padding: '.55rem .7rem', marginBottom: '.7rem' }}><summary style={{ cursor: 'pointer', fontWeight: 800 }}>🎒 פתיחת כיס המידע בתרמיל</summary><div style={{ display: 'grid', gap: '.35rem', marginTop: '.5rem' }}>{facts.map(item => <div key={item.id}><b style={{ color: '#67e8f9' }}>{item.name}:</b> {item.fact}</div>)}</div></details>
@@ -179,7 +179,7 @@ export default function StageQuest() {
     if (stageId === 'stage5' && stage5Review !== null) {
       const question = STAGE5_REVIEW[stage5Review];
       const correct = isStage5ReviewAnswerCorrect(question, stage5Answer);
-      return <div style={overlay} dir="rtl"><div style={card(accent)}>
+      return <div className="stage-dialog" style={overlay} dir="rtl" role="dialog" aria-modal="true"><div style={card(accent)}>
         <div style={{ fontSize: '1.55rem', fontWeight: 900, color: accent }}>🤝 מי עשה מה?</div>
         <p style={p}>שאלה {stage5Review + 1} מתוך {STAGE5_REVIEW.length}</p>
         <div style={{ fontSize: '1.15rem', fontWeight: 800, margin: '.8rem 0' }}>{question.question}</div>
@@ -209,7 +209,7 @@ export default function StageQuest() {
       const puzzleProps = { accent, onSolved: () => gameEvents.emit('machineComplete', { stageId }), onClose: () => { setPuzzleOpen(false); gameEvents.emit('stageConsoleClose'); } };
       const puzzle = stageId === 'stage2' ? <Stage2Automation {...puzzleProps} /> : stageId === 'stage3' ? <Stage3Search {...puzzleProps} fragments={stage3Fragments} /> : <Stage4Reasoning {...puzzleProps} />;
       return (
-        <div style={overlay} dir="rtl">
+        <div className="stage-dialog" style={overlay} dir="rtl" role="dialog" aria-modal="true">
           <div style={{ ...card(accent), width: 'min(640px, 94vw)' }}>
             <div style={{ marginBottom: '.75rem', padding: '.65rem', background: '#06121f', border: `2px solid ${accent}`, borderRadius: 8, color: '#fde68a', fontWeight: 800 }}>{stage.rule}</div>
             {puzzle}
