@@ -244,8 +244,10 @@ try {
     await continueStage('stage4');
 
     await enterStage('stage5', 1330);
+    await waitFor(`document.body.innerText.includes('מה עושים עכשיו?') && document.body.innerText.includes('מסוף הסריקה')`, `${avatarId}: Stage 5 room instructions missing`);
     await teleport(430);
     await pressKey('e');
+    await waitFor(`document.body.innerText.includes('שלוש האבנים התכולות')`, `${avatarId}: Stage 5 path instructions missing`);
     for (const x of [520, 570, 620]) await teleport(x);
     const switchOrder = await sceneValue('scene.stage5SwitchOrder');
     for (const switchId of switchOrder) {

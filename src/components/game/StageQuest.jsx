@@ -36,7 +36,7 @@ export default function StageQuest() {
   const [quizAnswer, setQuizAnswer] = useState(null);
   const [puzzleOpen, setPuzzleOpen] = useState(false);
   const [stage3Fragments, setStage3Fragments] = useState([]);
-  const [stage5Progress, setStage5Progress] = useState({ step: 0, message: '' });
+  const [stage5Progress, setStage5Progress] = useState({ step: 0, message: '', instruction: '' });
   const [stage5Review, setStage5Review] = useState(null);
   const [stage5Answer, setStage5Answer] = useState(null);
   const [stage6Progress, setStage6Progress] = useState({ completed: 0, message: '' });
@@ -46,7 +46,7 @@ export default function StageQuest() {
 
   useEffect(() => {
     const offs = [
-      gameEvents.on('missionBriefing', d => { setActive(true); setStageId(d.stageId); setPhase('briefing'); setKills(0); setFacts([]); setStage3Fragments([]); setQuizReady(false); setQuizQuestions([]); setQuizIndex(0); setQuizAnswer(null); setStage5Progress({ step: 0, message: '' }); setStage5Review(null); setStage5Answer(null); setStage6Progress({ completed: 0, message: '' }); setDefeat(null); setPuzzleOpen(false); }),
+      gameEvents.on('missionBriefing', d => { setActive(true); setStageId(d.stageId); setPhase('briefing'); setKills(0); setFacts([]); setStage3Fragments([]); setQuizReady(false); setQuizQuestions([]); setQuizIndex(0); setQuizAnswer(null); setStage5Progress({ step: 0, message: '', instruction: '' }); setStage5Review(null); setStage5Answer(null); setStage6Progress({ completed: 0, message: '' }); setDefeat(null); setPuzzleOpen(false); }),
       gameEvents.on('machineReady', () => setPhase('active')),
       gameEvents.on('machineKill', d => setKills(d.kills)),
       gameEvents.on('machineFactCollected', d => setFacts(current => [...current, d.item])),
@@ -70,7 +70,7 @@ export default function StageQuest() {
       gameEvents.on('roomDefeated', setDefeat),
       gameEvents.on('machineReady', () => setDefeat(null)),
       gameEvents.on('machineComplete', () => { setPuzzleOpen(false); setPhase('complete'); }),
-      gameEvents.on('machineExit', () => { setActive(false); setPhase('idle'); setStageId(null); setKills(0); setFacts([]); setStage3Fragments([]); setQuizReady(false); setQuizQuestions([]); setQuizIndex(0); setQuizAnswer(null); setStage5Progress({ step: 0, message: '' }); setStage5Review(null); setStage5Answer(null); setStage6Progress({ completed: 0, message: '' }); setBossClaim(null); setBossHealth({ current: 9, max: 9, phase: 1 }); setDefeat(null); setPuzzleOpen(false); }),
+      gameEvents.on('machineExit', () => { setActive(false); setPhase('idle'); setStageId(null); setKills(0); setFacts([]); setStage3Fragments([]); setQuizReady(false); setQuizQuestions([]); setQuizIndex(0); setQuizAnswer(null); setStage5Progress({ step: 0, message: '', instruction: '' }); setStage5Review(null); setStage5Answer(null); setStage6Progress({ completed: 0, message: '' }); setBossClaim(null); setBossHealth({ current: 9, max: 9, phase: 1 }); setDefeat(null); setPuzzleOpen(false); }),
     ];
     return () => offs.forEach(o => o());
   }, []);
@@ -197,14 +197,17 @@ export default function StageQuest() {
     }
     if (stageId === 'stage5') return (
       <div dir="rtl" style={trackerBase(accent)}>
-        <div style={{ color: accent, fontWeight: 800, fontSize: '1rem' }}>{stage.emoji} {stage.title}</div>
-        <div style={{ color: '#7fefff', fontSize: '.95rem', fontWeight: 700 }}>{stage5Progress.message || stage.hint}</div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: '.5rem', color: accent, fontWeight: 800, fontSize: '1rem' }}><span>{stage.emoji} {stage.title}</span><span>שלב {Math.min(stage5Progress.step + 1, 4)}/4</span></div>
+        <div style={{ marginTop: '.45rem', padding: '.55rem', background: '#083344', border: `2px solid ${accent}`, borderRadius: 7 }}>
+          <b style={{ color: '#fde68a' }}>🎯 מה עושים עכשיו?</b>
+          <div style={{ marginTop: '.2rem', color: '#fff', fontWeight: 800, lineHeight: 1.45 }}>{stage5Progress.instruction || 'לכו ימינה אל מסוף הסריקה ולחצו E.'}</div>
+        </div>
+        <div style={{ marginTop: '.4rem', color: '#a5f3fc', fontSize: '.9rem', fontWeight: 700 }}>{stage5Progress.message || stage.hint}</div>
         <div style={{ marginTop: '.55rem', padding: '.55rem', background: '#06121f', borderRadius: 7, fontSize: '.88rem', lineHeight: 1.45 }}>
           <div><b style={{ color: '#67e8f9' }}>🤖 תפקיד ה־AI:</b> {STAGE5_LESSONS[Math.min(stage5Progress.step, 3)].ai}</div>
           <div><b style={{ color: '#fde68a' }}>🧑 התפקיד שלכם:</b> {STAGE5_LESSONS[Math.min(stage5Progress.step, 3)].human}</div>
           <div><b style={{ color: '#86efac' }}>💡 מה לומדים:</b> {STAGE5_LESSONS[Math.min(stage5Progress.step, 3)].why}</div>
         </div>
-        <div style={{ marginTop: '.4rem', fontSize: '.9rem' }}>שלב <b>{Math.min(stage5Progress.step + 1, 4)}/4</b></div>
       </div>
     );
     if (stageId === 'stage6') return (
