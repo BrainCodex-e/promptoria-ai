@@ -92,7 +92,7 @@ for (const brief of STAGE4_BRIEFS) {
   assert.equal(stage4ResultFor(brief, { ...precise, style: { precise: false } }, () => 0).misses, 'style', 'a vague style must create the style-mismatch result');
   assert.ok(['goal', 'audience'].includes(stage4ResultFor(brief, { ...precise, goal: { precise: false }, audience: { precise: false } }, () => 0).misses), 'multiple vague parts must create a relevant randomized mistake result');
 }
-assert.equal(STAGE5_REVIEW.length, 2, 'Stage 5 must check both the AI and human roles');
+assert.equal(STAGE5_REVIEW.length, 3, 'Stage 5 must teach AI role, human role, and daily-life transfer');
 assert.equal(STAGE5_REVIEW.every(question => question.options.includes(question.answer)), true, 'every Stage 5 review answer must appear in its options');
 assert.equal(isStage5ReviewAnswerCorrect(STAGE5_REVIEW[0], STAGE5_REVIEW[0].answer), true, 'Stage 5 must accept the AI analysis role');
 assert.equal(isStage5ReviewAnswerCorrect(STAGE5_REVIEW[1], 'לציית בלי לבדוק'), false, 'Stage 5 must reject blind trust in AI');

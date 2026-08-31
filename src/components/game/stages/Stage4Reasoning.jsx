@@ -35,7 +35,7 @@ export default function Stage4Reasoning({ accent, onSolved, onClose }) {
       <div style={{ display: 'grid', gap: '.6rem' }}>{brief.parts.map(part => <fieldset key={part.id} style={{ border: `2px solid ${accent}`, borderRadius: 8, padding: '.55rem' }}>
         <legend style={{ color: '#fde68a', fontWeight: 900 }}>{part.label}</legend>
         <div style={{ marginBottom: '.45rem', color: '#bae6fd', fontWeight: 700 }}>{PART_HELP[part.id]}</div>
-        <div style={{ display: 'flex', gap: '.45rem', flexWrap: 'wrap' }}>{choiceOrder[part.id].map(([text, isPrecise]) => <button key={text} data-precise={isPrecise} onClick={() => setPicked(current => ({ ...current, [part.id]: { text, precise: isPrecise } }))} style={{ ...button(accent, picked[part.id]?.text === text), flex: 1, minWidth: 190 }}>{picked[part.id]?.text === text ? '✓ ' : ''}{text}</button>)}</div>
+        <div className="answer-menu" style={{ display: 'flex', gap: '.45rem', flexWrap: 'wrap' }}>{choiceOrder[part.id].map(([text, isPrecise]) => <button key={text} data-precise={isPrecise} onClick={() => setPicked(current => ({ ...current, [part.id]: { text, precise: isPrecise } }))} style={{ ...button(accent, picked[part.id]?.text === text), flex: 1, minWidth: 190 }}>{picked[part.id]?.text === text ? '✓ ' : ''}{text}</button>)}</div>
       </fieldset>)}</div>
       <div style={{ marginTop: '.65rem', padding: '.7rem', borderRadius: 8, background: '#06121f' }}><b style={{ color: accent }}>הפרומפט:</b><br />{prompt || 'בחרו את ארבעת החלקים...'}</div>
       <div style={{ textAlign: 'center', marginTop: '.7rem' }}><button disabled={!complete} onClick={generate} style={{ ...button(accent), opacity: complete ? 1 : .5 }}>✨ יצירת תמונה מהפרומפט</button></div>

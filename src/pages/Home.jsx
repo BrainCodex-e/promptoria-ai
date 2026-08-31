@@ -121,6 +121,16 @@ export default function Home() {
   // Also releases the mission briefing/debrief so controls always restore to "playing".
   useEffect(() => {
     const onKey = e => {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        const menu = e.target.closest?.('.answer-menu, .choices');
+        if (menu && e.target.matches('button')) {
+          const answers = [...menu.querySelectorAll('button:not([disabled])')];
+          const next = (answers.indexOf(e.target) + (e.key === 'ArrowDown' ? 1 : -1) + answers.length) % answers.length;
+          e.preventDefault();
+          answers[next]?.focus();
+          return;
+        }
+      }
       if (e.key !== 'Escape') return;
       // Menu overlay open (questlog/inventory/map/journal/dialogue/quest) → close it.
       if (overlay) { setOverlay(null); setNpcKey(null); setQuestId(null); setGameState('playing'); return; }

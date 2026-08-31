@@ -73,7 +73,7 @@ try {
   };
   const pressKey = async key => {
     const code = key === ' ' ? 'Space' : key.length === 1 ? `Key${key.toUpperCase()}` : key;
-    const windowsVirtualKeyCode = key === 'Enter' ? 13 : key === ' ' ? 32 : key.toUpperCase().charCodeAt(0);
+    const windowsVirtualKeyCode = { Enter: 13, ' ': 32, ArrowUp: 38, ArrowDown: 40 }[key] || key.toUpperCase().charCodeAt(0);
     const text = key === 'Enter' ? '\r' : key.length === 1 ? key : '';
     await send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key, code, text, unmodifiedText: text, windowsVirtualKeyCode });
     await send('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode });
@@ -262,7 +262,10 @@ try {
     await delay(150);
     await teleport(1540);
     await waitFor(`document.body.innerText.includes('מי עשה מה?')`, `${avatarId}: Stage 5 review failed`);
-    await completeQuiz(2, '✓ ');
+    const firstAnswer = await evaluate('document.activeElement?.textContent');
+    await pressKey('ArrowDown');
+    assert.notEqual(await evaluate('document.activeElement?.textContent'), firstAnswer, `${avatarId}: answer arrows did not move focus`);
+    await completeQuiz(3, '✓ ');
     await continueStage('stage5');
 
     await enterStage('stage6', 1580);

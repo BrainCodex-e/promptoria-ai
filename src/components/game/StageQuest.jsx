@@ -17,6 +17,12 @@ const p = { margin: '.35rem 0', lineHeight: 1.6, fontSize: '1.04rem' };
 const tag = (accent) => ({ display: 'inline-block', background: accent, color: '#1a1208', fontWeight: 800, borderRadius: 4, padding: '0 .4rem', fontSize: '.78rem', marginLeft: '.3rem' });
 
 const trackerBase = (accent) => ({ position: 'absolute', top: 105, left: '.65rem', zIndex: 22, pointerEvents: 'none', background: 'linear-gradient(#0e1a2a,#14203a)', border: `3px solid ${accent}`, borderRadius: 10, boxShadow: `0 0 14px ${accent}55`, padding: '.85rem 1.1rem', color: '#eaf6ff', fontFamily: 'Rubik, Arial', width: 'min(340px, calc(100vw - 1.3rem))' });
+const STAGE5_LESSONS = [
+  { ai: 'מנתח את הסימנים ומציע נתיב.', human: 'בודקים את האבנים בזמן שעוברים.', why: 'הצעה של AI היא התחלה — לא הוכחה.' },
+  { ai: 'מזהה סדר אפשרי למתגים.', human: 'מנסים את הסדר ורואים אם השער נפתח.', why: 'בדיקה אמיתית מגלה אם ההצעה עובדת.' },
+  { ai: 'לא יכול לבצע את המשימה במקומכם.', human: 'מחליטים ופועלים כדי לעבור את השומר.', why: 'האדם נשאר אחראי לפעולה ולתוצאה.' },
+  { ai: 'מסמן איזו יציאה עשויה להתאים.', human: 'מפעילים את הגשר ומוודאים שהיציאה בטוחה.', why: 'לפני שממשיכים, מאמתים בעולם האמיתי.' },
+];
 
 export default function StageQuest() {
   const [active, setActive] = useState(false);
@@ -156,7 +162,7 @@ export default function StageQuest() {
         <div style={{ color: '#fde68a', fontWeight: 800 }}>שאלה {quizIndex + 1} מתוך {quizQuestions.length}</div>
         {question && <div style={{ background: '#06121f', border: `2px solid ${accent}`, borderRadius: 8, padding: '.8rem', margin: '.8rem 0' }}>
           <b style={{ fontSize: '1.1rem' }}>{question.question}</b>
-          <div style={{ display: 'grid', gap: '.55rem', marginTop: '.7rem' }}>
+          <div className="answer-menu" aria-label="אפשרויות תשובה — השתמשו בחצים למעלה ולמטה וב־Enter" style={{ display: 'grid', gap: '.55rem', marginTop: '.7rem' }}>
             {question.options.map(option => {
               const selected = quizAnswer === option;
               return <button key={option} onClick={() => setQuizAnswer(option)} style={{ textAlign: 'right', padding: '.75rem', borderRadius: 8, border: `2px solid ${selected ? (correct ? '#22c55e' : '#f87171') : accent}`, background: selected ? (correct ? '#052e16' : '#3b0a0a') : '#14203a', color: '#eaf6ff', fontSize: '1rem', fontWeight: 800, cursor: 'pointer' }}>{option}</button>;
@@ -183,7 +189,8 @@ export default function StageQuest() {
         <div style={{ fontSize: '1.55rem', fontWeight: 900, color: accent }}>🤝 מי עשה מה?</div>
         <p style={p}>שאלה {stage5Review + 1} מתוך {STAGE5_REVIEW.length}</p>
         <div style={{ fontSize: '1.15rem', fontWeight: 800, margin: '.8rem 0' }}>{question.question}</div>
-        <div style={{ display: 'grid', gap: '.55rem' }}>{question.options.map(option => <button key={option} onClick={() => setStage5Answer(option)} style={{ ...btn(stage5Answer === option ? (correct ? '#22c55e' : '#f87171') : accent), textAlign: 'right' }}>{option}</button>)}</div>
+        <div style={{ color: '#a5f3fc', marginBottom: '.55rem', fontWeight: 700 }}>⌨ השתמשו בחצים ↑↓ וב־Enter לבחירה</div>
+        <div className="answer-menu" aria-label="אפשרויות תשובה" style={{ display: 'grid', gap: '.55rem' }}>{question.options.map(option => <button key={option} onClick={() => setStage5Answer(option)} style={{ ...btn(stage5Answer === option ? (correct ? '#22c55e' : '#f87171') : accent), textAlign: 'right' }}>{option}</button>)}</div>
         {stage5Answer && <p style={{ ...p, color: correct ? '#86efac' : '#fca5a5', fontWeight: 800 }}>{correct ? `✓ ${question.explanation}` : 'עוד לא. חשבו מי ניתח והציע, ומי בדק וביצע.'}</p>}
         {correct && <div style={{ textAlign: 'center', marginTop: '.7rem' }}><button style={btn(accent)} onClick={() => { if (stage5Review === STAGE5_REVIEW.length - 1) gameEvents.emit('machineComplete', { stageId }); else { setStage5Review(index => index + 1); setStage5Answer(null); } }}>{stage5Review === STAGE5_REVIEW.length - 1 ? 'סיום המשימה ←' : 'לשאלה הבאה ←'}</button></div>}
       </div></div>;
@@ -192,8 +199,12 @@ export default function StageQuest() {
       <div dir="rtl" style={trackerBase(accent)}>
         <div style={{ color: accent, fontWeight: 800, fontSize: '1rem' }}>{stage.emoji} {stage.title}</div>
         <div style={{ color: '#7fefff', fontSize: '.95rem', fontWeight: 700 }}>{stage5Progress.message || stage.hint}</div>
-        <div style={{ marginTop: '.35rem', color: '#fde68a', fontSize: '.86rem', fontWeight: 700 }}>{stage.rule}</div>
-        <div style={{ marginTop: '.5rem', fontSize: '.9rem' }}>שלב <b>{Math.min(stage5Progress.step + 1, 4)}/4</b> — AI מציע, אתם בודקים ופועלים.</div>
+        <div style={{ marginTop: '.55rem', padding: '.55rem', background: '#06121f', borderRadius: 7, fontSize: '.88rem', lineHeight: 1.45 }}>
+          <div><b style={{ color: '#67e8f9' }}>🤖 תפקיד ה־AI:</b> {STAGE5_LESSONS[Math.min(stage5Progress.step, 3)].ai}</div>
+          <div><b style={{ color: '#fde68a' }}>🧑 התפקיד שלכם:</b> {STAGE5_LESSONS[Math.min(stage5Progress.step, 3)].human}</div>
+          <div><b style={{ color: '#86efac' }}>💡 מה לומדים:</b> {STAGE5_LESSONS[Math.min(stage5Progress.step, 3)].why}</div>
+        </div>
+        <div style={{ marginTop: '.4rem', fontSize: '.9rem' }}>שלב <b>{Math.min(stage5Progress.step + 1, 4)}/4</b></div>
       </div>
     );
     if (stageId === 'stage6') return (
