@@ -210,7 +210,7 @@ export const STAGES = [
   {
     id: 'stage1',
     title: 'גבישי הידע',
-    subtitle: 'ציד עובדות על AI',
+    subtitle: 'עובדות ובטיחות בבינה מלאכותית',
     emoji: '⚙',
     portalX: 220,
     color: 0x00f2ff,
@@ -245,8 +245,8 @@ export const STAGES = [
   },
   {
     id: 'stage3',
-    title: 'מסלול ה־RAG',
-    subtitle: 'חיפוש מידע לפני יצירת תשובה',
+    title: 'מסלול החיפוש',
+    subtitle: 'מידע לפני יצירת תשובה',
     emoji: '🔎',
     portalX: 720,
     color: 0x22c55e,
@@ -265,7 +265,7 @@ export const STAGES = [
   {
     id: 'stage4',
     title: 'מעבדת הפרומפטים',
-    subtitle: 'יצירה בעזרת AI',
+    subtitle: 'יצירה בעזרת בינה מלאכותית',
     emoji: '🧠',
     portalX: 1080,
     color: 0xa855f7,
@@ -284,7 +284,7 @@ export const STAGES = [
   {
     id: 'stage5',
     title: 'מקדש שיתוף הפעולה',
-    subtitle: 'שיתוף פעולה בין אדם ל־AI',
+    subtitle: 'אדם ובינה מלאכותית',
     emoji: '🤝',
     portalX: 1330,
     color: 0x06b6d4,
@@ -304,7 +304,7 @@ export const STAGES = [
   {
     id: 'stage6',
     title: 'זירת הגבולות',
-    subtitle: 'מה AI יכול ולא יכול לעשות',
+    subtitle: 'יכולות ומגבלות של בינה מלאכותית',
     emoji: '⚖',
     portalX: 1580,
     color: 0xf59e0b,
