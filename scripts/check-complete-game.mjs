@@ -195,6 +195,7 @@ try {
     assert.equal(stage1State.facts, 5, `${avatarId}: Stage 1 fact collection failed (${JSON.stringify(stage1State)})`);
     await waitFor(`document.body.innerText.includes('בודקים מה אספנו')`, `${avatarId}: Stage 1 quiz did not open`);
     await completeQuiz(3, '✓ נכון!');
+    assert.equal(await evaluate(`document.body.innerText.includes('המשימה הושלמה') && !document.body.innerText.includes('בודקים מה אספנו')`), true, `${avatarId}: Stage 1 quiz looped instead of completing`);
     await continueStage('stage1');
 
     await enterStage('stage2', 470);
