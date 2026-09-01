@@ -6,7 +6,6 @@ import GameHUD from '@/components/game/GameHUD';
 import DialogueWindow from '@/components/game/DialogueWindow';
 import QuestLog from '@/components/game/QuestLog';
 import InventoryPanel from '@/components/game/InventoryPanel';
-import WorldMap from '@/components/game/WorldMap';
 import SettingsPanel from '@/components/game/SettingsPanel';
 import TouchControls from '@/components/game/TouchControls';
 import QuestRouter from '@/components/game/quests';
@@ -30,7 +29,7 @@ export default function Home() {
   // is not "playing", and player controls are only enabled when it is "playing".
   // playing   → hub/mission runs, controls live
   // briefing  → pre-mission briefing modal open (hub paused)
-  // paused    → a menu modal (journal/map/inventory/questlog/dialogue) is open
+  // paused    → a menu modal (journal/inventory/questlog/dialogue) is open
   // completed → post-mission debrief modal open (mission paused)
   const [gameState, setGameState] = useState('playing');
   const eduRef = useRef(game.player.edu);
@@ -88,7 +87,6 @@ export default function Home() {
       gameEvents.on('portal', d => { if (d.id === 'final') { setOverlay('final'); } else { setQuestId(d.id); setOverlay('quest'); } setGameState('paused'); }),
       gameEvents.on('openInventory', () => { setOverlay('inventory'); setGameState('paused'); }),
       gameEvents.on('openQuestLog', () => { setOverlay('questlog'); setGameState('paused'); }),
-      gameEvents.on('openMap', () => { setOverlay('map'); setGameState('paused'); }),
       gameEvents.on('openJournal', () => { setOverlay('journal'); setGameState('paused'); }),
     ];
     return () => offs.forEach(o => o());
@@ -132,7 +130,7 @@ export default function Home() {
         }
       }
       if (e.key !== 'Escape') return;
-      // Menu overlay open (questlog/inventory/map/journal/dialogue/quest) → close it.
+      // Menu overlay open (questlog/inventory/journal/dialogue/quest) → close it.
       if (overlay) { setOverlay(null); setNpcKey(null); setQuestId(null); setGameState('playing'); return; }
       // Pre-mission briefing → cancel back to hub (don't auto-start the mission).
       if (gameState === 'briefing') { gameEvents.emit('machineExit'); setGameState('playing'); return; }
@@ -172,7 +170,6 @@ export default function Home() {
       {overlay === 'final' && <QuestRouter id="final" onClose={closeOverlay} onComplete={onQuestComplete} />}
       {overlay === 'questlog' && <QuestLog onClose={closeOverlay} onOpenJournal={() => setOverlay('journal')} />}
       {overlay === 'inventory' && <InventoryPanel onClose={closeOverlay} />}
-      {overlay === 'map' && <WorldMap onClose={closeOverlay} />}
       {overlay === 'journal' && <KnowledgeJournal onClose={closeOverlay} />}
       {overlay === 'settings' && <SettingsPanel onClose={closeOverlay} />}
     </div>

@@ -36,7 +36,7 @@ export default class TownScene extends Phaser.Scene {
     this.physics.add.collider(this.player, this.platforms);
 
     this.cursors = this.input.keyboard.createCursorKeys();
-    this.keys = this.input.keyboard.addKeys('A,D,E,Q,I,M,S,SPACE');
+    this.keys = this.input.keyboard.addKeys('A,D,E,Q,I,S,SPACE');
     // Reset shared input flags so stale key holds from the mission don't carry
     // over and cause the player to drift/move on hub load.
     resetInput();
@@ -45,7 +45,6 @@ export default class TownScene extends Phaser.Scene {
     this.input.keyboard.on('keydown-J', () => this._swing());
     this.input.keyboard.on('keydown-Q', () => gameEvents.emit('openQuestLog'));
     this.input.keyboard.on('keydown-I', () => gameEvents.emit('openInventory'));
-    this.input.keyboard.on('keydown-M', () => gameEvents.emit('openMap'));
 
     // START MISSION (from the hub briefing modal) → swap to the Region scene
     // for the chosen stage. The stageId is carried on the missionStart event.

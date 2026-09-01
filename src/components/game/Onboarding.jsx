@@ -24,9 +24,23 @@ export default function Onboarding() {
             <span>🤝<b>אדם ו־AI</b><small>לתת ל־AI להציע ולכם לבדוק ולפעול</small></span>
             <span>⚖<b>יכולות וגבולות</b><small>לדעת מתי נדרשת החלטה אנושית</small></span>
           </div>
-          <p className="story"><b>איך משחקים?</b> הולכים עם WASD או החצים, קופצים ברווח, לוחצים E ליד חפצים ותוקפים ב־J או S.</p>
           <p className="journey-time">⏱ משך ההרפתקה המתוכנן: 30–35 דקות</p>
-          <button className="pixel-button" onClick={() => setStep('avatar')}>הבנתי — לבחירת דמות ←</button>
+          <button className="pixel-button" autoFocus onClick={() => setStep('controls')}>להוראות המשחק ←</button>
+        </> : step === 'controls' ? <>
+          <h2 className="onboarding-heading">איך משחקים עם המקלדת?</h2>
+          <div className="controls-grid" aria-label="מקשי המשחק">
+            <span><kbd>← →</kbd><b>תנועה</b><small>אפשר גם A ו־D</small></span>
+            <span><kbd>רווח</kbd><b>קפיצה</b><small>דילוג מעל מכשולים</small></span>
+            <span><kbd>E</kbd><b>פעולה</b><small>שיחה, בדיקה ואיסוף</small></span>
+            <span><kbd>↑</kbd><b>כניסה לשער</b><small>עמדו ליד שער פתוח</small></span>
+            <span><kbd>J / S</kbd><b>תקיפה</b><small>הפעולה המיוחדת של הדמות</small></span>
+            <span><kbd>↓</kbd><b>התכופפות</b><small>התחמקות מסכנה גבוהה</small></span>
+            <span><kbd>Q</kbd><b>יומן משימות</b><small>בדקו מה צריך לעשות עכשיו</small></span>
+            <span><kbd>I</kbd><b>תרמיל</b><small>קראו עובדות ובדקו פרסים</small></span>
+          </div>
+          <p className="keyboard-note">אפשר לשחק בכל המשחק בעזרת המקלדת בלבד. עוברים בין אפשרויות עם Tab, מאשרים עם Enter וסוגרים חלון עם Esc.</p>
+          <button className="pixel-button" autoFocus onClick={() => setStep('avatar')}>הבנתי — לבחירת דמות ←</button>
+          <button className="text-btn" onClick={() => setStep('intro')}>חזרה להסבר</button>
         </> : <>
           <fieldset>
             <legend>בחרו את הגיבור או הגיבורה שלכם</legend>
@@ -42,7 +56,7 @@ export default function Onboarding() {
             </div>
           </fieldset>
           <button className="pixel-button" onClick={submit} disabled={saving}>{saving ? 'פותחים שער…' : 'יוצאים להרפתקה'}</button>
-          <button className="text-btn" onClick={() => setStep('intro')}>חזרה להסבר</button>
+          <button className="text-btn" onClick={() => setStep('controls')}>חזרה להוראות</button>
         </>}
         <p className="note">המשחק אנונימי: לא נבקש שם, בית ספר או פרטים אישיים.</p>
       </section>

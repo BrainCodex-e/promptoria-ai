@@ -13,11 +13,12 @@ export default function SettingsPanel({ onClose }) {
         <label className="toggle-row"><input type="checkbox" checked={reducedMotion} onChange={e => game.updateSettings({ reducedMotion: e.target.checked })} /> הפחתת תנועה</label>
         <h3>אופן השליטה</h3>
         <ul className="controls-help">
-          <li>חצים / A,D — תנועה</li>
+          <li>חצים או A ו־D — תנועה</li>
           <li>רווח — קפיצה</li>
-          <li>E — אינטראקציה עם דמות</li>
+          <li>E — שיחה, בדיקה ואיסוף</li>
           <li>↑ — כניסה לשער</li>
-          <li>Q — יומן · I — תרמיל · M — מפה</li>
+          <li>J או S — תקיפה · ↓ — התכופפות</li>
+          <li>Q — יומן משימות · I — תרמיל · Esc — סגירה</li>
         </ul>
         <button className="pixel-button danger" onClick={() => { if (confirm('לאפס את כל ההתקדמות?')) { game.reset(); onClose(); } }}>איפוס התקדמות</button>
       </div>
