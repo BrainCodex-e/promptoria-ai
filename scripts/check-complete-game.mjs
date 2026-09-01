@@ -278,6 +278,7 @@ try {
     await pressKey('ArrowDown');
     assert.notEqual(await evaluate('document.activeElement?.textContent'), firstAnswer, `${avatarId}: answer arrows did not move focus`);
     await completeQuiz(3, '✓ ');
+    assert.equal(await evaluate(`document.body.innerText.includes('המשימה הושלמה') && !document.body.innerText.includes('מי עשה מה?')`), true, `${avatarId}: Stage 5 review looped instead of completing`);
     await continueStage('stage5');
 
     await enterStage('stage6', 1580);
