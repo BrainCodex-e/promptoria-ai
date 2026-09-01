@@ -1,5 +1,5 @@
 const SHEET_LAYERS = {
-  wizard: ['hero_mage_body', 'hero_mage_pants', 'hero_mage_shirt', 'hero_mage_hair', 'hero_mage_hat'],
+  wizard: ['hero_mage_body', 'hero_mage_pants', 'hero_warrior_skirt', 'hero_mage_shirt', 'hero_mage_hair', 'hero_mage_hat'],
   elf: ['hero_warrior_shield', 'hero_warrior_body', 'hero_warrior_boots', 'hero_warrior_skirt', 'hero_warrior_sleeves', 'hero_warrior_armor', 'hero_warrior_sword', 'hero_warrior_hair'],
   dwarf: ['hero_dwarf_body', 'hero_dwarf_boots', 'hero_dwarf_pants', 'hero_dwarf_shirt', 'hero_dwarf_axe', 'hero_dwarf_hair'],
 };
@@ -76,12 +76,14 @@ export function createPlayer(scene, x, y, { avatar, scale, depth }) {
   player.baseScale = { x: scale, y: visualScaleY };
   player.bodyOffsetX = isArcher ? 18 : 26;
   player.avatarId = avatarId;
-  player.characterLayers = layers.slice(1).map((texture, index) => (
-    scene.add.sprite(x, y, texture)
+  player.characterLayers = layers.slice(1).map((texture, index) => {
+    const layer = scene.add.sprite(x, y, texture)
       .setOrigin(0.5, 1)
       .setScale(scale, visualScaleY)
-      .setDepth(depth + index + 1)
-  ));
+      .setDepth(depth + index + 1);
+    if (avatarId === 'wizard' && texture === 'hero_warrior_skirt') layer.setTint(0x8b5cf6);
+    return layer;
+  });
   player.characterLayers.forEach(layer => { layer.baseScale = { x: scale, y: visualScaleY }; });
   playPlayerState(player, 'idle');
   return player;
