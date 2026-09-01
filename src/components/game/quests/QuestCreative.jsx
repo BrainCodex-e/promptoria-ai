@@ -29,13 +29,13 @@ export default function QuestCreative({ id, onClose, onComplete }) {
     if (pi.found) { setWarn('זוהה מידע אישי אפשרי (' + pi.reasons.join(', ') + '). מחקו אותו לפני אישור.'); return; }
     onComplete(id); setSolved(true);
   };
-  if (solved) return <QuestShell id={id} onClose={onClose}><div className="success-screen"><h2>🎨 יצירה מקורית!</h2><p>היוצר הוא אתה — ה-AI רק הציע. קיבלתם <b>{region.item}</b> · 🏅 {region.badge}</p><button className="pixel-button" onClick={onClose}>חזרה לכפר</button></div></QuestShell>;
+  if (solved) return <QuestShell id={id} onClose={onClose}><div className="success-screen"><h2>🎨 יצירה מקורית!</h2><p>הבחירה והיצירה שלכם — ה־AI רק הציע. קיבלתם <b>{region.item}</b> · 🏅 {region.badge}</p><button className="pixel-button" onClick={onClose}>חזרה לכפר</button></div></QuestShell>;
   const pick = (k, v) => setSel({ ...sel, [k]: v });
   return (
     <QuestShell id={id} onClose={onClose}>
       {!idea ? (
         <>
-          <p className="instruction">שלבו נושא, קהל, אווירה ופורמט — וה-AI יציע רעיון. אתם תחליטו מה לשמור.</p>
+          <p className="instruction">שלבו נושא, קהל, אווירה ופורמט — וה־AI יציע רעיון. אתם תחליטו מה לשמור.</p>
           {[
             ['topic', 'נושא', topics], ['audience', 'קהל', audiences], ['mood', 'אווירה', moods], ['format', 'פורמט', formats],
           ].map(([k, l, arr]) => (
@@ -47,7 +47,7 @@ export default function QuestCreative({ id, onClose, onComplete }) {
         </>
       ) : (
         <>
-          <h4>הרעיון שלך</h4>
+          <h4>הרעיון שלכם</h4>
           <p className="feedback good">💡 {idea.suggestion}</p>
           <textarea className="pixel-input" rows={6} value={edit} onChange={e => { setEdit(e.target.value); setWarn(''); }} aria-label="עריכת הרעיון" />
           {warn && <p className="feedback hint">⚠ {warn}</p>}

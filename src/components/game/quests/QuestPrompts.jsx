@@ -7,7 +7,7 @@ import { aiTutor } from '@/lib/aiService';
 const opts = {
   goal: ['לסכם פרק במדעים', 'לתרגל שאלות', 'להסביר מושג'],
   context: ['לקראת מבחן בכיתה ח\'', 'לשם העניין', 'לפרויקט כיתתי'],
-  audience: ['תלמיד/ת כיתה ח\'', 'מבוגר', 'ילד/ה קטן/ה'],
+  audience: ['תלמידי כיתה ח\'', 'מבוגרים', 'ילדים צעירים'],
   format: ['3 נקודות עיקריות ודוגמה', 'טקסט חופשי', 'טבלה'],
   constraints: ['אל תכתוב את התשובות במקומי', 'ללא הגבלה', 'קצר ככל האפשר'],
 };
@@ -31,7 +31,7 @@ export default function QuestPrompts({ id, onClose, onComplete }) {
     <QuestShell id={id} onClose={onClose}>
       <div className="compare">
         <div className="answer-card weak"><h4>פרומפט חלש: "תעזור לי ללמוד"</h4><p>{result.weak_answer}</p></div>
-        <div className="answer-card good"><h4>הפרומפט המשופר שלך</h4><p>{result.improved_answer}</p></div>
+        <div className="answer-card good"><h4>הפרומפט המשופר שלכם</h4><p>{result.improved_answer}</p></div>
       </div>
       <p className="feedback good">💡 {result.tip}</p>
       <div className="success-screen"><p>קיבלתם <b>{region.item}</b> · 🏅 {region.badge}</p><button className="pixel-button" onClick={onClose}>חזרה לכפר</button></div>
@@ -48,7 +48,7 @@ export default function QuestPrompts({ id, onClose, onComplete }) {
           </div>
         </div>
       ))}
-      <div className="built-prompt"><b>הפרומפט שלך:</b> {keys.map(k => sel[k]).filter(Boolean).join('. ') || '—'}</div>
+      <div className="built-prompt"><b>הפרומפט שלכם:</b> {keys.map(k => sel[k]).filter(Boolean).join('. ') || '—'}</div>
       <button className="pixel-button" disabled={!ready || loading} onClick={build}>{loading ? 'משווה תשובות…' : 'השוו תשובות'}</button>
     </QuestShell>
   );

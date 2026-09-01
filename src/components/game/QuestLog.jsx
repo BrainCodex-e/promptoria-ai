@@ -4,7 +4,7 @@ import { STAGES, stageStatus } from '@/lib/stages';
 import { WG_EDU_QUESTS, CONCEPTS, CONCEPT_ORDER, currentEduQuest, currentEduStep, objectiveStatus, objectiveMet, KNOWLEDGE_LABEL } from '@/lib/curriculum';
 import { Lock, BookOpen } from 'lucide-react';
 
-// Quest log — shows the 4-stage progression as the primary quest line, the
+// Quest log — shows the 6-stage progression as the primary quest line, the
 // Whispering Grove educational chain (if started), and learned concepts.
 export default function QuestLog({ onClose, onOpenJournal }) {
   const game = useGame();
@@ -24,7 +24,7 @@ export default function QuestLog({ onClose, onOpenJournal }) {
 
         <h3 style={{ marginTop: '.4rem', color: '#4c1d95' }}>שלבי המסע</h3>
         <div className="wg-chain">
-          <b className="wg-chain-title">⚙ מכונת הלמידה — 4 שלבי התקדמות</b>
+          <b className="wg-chain-title">⚙ מכונת הלמידה — שישה שלבי התקדמות</b>
           {STAGES.map((s, i) => {
             const st = stageStatus(completed, s.id);
             const isCurrent = st === 'available';
@@ -35,7 +35,7 @@ export default function QuestLog({ onClose, onOpenJournal }) {
                 <div style={{ fontSize: '.78rem', color: '#4c1d95' }}>{s.brief[0].text}</div>
                 {isCurrent && (
                   <div className="wg-dialog-stage" style={{ marginTop: '.3rem' }}>
-                    {s.hint} — גשו לשער במרכז המכונות ולחצו E
+                    {s.hint}
                   </div>
                 )}
               </div>
@@ -43,7 +43,7 @@ export default function QuestLog({ onClose, onOpenJournal }) {
           })}
           {allStagesDone && (
             <div className="wg-return" style={{ background: '#dcfce7', color: '#166534', border: '1px solid #166534' }}>
-              ✓ כל ארבעת השלבים הושלמו!
+              ✓ כל ששת השלבים הושלמו!
             </div>
           )}
         </div>
@@ -60,7 +60,7 @@ export default function QuestLog({ onClose, onOpenJournal }) {
                   <div style={{ fontSize: '.78rem', color: '#4c1d95' }}>{q.summary}</div>
                   {isCurrent && step && (
                     <div className="wg-dialog-stage" style={{ marginTop: '.3rem' }}>
-                      שלב נוכחי: {step.type === 'gameplay' ? 'משימת שטח — ' + (objectiveStatus(step.objective, edu.progress).text) : step.type === 'turnin' ? 'מוכן להגשה אצל דאטה' : 'שיחה/שאלה אצל דאטה'}
+                      שלב נוכחי: {step.type === 'gameplay' ? 'משימת שטח — ' + (objectiveStatus(step.objective, edu.progress).text) : step.type === 'turnin' ? 'חזרה לדאטה לסיום המשימה' : 'שיחה או שאלה אצל דאטה'}
                       {step.type === 'gameplay' && objectiveMet(step.objective, edu.progress) ? ' ✓ חזרו לדאטה' : ''}
                     </div>
                   )}

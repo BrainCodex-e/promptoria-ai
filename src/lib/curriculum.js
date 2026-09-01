@@ -9,8 +9,8 @@
 // ── Concepts (AI learning path) ─────────────────────────────────────────────
 export const CONCEPTS = {
   what_is_ai: {
-    id: 'what_is_ai', title: 'מהו בינה מלאכותית?',
-    short: 'AI הוא תחום העוסק במערכות שמבצעות משימות שדורשות בדרך כלל אינטליגנציה אנושית. לא כל מערכת חכםה היא AI.',
+    id: 'what_is_ai', title: 'מהי בינה מלאכותית?',
+    short: 'AI הוא תחום העוסק במערכות שמבצעות משימות שדורשות בדרך כלל אינטליגנציה אנושית. לא כל מערכת חכמה היא AI.',
     example: 'זיהוי תמונות, תרגום אוטומטי, מערכות המלצה.',
   },
   ai_vs_ml: {
@@ -25,23 +25,23 @@ export const CONCEPTS = {
   },
   features_labels: {
     id: 'features_labels', title: 'מאפיינים ותוויות',
-    short: 'מאפיינים (features) הם המידע שמוזן למודל. תווית (label) היא התשובה/המטרה המשויכת לדוגמה.',
+    short: 'מאפיינים (features) הם המידע שמוזן למודל. תווית (label) היא התשובה או המטרה המשויכת לדוגמה.',
     example: 'לחיזוי מחיר בית: גודל, חדרים ומיקום הם מאפיינים; המחיר הוא התווית.',
   },
   supervised_learning: {
     id: 'supervised_learning', title: 'למידה מונחית',
-    short: 'למידה מונחית (supervised) לומדת מדוגמאות שיש להן תווית ידועה, כדי לחזות תוויות לדוגמאות חדשות.',
-    example: 'אימון על מיילים מתויגים ספאם/לא-ספאם כדי לסווג מיילים חדשים.',
+    short: 'בלמידה מונחית (supervised), המודל לומד מדוגמאות בעלות תווית ידועה כדי לחזות תוויות לדוגמאות חדשות.',
+    example: 'אימון על הודעות מתויגות כספאם או לא כספאם כדי לסווג הודעות חדשות.',
   },
   training_inference: {
     id: 'training_inference', title: 'אימון מול הסקה',
     short: 'אימון (training) = למידת הפרמטרים מהנתונים. הסקה (inference) = שימוש במודל המאומן לחיזוי על קלט חדש.',
-    example: 'אימון מודל תחזית מזג-אוויר, ואז שימוש יומיומי לחיזוי מחר.',
+    example: 'אימון מודל לחיזוי מזג האוויר, ואז שימוש יומיומי בו כדי לחזות את מזג האוויר למחר.',
   },
   classification_regression: {
     id: 'classification_regression', title: 'סיווג ורגרסיה',
     short: 'סיווג (classification) מחזיר קטגוריה דיסקרטית. רגרסיה (regression) מחזירה ערך מספרי רציף.',
-    example: 'סיווג: בטוח/מסוכן. רגרסיה: מחיר בית בשקלים.',
+    example: 'סיווג: בטוח או מסוכן. רגרסיה: מחיר בית בשקלים.',
   },
   generalization: {
     id: 'generalization', title: 'גנרליזציה',
@@ -57,7 +57,7 @@ export const CONCEPT_ORDER = [
 
 export const KNOWLEDGE_STATES = ['notIntroduced', 'introduced', 'practiced', 'mastered'];
 export const KNOWLEDGE_LABEL = {
-  notIntroduced: 'לא נלמד', introduced: 'הוכר', practiced: 'תורגל', mastered: 'שולט',
+  notIntroduced: 'טרם נלמד', introduced: 'הוצג', practiced: 'תורגל', mastered: 'נלמד היטב',
 };
 
 // ── Quest definitions ──────────────────────────────────────────────────────
@@ -76,7 +76,7 @@ export const WG_EDU_QUESTS = [
     masterConcepts: ['what_is_ai', 'ai_vs_ml'],
     steps: [
       { type: 'teach', concept: 'what_is_ai', lines: [
-        'לפני שנכנס ליער, בואו נדבר על בינה מלאכותית.',
+        'לפני שניכנס ליער, בואו נדבר על בינה מלאכותית.',
         'AI הוא תחום שעוסק במערכות שמבצעות משימות שדורשות בדרך כלל אינטליגנציה אנושית.',
         'אבל AI, למידת מכונה ולמידה עמוקה אינם בדיוק אותו דבר.',
       ]},
@@ -99,23 +99,23 @@ export const WG_EDU_QUESTS = [
       { type: 'gameplay', objective: { kind: 'reach', location: 'west' },
         text: 'חקרו את הצד המערבי של היער — שם נתחיל לגלות איפה מסתתרת הבינה המלאכותית.' },
       { type: 'teach', lines: [
-        'מצאת רירבים חשודים. נראה שהם מגיבים למשהו בסביבה.',
+        'מצאתם יצורי ריר חשודים. נראה שהם מגיבים למשהו בסביבה.',
         'נחקור אותם בהמשך. קודם — נלמד איך בכלל אוספים ידע מהעולם.',
       ]},
       { type: 'turnin', summary: [
         'AI — מערכות שמבצעות משימות "אנושיות".',
-        'ML — לומד דפוסים מנתונים, בלי לתכנת כל כלל.',
+        'ML — שיטה שבה מודל לומד דפוסים מנתונים, בלי לתכנת כל כלל.',
       ]},
     ],
   },
 
   {
     id: 2, title: 'נתונים ומאגרי נתונים', concept: 'data_datasets',
-    summary: 'נתונים הם הבסיס. נלמד מהו dataset ונאסוף דגימות מהרירבים.',
+    summary: 'נתונים הם הבסיס. נלמד מהו dataset ונאסוף דגימות מיצורי הריר.',
     masterConcepts: ['data_datasets'],
     steps: [
       { type: 'teach', concept: 'data_datasets', lines: [
-        'הרירבים משתנים. כדי להבין למה, נצטרך נתונים.',
+        'יצורי הריר משתנים. כדי להבין למה, נצטרך נתונים.',
         'נתונים הם הבסיס ללמידת מכונה — בלי נתונים אין מה ללמוד ממנו.',
         'מאגר נתונים (dataset) הוא אוסף של דוגמאות.',
       ]},
@@ -136,16 +136,16 @@ export const WG_EDU_QUESTS = [
         },
       }},
       { type: 'gameplay', objective: { kind: 'collect', item: 'training_sample', count: 5, fromKill: 'slime', dropChance: 0.6 },
-        text: 'אספו 5 דגימות נתונים מהרירבים — אלו יהפכו למאגר הנתונים (dataset) שלנו (60% הפלה).' },
+        text: 'אספו 5 דגימות נתונים מיצורי הריר. לכל יצור יש סיכוי של 60% להפיל דגימה.' },
       { type: 'teach', lines: [
-        'אספת דגימות — אלו הדוגמאות שלנו, ה-dataset.',
-        'ככל שנאסוף דוגמאות נאים יותר, כך נבין טוב יותר את הדפוס.',
+        'אספתם דגימות — אלו הדוגמאות במאגר הנתונים (dataset) שלנו.',
+        'ככל שנאסוף דוגמאות רבות ומגוונות יותר, כך נוכל להבין טוב יותר את הדפוס.',
       ]},
       { type: 'apply', concept: 'data_datasets', q: {
         prompt: 'איזה אוסף ישמש כמאגר נתונים טוב לאימון מודל שמבדיל צמחים רעילים מבטוחים?',
         answers: [
           { key: 'A', text: 'תמונה אחת של צמח אחד.' },
-          { key: 'B', text: 'מאות צמחים מתויגים רעיל/בטוח.' },
+          { key: 'B', text: 'מאות צמחים מתויגים כרעילים או בטוחים.' },
           { key: 'C', text: 'רשימת מחירים של מכוניות.' },
           { key: 'D', text: 'קובץ טקסט ריק.' },
         ],
@@ -191,9 +191,9 @@ export const WG_EDU_QUESTS = [
         },
       }},
       { type: 'gameplay', objective: { kind: 'collect', item: 'labeled_sample', count: 4, fromKill: 'slime', dropChance: 0.6 },
-        text: 'אספו 4 דגימות מתויגות — לכל דגימה מאפיינים (צבע, צורה) ותווית (רעיל/בטוח) — מהרירבים.' },
+        text: 'אספו 4 דגימות מתויגות מיצורי הריר. לכל דגימה יש מאפיינים (צבע וצורה) ותווית (רעיל או בטוח).' },
       { type: 'teach', lines: [
-        'הדגימות שאספת מכילות מאפיינים (צבע, צורה) ותווית (רעיל/בטוח).',
+        'הדגימות שאספתם מכילות מאפיינים (צבע וצורה) ותווית (רעיל או בטוח).',
         'המודל ילמד למפות: מאפיינים → תווית.',
       ]},
       { type: 'apply', concept: 'features_labels', q: {
@@ -221,7 +221,7 @@ export const WG_EDU_QUESTS = [
           { key: 'D', text: 'סוג של תווית.' },
         ],
         correct: 'B',
-        correctExplanation: 'נכון, זכרת! dataset הוא אוסף הדוגמאות שממנו לומדים.',
+        correctExplanation: 'נכון, זכרתם! dataset הוא אוסף הדוגמאות שממנו לומדים.',
         wrong: {
           A: 'לא — כלל קבוע הוא תכנות ידני, לא dataset.',
           C: 'לא — התוצאה היא פלט, לא הנתונים שמהם לומדים.',
@@ -241,7 +241,7 @@ export const WG_EDU_QUESTS = [
     masterConcepts: ['supervised_learning'],
     steps: [
       { type: 'teach', concept: 'supervised_learning', lines: [
-        'קיבלת דוגמאות עם תוויות — זו בדיוק למידה מונחית (supervised).',
+        'קיבלתם דוגמאות עם תוויות — זו בדיוק למידה מונחית (supervised).',
         'מראים למודל מאות דוגמאות עם התשובה הנכונה, והוא לומד דפוסים.',
         'אחר כך הוא יכול לחזות תוויות לדוגמאות חדשות שלא ראה.',
       ]},
@@ -249,7 +249,7 @@ export const WG_EDU_QUESTS = [
         prompt: 'מה הופך למידה מונחית ל"מונחית"?',
         answers: [
           { key: 'A', text: 'בן אדם צופה במחשב כל הזמן.' },
-          { key: 'B', text: 'דוגמאות האימון מכילות תוויות/תשובות ידועות.' },
+          { key: 'B', text: 'דוגמאות האימון מכילות תוויות, כלומר תשובות ידועות.' },
           { key: 'C', text: 'המחשב מחובר לאינטרנט.' },
           { key: 'D', text: 'האלגוריתם לעולם לא טועה.' },
         ],
@@ -262,9 +262,9 @@ export const WG_EDU_QUESTS = [
         },
       }},
       { type: 'gameplay', objective: { kind: 'collect', item: 'labeled_plant', count: 5, fromKill: 'slime', dropChance: 0.6 },
-        text: 'אספו 5 צמחים מתויגים מהרירבים — אלו דוגמאות האימון של הלמידה המונחית.' },
+        text: 'אספו 5 צמחים מתויגים מיצורי הריר — אלו דוגמאות האימון של הלמידה המונחית.' },
       { type: 'teach', lines: [
-        'לכל דגמה יש מאפיינים ותווית.',
+        'לכל דוגמה יש מאפיינים ותווית.',
         'המודל לומד: מאפיינים → מודל → תווית חזויה.',
       ]},
       { type: 'apply', concept: 'supervised_learning', q: {
@@ -285,15 +285,15 @@ export const WG_EDU_QUESTS = [
       }},
       { type: 'teach', concept: 'generalization', lines: [
         'יפה. אבל יש בעיה.',
-        'ללמוד את דוגמאות האימון בעל-פה לא אומר שהמודל יצליח על דוגמאות חדשות.',
+        'ללמוד את דוגמאות האימון בעל פה לא אומר שהמודל יצליח על דוגמאות חדשות.',
         'זה נקרא גנרליזציה — וניאבק עליה עכשיו.',
       ]},
       { type: 'gameplay', objective: { kind: 'elite' },
-        text: 'טפסו לחופה הגבוהה, מצאו את הקן הנסתר וגעו בו כדי לזמן את הפרט הבלתי-נראה — אז הביסו אותו.' },
+        text: 'טפסו לחופה הגבוהה, מצאו את הקן הנסתר וגעו בו כדי לזמן את היצור הבלתי נראה — ואז הביסו אותו.' },
       { type: 'question', concept: 'generalization', q: {
         prompt: 'למה אכפת לנו מביצוע על דוגמאות שהמודל לא אומן עליהן?',
         answers: [
-          { key: 'A', text: 'כי רוצים שהמודל ישנן את דוגמאות האימון בעל-פה.' },
+          { key: 'A', text: 'כי רוצים שהמודל ישנן את דוגמאות האימון בעל פה.' },
           { key: 'B', text: 'כי בעולם האמיתי המודל פוגש קלטים חדשים, ורוצים שיצליח עליהם.' },
           { key: 'C', text: 'כי אימון על דוגמאות חדשות משפר את הדיוק.' },
           { key: 'D', text: 'כי אי אפשר למדוד דיוק בכלל.' },
@@ -328,27 +328,27 @@ export const WG_EDU_QUESTS = [
         prompt: 'מה ההבדל המרכזי בין אימון להסקה?',
         answers: [
           { key: 'A', text: 'אימון והסקה זה אותו דבר.' },
-          { key: 'B', text: 'אימון לומד פרמטרים; הסקה משתמשת בהם לחיזוי.' },
-          { key: 'C', text: 'הסקה לומדת ואימון מנבא.' },
+          { key: 'B', text: 'באימון המודל לומד פרמטרים; בהסקה הוא משתמש בהם לחיזוי.' },
+          { key: 'C', text: 'בהסקה המודל לומד, ובאימון הוא מנבא.' },
           { key: 'D', text: 'אימון נעשה רק פעם אחת ולעולם.' },
         ],
         correct: 'B',
         correctExplanation: 'נכון. אימון = למידה; הסקה = שימוש במודל המאומן.',
         wrong: {
           A: 'יש הבדל ברור בין השלבים.',
-          C: 'הפוך — אימון לומד, הסקה מנבא.',
+          C: 'הפוך — באימון המודל לומד, ובהסקה הוא מנבא.',
           D: 'אמנם אימון יכול להיות חד-פעמי, אבל זה לא ההבדל המרכזי.',
         },
       }},
       { type: 'gameplay', objective: { kind: 'reach', location: 'canopy' },
-        text: 'טפסו לחופה הגבוהה (עלו על פלטפורמה גבוהה באמצעות גפנים/חבלים).' },
+        text: 'טפסו לחופה הגבוהה: עלו על פלטפורמה גבוהה באמצעות גפנים או חבלים.' },
       { type: 'gameplay', objective: { kind: 'collect', item: 'inference_crystal', count: 3, fromKill: 'slime', dropChance: 0.6 },
-        text: 'אספו 3 גבישי הסקה מהרירבים — המודל כבר אומן, ועכשיו הוא מנבא על קלטים חדשים (inference).' },
+        text: 'אספו 3 גבישי הסקה מיצורי הריר — המודל כבר אומן, ועכשיו הוא מנבא על קלטים חדשים (inference).' },
       { type: 'teach', lines: [
         'הגבישים = תוצאות הסקה. המודל כבר אומן, ועכשיו הוא מנבא על קלטים חדשים.',
       ]},
       { type: 'apply', concept: 'training_inference', q: {
-        prompt: 'מראים למודל 1000 מיילים מתויגים והוא לומד. אחר כך מזינים מייל חדש והוא מחזיר ספאם/לא-ספאם. מה השלב השני?',
+        prompt: 'מראים למודל 1,000 הודעות מתויגות והוא לומד. אחר כך מזינים הודעה חדשה והוא מחזיר "ספאם" או "לא ספאם". מהו השלב השני?',
         answers: [
           { key: 'A', text: 'אימון.' },
           { key: 'B', text: 'הסקה.' },
@@ -367,12 +367,12 @@ export const WG_EDU_QUESTS = [
         prompt: 'תזכורת: מה הייתה תווית (label)?',
         answers: [
           { key: 'A', text: 'המידע שמוזן למודל.' },
-          { key: 'B', text: 'התשובה/המטרה המשויכת לדוגמה.' },
+          { key: 'B', text: 'התשובה או המטרה המשויכת לדוגמה.' },
           { key: 'C', text: 'סוג של מודל.' },
           { key: 'D', text: 'מספר הדוגמאות.' },
         ],
         correct: 'B',
-        correctExplanation: 'נכון, זכרת! התווית היא התשואבה שרוצים לחזות.',
+        correctExplanation: 'נכון, זכרתם! התווית היא התשובה שרוצים לחזות.',
         wrong: {
           A: 'זהו מאפיין (feature), לא תווית.',
           C: 'לא — תווית אינה סוג מודל.',
@@ -393,7 +393,7 @@ export const WG_EDU_QUESTS = [
     steps: [
       { type: 'teach', concept: 'classification_regression', lines: [
         'משימות למידה מונחית מתחלקות לשני סוגים.',
-        'סיווג (classification): הפלט הוא קטגוריה — למשל רעיל/בטוח.',
+        'סיווג (classification): הפלט הוא קטגוריה — למשל רעיל או בטוח.',
         'רגרסיה (regression): הפלט הוא מספר רציף — למשל מחיר.',
       ]},
       { type: 'question', concept: 'classification_regression', q: {
@@ -405,7 +405,7 @@ export const WG_EDU_QUESTS = [
           { key: 'D', text: 'חיזוי גובה בסנטימטרים.' },
         ],
         correct: 'C',
-        correctExplanation: 'נכון. ספאם/לא-ספאם היא קטגוריה — סיווג.',
+        correctExplanation: 'נכון. "ספאם" או "לא ספאם" הן קטגוריות — ולכן זו משימת סיווג.',
         wrong: {
           A: 'מחיר הוא מספר רציף — רגרסיה.',
           B: 'טמפרטורה רציפה — רגרסיה.',
@@ -415,7 +415,7 @@ export const WG_EDU_QUESTS = [
       { type: 'gameplay', objective: { kind: 'reach', location: 'east' },
         text: 'חקרו את הצד המזרחי — שם לב ההשחתה.' },
       { type: 'teach', concept: 'generalization', lines: [
-        'לב ההשחתה מייצג את הלא-נודע — דוגמאות שהמודל לא ראה באימון.',
+        'לב ההשחתה מייצג את הלא נודע — דוגמאות שהמודל לא ראה באימון.',
         'גנרליזציה היא היכולת להצליח גם עליהן. בלעדיה, המודל רק שינן.',
       ]},
       { type: 'gameplay', objective: { kind: 'elite' },
@@ -445,7 +445,7 @@ export const WG_EDU_QUESTS = [
           { key: 'D', text: 'תכנות ידני של כל כלל.' },
         ],
         correct: 'B',
-        correctExplanation: 'נכון, זכרת! למידה מונחית = דוגמאות עם תוויות ידועות.',
+        correctExplanation: 'נכון, זכרתם! למידה מונחית = דוגמאות עם תוויות ידועות.',
         wrong: {
           A: 'למידה ללא תוויות היא למידה לא-מונחית (unsupervised).',
           C: 'זו למידה בחיזוק (reinforcement), לא מונחית.',
@@ -493,7 +493,7 @@ export function objectiveMet(obj, p) {
 export function objectiveStatus(obj, p) {
   if (obj.kind === 'reach') {
     const done = (p.locations || []).includes(obj.location);
-    return { done, text: done ? 'הגעת' : 'בדרך' };
+    return { done, text: done ? 'הגעתם' : 'בדרך' };
   }
   if (obj.kind === 'collect') return { done: (p.collected || 0) >= obj.count, text: `${Math.min(p.collected || 0, obj.count)}/${obj.count}` };
   if (obj.kind === 'kill') return { done: (p.kills || 0) >= obj.count, text: `${Math.min(p.kills || 0, obj.count)}/${obj.count}` };
