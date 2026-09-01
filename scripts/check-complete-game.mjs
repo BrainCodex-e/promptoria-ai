@@ -296,7 +296,9 @@ try {
     await enterStage('boss', 900);
     await waitFor(`document.body.innerText.includes('רגע לפני הקרב')`, `${avatarId}: boss instructions missing`);
     await clickText('מתחילים');
+    const bossAnswerPositions = [];
     for (let phase = 0; phase < 3; phase++) {
+      bossAnswerPositions.push(await sceneValue('scene.bossPedestals.findIndex(pedestal => pedestal.source.reliable)'));
       const sourceX = await sceneValue('scene.bossPedestals.find(pedestal => pedestal.source.reliable).x');
       await teleport(sourceX);
       await pressKey('e');
@@ -307,8 +309,15 @@ try {
       for (let hit = 0; hit < 3; hit++) { await touch('תקיפה'); await delay(300); }
       if (phase < 2) await waitFor(`(() => { const scene = window.__promptoriaGame.scene.getScene('Region'); return scene.bossPhase === ${phase + 1} && scene.bossShielded === true; })()`, `${avatarId}: boss phase ${phase + 2} failed`);
     }
+    assert.equal(new Set(bossAnswerPositions).size, 3, `${avatarId}: boss correct source stayed in one position`);
     await continueStage('boss');
     assert.equal(await evaluate(`JSON.parse(localStorage.getItem('promptoria-v2')).bossDone`), true, `${avatarId}: victory was not saved`);
+    await pressKey('q');
+    await waitFor(`document.body.innerText.includes('אתגר סופי') && document.body.innerText.includes('שומר ההזיות')`, `${avatarId}: boss is missing from the quest log`);
+    await clickText('פתח יומן לקחים');
+    await waitFor(`document.body.innerText.includes('7/7 נלמדו')`, `${avatarId}: completed lessons are missing from the journal`);
+    assert.equal(await evaluate(`document.querySelectorAll('.badge-card.locked').length`), 0, `${avatarId}: completed journal still contains locked lessons`);
+    await pressKey('Escape');
 
     await enterStage('stage1', 220);
     await teleport(120);

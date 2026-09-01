@@ -6,7 +6,7 @@ import { attackReachFor, attackStyleFor, bossAttackConnects, defineCharacterAnim
 import { canOfferAssist, maxHealthFor, nextHealth } from '../src/game/playerHealth.js';
 import { continueRegionScene, retryRegionScene, shouldOpenStage4Lab, startBossScene } from '../src/game/regionFlow.js';
 import { input, resetInput } from '../src/game/inputState.js';
-import { BOSS_CLAIMS, FINAL_BOSS, STAGES, STAGE1_AI_FACTS, STAGE1_FACT_ITEMS, STAGE1_QUESTION_POOL, STAGE3_FOLLOW_UPS, STAGE3_RAG_FRAGMENTS, STAGE4_BRIEFS, STAGE5_REVIEW, STAGE6_TASKS, bossStatus, createAutomationSequence, isStage1QuizAnswerCorrect, isStage5ReviewAnswerCorrect, isStage6PlacementCorrect, matchesAutomationSequence, matchesRagMethod, pickStage1Questions, pickStage3FollowUp, shuffleStage6Tasks, stage4ResultFor, stage6GateForPosition, stageStatus, withCompletedStage } from '../src/lib/stages.js';
+import { BOSS_CLAIMS, FINAL_BOSS, STAGES, STAGE1_AI_FACTS, STAGE1_FACT_ITEMS, STAGE1_QUESTION_POOL, STAGE3_FOLLOW_UPS, STAGE3_RAG_FRAGMENTS, STAGE4_BRIEFS, STAGE5_REVIEW, STAGE6_TASKS, arrangeBossSources, bossStatus, createAutomationSequence, isStage1QuizAnswerCorrect, isStage5ReviewAnswerCorrect, isStage6PlacementCorrect, matchesAutomationSequence, matchesRagMethod, pickStage1Questions, pickStage3FollowUp, shuffleStage5Review, shuffleStage6Tasks, stage4ResultFor, stage6GateForPosition, stageStatus, withCompletedStage } from '../src/lib/stages.js';
 
 const bus = new Bus();
 for (const [name, asset] of Object.entries(ASSETS).filter(([, asset]) => asset.startsWith('/'))) {
@@ -97,6 +97,8 @@ assert.equal(STAGE5_REVIEW.length, 3, 'Stage 5 must teach AI role, human role, a
 assert.equal(STAGE5_REVIEW.every(question => question.options.includes(question.answer)), true, 'every Stage 5 review answer must appear in its options');
 assert.equal(isStage5ReviewAnswerCorrect(STAGE5_REVIEW[0], STAGE5_REVIEW[0].answer), true, 'Stage 5 must accept the AI analysis role');
 assert.equal(isStage5ReviewAnswerCorrect(STAGE5_REVIEW[1], 'לציית בלי לבדוק'), false, 'Stage 5 must reject blind trust in AI');
+const shuffledStage5 = shuffleStage5Review(() => 0);
+assert.deepEqual(shuffledStage5.map(question => question.options.indexOf(question.answer)).sort(), [0, 1, 2], 'Stage 5 correct answers must rotate across all three positions');
 assert.equal(STAGE6_TASKS.length, 6, 'Stage 6 needs six physical task crystals');
 assert.deepEqual(shuffleStage6Tasks(() => 0).map(task => task.id).sort(), STAGE6_TASKS.map(task => task.id).sort(), 'Stage 6 randomization must preserve every task');
 assert.equal(shuffleStage6Tasks(() => 0).every((task, index, tasks) => index === 0 || task.gate !== tasks[index - 1].gate), true, 'Stage 6 task types must alternate instead of revealing a positional answer');
@@ -115,6 +117,7 @@ for (const claim of BOSS_CLAIMS) {
   assert.equal(claim.claim.endsWith('?'), true, 'each boss prompt must be a clear question for children');
   assert.equal(claim.sources.every(([text]) => text.length <= 50), true, 'boss choices must stay short enough to scan during combat');
 }
+assert.deepEqual([0, 1, 2].map(index => arrangeBossSources(BOSS_CLAIMS[0].sources, index, () => 0).findIndex(source => source[1])), [0, 1, 2], 'boss sources must support a different correct position in every phase');
 assert.equal(bossStatus(STAGES.map(stage => stage.id), false), 'available', 'the boss gate unlocks only after all six stages');
 assert.equal(bossStatus(STAGES.slice(0, 5).map(stage => stage.id), false), 'locked', 'an incomplete save must keep the boss gate hidden');
 assert.equal(bossStatus(STAGES.map(stage => stage.id), true), 'completed', 'bossDone must persist the victory state');

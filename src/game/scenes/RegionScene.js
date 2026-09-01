@@ -4,7 +4,7 @@ import { input, resetInput } from '../inputState';
 import { gameEvents } from '../gameEvents';
 import { buildMachineBackground, buildMachineGround, buildMachinePortal, buildMachineEnemies, updateMachineEnemies } from '../machineWorld';
 import { attackReachFor, bossAttackConnects, createPlayer, facePlayer, playCharacterAttack, playPlayerState, setPlayerCrouching, syncPlayerVisuals } from '../playerCharacter';
-import { BOSS_CLAIMS, STAGE1_FACT_ITEMS, STAGE3_RAG_FRAGMENTS, isStage6PlacementCorrect, shuffleStage6Tasks, stage6GateForPosition } from '@/lib/stages';
+import { BOSS_CLAIMS, STAGE1_FACT_ITEMS, STAGE3_RAG_FRAGMENTS, arrangeBossSources, isStage6PlacementCorrect, shuffleStage6Tasks, stage6GateForPosition } from '@/lib/stages';
 import { damagePlayer, setupPlayerHealth, syncPlayerHealth } from '../playerHealth';
 import { shouldOpenStage4Lab } from '../regionFlow';
 
@@ -534,6 +534,7 @@ export default class RegionScene extends Phaser.Scene {
     this.bossBar = this.add.rectangle(this.boss.x - 176, 78, 352, 16, 0xef4444).setOrigin(0, 0.5).setDepth(31);
     this.bossHealth = 9;
     this.bossPhase = 0;
+    this.bossAnswerOffset = Math.floor(Math.random() * 3);
     this.bossClaims = Phaser.Utils.Array.Shuffle([...BOSS_CLAIMS]).slice(0, 3);
     this.bossProjectiles = this.physics.add.group({ allowGravity: false, immovable: true });
     this.bossPedestals = [];
@@ -561,7 +562,8 @@ export default class RegionScene extends Phaser.Scene {
     this.bossShield.setVisible(true).setAlpha(1);
     (this.bossPedestals || []).forEach(pedestal => pedestal.art.destroy());
     const claim = this.bossClaims[this.bossPhase];
-    const sources = Phaser.Utils.Array.Shuffle(claim.sources.map(([text, reliable]) => ({ text, reliable })));
+    const reliableIndex = (this.bossAnswerOffset + this.bossPhase) % 3;
+    const sources = arrangeBossSources(claim.sources, reliableIndex).map(([text, reliable]) => ({ text, reliable }));
     this.bossPedestals = [600, 850, 1100].map((x, index) => {
       const art = this.add.container(x, GROUND_Y - 42).setDepth(11);
       art.add(this.add.rectangle(0, 0, 150, 68, 0x211735, 0.95).setStrokeStyle(4, 0xc084fc));

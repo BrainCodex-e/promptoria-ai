@@ -141,6 +141,17 @@ export function isStage5ReviewAnswerCorrect(question, answer) {
   return question?.answer === answer;
 }
 
+export function shuffleStage5Review(random = Math.random) {
+  const firstAnswerIndex = Math.floor(random() * 3);
+  return STAGE5_REVIEW.map((question, questionIndex) => {
+    const wrong = question.options.filter(option => option !== question.answer);
+    if (random() < 0.5) wrong.reverse();
+    const options = [...wrong];
+    options.splice((firstAnswerIndex + questionIndex) % question.options.length, 0, question.answer);
+    return { ...question, options };
+  });
+}
+
 export const STAGE6_TASKS = [
   { id: 'titles', text: 'להציע שמות לסיפור', gate: 'ai', explanation: 'AI יכול להציע הרבה רעיונות. האדם בוחר ומשפר.' },
   { id: 'notes', text: 'לארגן סיכומי שיעור', gate: 'ai', explanation: 'AI יכול למיין ולסכם, אבל כדאי לבדוק שלא נשמט מידע.' },
@@ -178,6 +189,15 @@ export const BOSS_CLAIMS = [
   { claim: 'ה־AI אמר: ״רואים את החומה הסינית מהירח״. איזה מקור כדאי לבדוק?', verdict: 'בדקנו באתר NASA: החומה אינה נראית מהירח בעין.', sources: [['אתר NASA עם הסבר ממומחי חלל.', true], ['פוסט ישן ללא קישור.', false], ['תמונה ערוכה ללא תאריך.', false]] },
   { claim: 'ה־AI אמר: ״צמחים מקבלים את כל המזון מהאדמה״. איזה מקור כדאי לבדוק?', verdict: 'בדקנו באתר מדעי: צמחים מייצרים מזון בעזרת אור, מים ואוויר.', sources: [['אתר USDA על מדע הצמחים.', true], ['סרטון ללא מקורות.', false], ['פרסומת לדשן.', false]] },
 ];
+
+export function arrangeBossSources(sources, reliableIndex, random = Math.random) {
+  const reliable = sources.find(source => source[1]);
+  const weak = sources.filter(source => !source[1]);
+  if (random() < 0.5) weak.reverse();
+  const arranged = [...weak];
+  arranged.splice(reliableIndex, 0, reliable);
+  return arranged;
+}
 
 export const FINAL_BOSS = {
   id: 'boss', title: 'שומר ההזיות', subtitle: 'קרב אימות העובדות', emoji: '🦉', color: 0xc084fc,
