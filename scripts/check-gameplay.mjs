@@ -80,6 +80,7 @@ assert.equal(STAGE3_FOLLOW_UPS.length >= 5, true, 'Stage 3 needs a replayable fo
 assert.equal(STAGE3_FOLLOW_UPS.every(question => question.options.includes(question.answer)), true, 'every RAG follow-up answer must appear in its options');
 assert.notEqual(pickStage3FollowUp(() => 0), pickStage3FollowUp(() => 0.99), 'different Stage 3 runs should be able to ask different questions');
 assert.equal(STAGES.find(stage => stage.id === 'stage2').reward.id, 'automation-charm', 'the Stage 2 chest needs a persistent prize');
+assert.equal(STAGES.every(stage => !/[A-Z]/.test(`${stage.title} ${stage.subtitle}`)), true, 'hub stage titles must stay Hebrew-only so Phaser does not scramble bidirectional text');
 assert.equal([...STAGES, FINAL_BOSS].every(stage => stage.rule?.length >= 40), true, 'every activity must teach an actionable rule before and during play');
 assert.equal(STAGE4_BRIEFS.length, 2, 'Stage 4 needs two replayable creative briefs');
 for (const brief of STAGE4_BRIEFS) {

@@ -210,7 +210,7 @@ export function buildMachinePortal(scene, x, y, stage, state, accent) {
     cables.beginPath(); cables.moveTo(cx, cy + 30); cables.lineTo(cx, y); cables.strokePath();
   });
 
-  const labelTitle = scene.add.text(x, y - 130, stage ? stage.emoji + ' ' + stage.title : '', { fontSize: '15px', fontFamily: 'Arial', color: '#ff9d00', stroke: '#0b1026', strokeThickness: 4 }).setOrigin(0.5).setDepth(22);
+  const labelTitle = scene.add.text(x, y - 130, stage ? stage.title : '', { fontSize: '15px', fontFamily: 'Arial', color: '#ff9d00', stroke: '#0b1026', strokeThickness: 4 }).setOrigin(0.5).setDepth(22);
   const labelSub = scene.add.text(x, y - 110, stage ? stage.subtitle : '', { fontSize: '12px', fontFamily: 'Arial', color: '#7fefff', stroke: '#0b1026', strokeThickness: 3 }).setOrigin(0.5).setDepth(22);
   const prompt = scene.add.text(x, y - 160, 'לחצו E לכניסה', { fontSize: '13px', fontFamily: 'Arial', color: '#fde68a', stroke: '#0b1026', strokeThickness: 3 }).setOrigin(0.5).setDepth(23).setAlpha(0);
   const lockNote = scene.add.text(x, y - 160, '🔒 נעול', { fontSize: '13px', fontFamily: 'Arial', color: '#94a3b8', stroke: '#0b1026', strokeThickness: 3 }).setOrigin(0.5).setDepth(23).setAlpha(0);
