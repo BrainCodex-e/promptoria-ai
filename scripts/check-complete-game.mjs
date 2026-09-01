@@ -73,7 +73,7 @@ try {
   };
   const pressKey = async key => {
     const code = key === ' ' ? 'Space' : key.length === 1 ? `Key${key.toUpperCase()}` : key;
-    const windowsVirtualKeyCode = { Enter: 13, ' ': 32, ArrowUp: 38, ArrowDown: 40 }[key] || key.toUpperCase().charCodeAt(0);
+    const windowsVirtualKeyCode = { Enter: 13, Escape: 27, ' ': 32, ArrowUp: 38, ArrowDown: 40 }[key] || key.toUpperCase().charCodeAt(0);
     const text = key === 'Enter' ? '\r' : key.length === 1 ? key : '';
     await send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key, code, text, unmodifiedText: text, windowsVirtualKeyCode });
     await send('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode });
@@ -144,12 +144,22 @@ try {
   for (const [avatarId, avatarLabel] of avatars) {
     await evaluate(`localStorage.removeItem('promptoria-v2'); location.reload()`);
     await waitFor(`!!document.querySelector('.onboarding')`, `${avatarId}: clean onboarding did not load`);
+    await clickText('להוראות המשחק');
+    assert.equal(await evaluate(`document.querySelectorAll('.controls-grid kbd').length`), 8, `${avatarId}: keyboard guide is incomplete`);
+    assert.equal(await evaluate(`document.body.innerText.includes('המקלדת בלבד')`), true, `${avatarId}: keyboard-only guidance is missing`);
     await clickText('לבחירת דמות');
     await evaluate(`document.querySelector('[aria-label=${JSON.stringify(avatarLabel)}]').click()`);
     await clickText('יוצאים להרפתקה');
     await waitFor(`window.__promptoriaGame?.registry.get('activeScene') === 'Town'`, `${avatarId}: fresh hub did not load`, 15_000);
     assert.equal(await evaluate(`JSON.parse(localStorage.getItem('promptoria-v2')).completed.length`), 0, `${avatarId}: save was not clean`);
     assert.equal(await evaluate(`document.querySelectorAll('.touch-controls button').length`), 7, `${avatarId}: touch controls missing`);
+    assert.equal(await evaluate(`document.querySelector('.action-bar [aria-label="מפה"]') === null`), true, `${avatarId}: obsolete map menu is still visible`);
+    await pressKey('i');
+    await waitFor(`!!document.querySelector('#inventory-title')`, `${avatarId}: backpack did not open from the keyboard`);
+    assert.equal(await evaluate(`document.querySelector('.inventory-summary')?.innerText.includes('0/5')`), true, `${avatarId}: backpack summary is missing`);
+    assert.equal(await evaluate(`document.querySelectorAll('.fact-item.locked').length`), 5, `${avatarId}: backpack fact slots are incomplete`);
+    await pressKey('Escape');
+    await waitFor(`!document.querySelector('#inventory-title')`, `${avatarId}: backpack did not close with Escape`);
 
     const startX = await sceneValue('scene.player.x');
     await touch('ימינה', 220);

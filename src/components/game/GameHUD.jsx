@@ -18,7 +18,6 @@ export default function GameHUD({ compact = false, nearby, health, onOpen }) {
     { key: '↑', label: 'שער', on: !!nearby?.portal },
     { key: 'Q', label: 'משימות', on: true, act: () => onOpen('questlog') },
     { key: 'I', label: 'תרמיל', on: true, act: () => onOpen('inventory') },
-    { key: 'M', label: 'מפה', on: true, act: () => onOpen('map') },
     { key: '⚙', label: 'הגדרות', on: true, act: () => onOpen('settings') },
   ];
   const visibleSlots = slots.filter(slot => slot.act || (slot.on && ['E', '↑'].includes(slot.key)));
