@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { gameEvents } from '@/game/gameEvents';
-import { FINAL_BOSS, STAGES, STAGE1_FACT_ITEMS, STAGE5_REVIEW, hexFromInt, isStage1QuizAnswerCorrect, isStage5ReviewAnswerCorrect, pickStage1Questions } from '@/lib/stages';
+import { FINAL_BOSS, STAGES, STAGE1_FACT_ITEMS, STAGE5_REVIEW, hexFromInt, isStage1QuizAnswerCorrect, isStage5ReviewAnswerCorrect, pickStage1Questions, shuffleStage5Review } from '@/lib/stages';
 import Stage2Automation from './stages/Stage2Automation';
 import Stage3Search from './stages/Stage3Search';
 import Stage4Reasoning from './stages/Stage4Reasoning';
@@ -37,6 +37,7 @@ export default function StageQuest() {
   const [puzzleOpen, setPuzzleOpen] = useState(false);
   const [stage3Fragments, setStage3Fragments] = useState([]);
   const [stage5Progress, setStage5Progress] = useState({ step: 0, message: '', instruction: '' });
+  const [stage5Questions, setStage5Questions] = useState(STAGE5_REVIEW);
   const [stage5Review, setStage5Review] = useState(null);
   const [stage5Answer, setStage5Answer] = useState(null);
   const [stage6Progress, setStage6Progress] = useState({ completed: 0, message: '' });
@@ -46,7 +47,7 @@ export default function StageQuest() {
 
   useEffect(() => {
     const offs = [
-      gameEvents.on('missionBriefing', d => { setActive(true); setStageId(d.stageId); setPhase('briefing'); setKills(0); setFacts([]); setStage3Fragments([]); setQuizReady(false); setQuizQuestions([]); setQuizIndex(0); setQuizAnswer(null); setStage5Progress({ step: 0, message: '', instruction: '' }); setStage5Review(null); setStage5Answer(null); setStage6Progress({ completed: 0, message: '' }); setDefeat(null); setPuzzleOpen(false); }),
+      gameEvents.on('missionBriefing', d => { setActive(true); setStageId(d.stageId); setPhase('briefing'); setKills(0); setFacts([]); setStage3Fragments([]); setQuizReady(false); setQuizQuestions([]); setQuizIndex(0); setQuizAnswer(null); setStage5Progress({ step: 0, message: '', instruction: '' }); setStage5Questions(d.stageId === 'stage5' ? shuffleStage5Review() : STAGE5_REVIEW); setStage5Review(null); setStage5Answer(null); setStage6Progress({ completed: 0, message: '' }); setDefeat(null); setPuzzleOpen(false); }),
       gameEvents.on('machineReady', () => setPhase('active')),
       gameEvents.on('machineKill', d => setKills(d.kills)),
       gameEvents.on('machineFactCollected', d => setFacts(current => [...current, d.item])),
@@ -183,7 +184,7 @@ export default function StageQuest() {
     );
     }
     if (stageId === 'stage5' && stage5Review !== null) {
-      const question = STAGE5_REVIEW[stage5Review];
+      const question = stage5Questions[stage5Review];
       const correct = isStage5ReviewAnswerCorrect(question, stage5Answer);
       return <div className="stage-dialog" style={overlay} dir="rtl" role="dialog" aria-modal="true"><div style={card(accent)}>
         <div style={{ fontSize: '1.55rem', fontWeight: 900, color: accent }}>🤝 מי עשה מה?</div>

@@ -1,7 +1,7 @@
 import React from 'react';
 import { useGame } from './GameProvider';
-import { STAGES, stageStatus } from '@/lib/stages';
-import { WG_EDU_QUESTS, CONCEPTS, CONCEPT_ORDER, currentEduQuest, currentEduStep, objectiveStatus, objectiveMet, KNOWLEDGE_LABEL } from '@/lib/curriculum';
+import { FINAL_BOSS, STAGES, bossStatus, stageStatus } from '@/lib/stages';
+import { WG_EDU_QUESTS, currentEduQuest, currentEduStep, objectiveStatus, objectiveMet } from '@/lib/curriculum';
 import { Lock, BookOpen } from 'lucide-react';
 
 // Quest log — shows the 6-stage progression as the primary quest line, the
@@ -10,11 +10,11 @@ export default function QuestLog({ onClose, onOpenJournal }) {
   const game = useGame();
   const completed = game.player.completed || [];
   const edu = game.player.edu || { questIndex: -1, stepIndex: 0, progress: {} };
-  const knowledge = game.player.knowledge || {};
   const quest = currentEduQuest(edu);
   const step = currentEduStep(edu);
   const eduStarted = edu.questIndex >= 0;
   const allStagesDone = STAGES.every(s => completed.includes(s.id));
+  const finalStatus = bossStatus(completed, game.player.bossDone);
 
   return (
     <div className="modal-bg" dir="rtl" role="dialog" aria-modal="true">
@@ -41,11 +41,17 @@ export default function QuestLog({ onClose, onOpenJournal }) {
               </div>
             );
           })}
-          {allStagesDone && (
+          {allStagesDone && !game.player.bossDone && (
             <div className="wg-return" style={{ background: '#dcfce7', color: '#166534', border: '1px solid #166534' }}>
-              ✓ כל ששת השלבים הושלמו!
+              ✓ כל ששת השלבים הושלמו — שער הבוס פתוח!
             </div>
           )}
+          <div className={'wg-chain-row' + (finalStatus === 'available' ? ' current' : finalStatus === 'completed' ? ' done' : ' locked')}>
+            <b>{finalStatus === 'completed' ? '✓' : finalStatus === 'available' ? '▶' : '🔒'} אתגר סופי — {FINAL_BOSS.title} ({FINAL_BOSS.subtitle})</b>
+            <div style={{ fontSize: '.78rem', color: '#4c1d95' }}>{FINAL_BOSS.brief[0].text}</div>
+            {finalStatus === 'available' && <div className="wg-dialog-stage" style={{ marginTop: '.3rem' }}>גשו לשער הגדול במרכז ולחצו ↑ כדי להיכנס לקרב.</div>}
+          </div>
+          {game.player.bossDone && <div className="wg-return" style={{ background: '#dcfce7', color: '#166534', border: '1px solid #166534' }}>🏆 כל המסע הושלם!</div>}
         </div>
 
         {eduStarted && (
@@ -74,18 +80,13 @@ export default function QuestLog({ onClose, onOpenJournal }) {
           <BookOpen size={16} /> פתח יומן לקחים
         </button>
 
-        <h3 style={{ marginTop: '1rem', color: '#4c1d95' }}>מושגים שנלמדו</h3>
+        <h3 style={{ marginTop: '1rem', color: '#4c1d95' }}>לקחים שנפתחו</h3>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.4rem' }}>
-          {CONCEPT_ORDER.map(id => {
-            const state = knowledge[id] || 'notIntroduced';
-            const open = state !== 'notIntroduced';
-            return (
-              <span key={id} style={{ fontSize: '.72rem', fontWeight: 700, padding: '.2rem .5rem', borderRadius: '6px', border: '2px solid', borderColor: state === 'mastered' ? '#16a34a' : state === 'practiced' ? '#b45309' : '#6d28d9', color: state === 'mastered' ? '#14532d' : state === 'practiced' ? '#92400e' : '#4c1d95', background: open ? '#fff' : '#e0e7ff' }}>
-                {open ? CONCEPTS[id].title : <><Lock size={12} style={{ display: 'inline', verticalAlign: 'middle' }} /> נעול</>}
-                {open && <span style={{ marginRight: '.3rem' }}>· {KNOWLEDGE_LABEL[state]}</span>}
-              </span>
-            );
+          {STAGES.map(stage => {
+            const open = completed.includes(stage.id);
+            return <span key={stage.id} style={{ fontSize: '.72rem', fontWeight: 700, padding: '.2rem .5rem', borderRadius: '6px', border: '2px solid #6d28d9', color: open ? '#14532d' : '#4c1d95', background: open ? '#dcfce7' : '#e0e7ff' }}>{open ? `${stage.emoji} ${stage.title}` : <><Lock size={12} style={{ display: 'inline', verticalAlign: 'middle' }} /> נעול</>}</span>;
           })}
+          {game.player.bossDone && <span style={{ fontSize: '.72rem', fontWeight: 700, padding: '.2rem .5rem', borderRadius: '6px', border: '2px solid #6d28d9', color: '#14532d', background: '#dcfce7' }}>🦉 אימות עובדות</span>}
         </div>
       </div>
     </div>
