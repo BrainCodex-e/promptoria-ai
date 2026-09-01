@@ -127,7 +127,7 @@ export default function StageQuest() {
         <div style={h}>מה למדנו?</div>
         {stage.recap.map((r, i) => <p key={i} style={{ ...p, fontWeight: i === stage.recap.length - 1 ? 700 : 400, color: i === stage.recap.length - 1 ? '#fde68a' : '#eaf6ff' }}>{r}</p>)}
         <div style={{ textAlign: 'center', marginTop: '.9rem' }}>
-          <button style={btn(accent)} onClick={() => { setPhase('active'); gameEvents.emit('machineContinue'); }}>{stageId === 'boss' ? 'חזרה לכפר — אפשר לשחק שוב ↻' : 'המשך ←'}</button>
+          <button autoFocus style={btn(accent)} onClick={() => gameEvents.emit('machineContinue')}>{stageId === 'boss' ? 'חזרה לכפר — אפשר לשחק שוב ↻' : 'המשך ←'}</button>
         </div>
       </div>
     </div>
@@ -190,9 +190,9 @@ export default function StageQuest() {
         <p style={p}>שאלה {stage5Review + 1} מתוך {STAGE5_REVIEW.length}</p>
         <div style={{ fontSize: '1.15rem', fontWeight: 800, margin: '.8rem 0' }}>{question.question}</div>
         <div style={{ color: '#a5f3fc', marginBottom: '.55rem', fontWeight: 700 }}>⌨ השתמשו בחצים ↑↓ וב־Enter לבחירה</div>
-        <div className="answer-menu" aria-label="אפשרויות תשובה" style={{ display: 'grid', gap: '.55rem' }}>{question.options.map(option => <button key={option} onClick={() => setStage5Answer(option)} style={{ ...btn(stage5Answer === option ? (correct ? '#22c55e' : '#f87171') : accent), textAlign: 'right' }}>{option}</button>)}</div>
+        <div className="answer-menu" aria-label="אפשרויות תשובה" style={{ display: 'grid', gap: '.55rem' }}>{question.options.map(option => <button key={option} disabled={correct} onClick={() => setStage5Answer(option)} style={{ ...btn(stage5Answer === option ? (correct ? '#22c55e' : '#f87171') : accent), textAlign: 'right' }}>{option}</button>)}</div>
         {stage5Answer && <p style={{ ...p, color: correct ? '#86efac' : '#fca5a5', fontWeight: 800 }}>{correct ? `✓ ${question.explanation}` : 'עוד לא. חשבו מי ניתח והציע, ומי בדק וביצע.'}</p>}
-        {correct && <div style={{ textAlign: 'center', marginTop: '.7rem' }}><button style={btn(accent)} onClick={() => { if (stage5Review === STAGE5_REVIEW.length - 1) gameEvents.emit('machineComplete', { stageId }); else { setStage5Review(index => index + 1); setStage5Answer(null); } }}>{stage5Review === STAGE5_REVIEW.length - 1 ? 'סיום המשימה ←' : 'לשאלה הבאה ←'}</button></div>}
+        {correct && <div style={{ textAlign: 'center', marginTop: '.7rem' }}><button autoFocus style={btn(accent)} onClick={() => { if (stage5Review === STAGE5_REVIEW.length - 1) { setStage5Review(null); setStage5Answer(null); gameEvents.emit('machineComplete', { stageId }); } else { setStage5Review(index => index + 1); setStage5Answer(null); } }}>{stage5Review === STAGE5_REVIEW.length - 1 ? 'סיום המשימה ←' : 'לשאלה הבאה ←'}</button></div>}
       </div></div>;
     }
     if (stageId === 'stage5') return (
