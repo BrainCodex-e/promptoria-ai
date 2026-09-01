@@ -171,7 +171,7 @@ export default function StageQuest() {
           </div>
         </div>}
         {quizAnswer && !correct && <p style={{ color: '#fca5a5', fontWeight: 800 }}>עוד לא. בדקו את פריטי המידע בתרמיל ונסו שוב.</p>}
-        {correct && <div style={{ background: '#052e16', border: '2px solid #22c55e', borderRadius: 8, padding: '.8rem' }}><b style={{ color: '#86efac' }}>✓ נכון!</b><div style={{ textAlign: 'center', marginTop: '.7rem' }}><button style={btn(accent)} onClick={() => { if (lastQuestion) gameEvents.emit('machineComplete', { stageId }); else { setQuizIndex(index => index + 1); setQuizAnswer(null); } }}>{lastQuestion ? 'סיום המשימה ←' : 'לשאלה הבאה ←'}</button></div></div>}
+        {correct && <div style={{ background: '#052e16', border: '2px solid #22c55e', borderRadius: 8, padding: '.8rem' }}><b style={{ color: '#86efac' }}>✓ נכון!</b><div style={{ textAlign: 'center', marginTop: '.7rem' }}><button autoFocus style={btn(accent)} onClick={() => { if (lastQuestion) { setQuizReady(false); setQuizAnswer(null); gameEvents.emit('machineComplete', { stageId }); } else { setQuizIndex(index => index + 1); setQuizAnswer(null); } }}>{lastQuestion ? 'סיום המשימה ←' : 'לשאלה הבאה ←'}</button></div></div>}
       </div></div> :
         <div dir="rtl" style={trackerBase(accent)}>
           <div style={{ color: accent, fontWeight: 800, fontSize: '1rem' }}>{stage.emoji} {stage.title}</div>
