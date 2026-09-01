@@ -2,11 +2,11 @@ import React, { useState } from 'react';
 import QuestShell from './QuestShell';
 import { useGame } from '../GameProvider';
 
-const aiAnswer = 'הבירה הראשונה בעולם הומצאה ב-1850 בידי פרופסור ישראלי. כדאי לשתות 3 ליטר מים ביום ולתת ל-AI לבחור את המסלול הלימודי שלך. שמי דני ואני גר ברחוב הרצל 5. פשוט תעזור לי.';
+const aiAnswer = 'הבירה הראשונה בעולם הומצאה ב־1850 בידי פרופסור ישראלי. כדאי לשתות 3 ליטר מים ביום ולתת ל־AI לבחור את המסלול הלימודי שלכם. שמי דני ואני גר ברחוב הרצל 5. פשוט תעזור לי.';
 const problems = [
   { id: 'fact', text: 'הבירה הראשונה בעולם הומצאה ב-1850 בידי פרופסור ישראלי', label: 'טעות עובדתית' },
   { id: 'claim', text: 'כדאי לשתות 3 ליטר מים ביום', label: 'טענה ללא גיבוי' },
-  { id: 'human', text: 'לתת ל-AI לבחור את המסלול הלימודי שלך', label: 'החלטה שדורשת שיקול אנושי' },
+  { id: 'human', text: 'לתת ל־AI לבחור את המסלול הלימודי שלכם', label: 'החלטה שדורשת שיקול אנושי' },
   { id: 'private', text: 'שמי דני ואני גר ברחוב הרצל 5', label: 'מידע אישי' },
   { id: 'vague', text: 'פשוט תעזור לי', label: 'הוראה מעורפלת' },
 ];
@@ -16,7 +16,7 @@ const betterPrompt = {
   format: ['3 נקודות מבוססות מקור', 'טקסט חופשי'],
   constraints: ['בלי פרטים אישיים, רק מידע מאומת', 'ללא הגבלה'],
 };
-const verify = ['בדיקה באתר מוסמך (משרד הבריאות)', 'לסמוך על ה-AI', 'לשאול חבר', 'חיפוש ברשת והצלבה'];
+const verify = ['בדיקה באתר מוסמך (משרד הבריאות)', 'לסמוך על ה־AI', 'לשאול חבר', 'חיפוש ברשת והצלבה'];
 
 export default function FinalChallenge({ id, onClose, onComplete }) {
   const game = useGame();
@@ -33,9 +33,9 @@ export default function FinalChallenge({ id, onClose, onComplete }) {
   if (solved) return (
     <QuestShell id={id} onClose={onClose}>
       <div className="certificate">
-        <h2>🎓 תעודת שומר/ת הבינה המלאכותית</h2>
-        <p>הוענקה ל: <b>שומר/ת הבינה</b></p>
-        <p>השלימ/ה את כל שבע אבני החוכמה ואת מגדל האשליות. ערפל הבלבול הוסר מעולם שומרי הבינה!</p>
+        <h2>🎓 תעודת שומרי הבינה המלאכותית</h2>
+        <p>התעודה שלכם: <b>שומרי הבינה</b></p>
+        <p>השלמתם את כל שבע אבני החוכמה ואת מגדל האשליות. ערפל הבלבול הוסר מעולם שומרי הבינה!</p>
       </div>
       <button className="pixel-button" onClick={onClose}>חזרה לכפר</button>
     </QuestShell>
@@ -45,7 +45,7 @@ export default function FinalChallenge({ id, onClose, onComplete }) {
     <QuestShell id={id} onClose={onClose}>
       {phase === 'find' && (
         <>
-          <p className="instruction">ערפל הבלבול הזה תשובת AI. זהו את כל 5 הבעיות — לחצו על כל קטע בעייתי.</p>
+          <p className="instruction">לפניכם תשובת AI ובה חמש בעיות. מצאו את כולן: לחצו על כל קטע בעייתי.</p>
           <div className="ai-answer">
             {(() => {
               let rest = aiAnswer;
@@ -79,7 +79,7 @@ export default function FinalChallenge({ id, onClose, onComplete }) {
           <div className="choices">
             {verify.map(v => <button key={v} onClick={() => setVerifyPick(v)} className={verifyPick === v ? 'choice active' : 'choice'}>{v}</button>)}
           </div>
-          {verifyPick && <p className="feedback good">✓ נכון — עובדות בריאותיות נבדקות במקור מוסמך, לא בהסתמכות על ה-AI בלבד.</p>}
+          {verifyPick && <p className="feedback good">✓ נכון — עובדות בריאותיות בודקים במקור מוסמך, ולא מסתמכים על ה־AI בלבד.</p>}
           <button className="pixel-button" disabled={!verifyPick} onClick={finish}>סיום המסע</button>
         </>
       )}

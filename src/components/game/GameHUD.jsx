@@ -12,7 +12,7 @@ export default function GameHUD({ compact = false, nearby, health, onOpen }) {
   const nearStage = nearby?.npc ? STAGES.find(s => s.id === nearby.npc) : null;
   const objective = allDone ? 'כל השלבים הושלמו! 🏆' : (nearStage ? `${nearStage.emoji} ${nearStage.title}` : (currentStage ? `${currentStage.emoji} ${currentStage.title} — ${currentStage.hint}` : 'מרכז המכונות'));
   const slots = [
-    { key: 'E', label: nearby?.questObject ? 'בחינה' : 'אינטראקציה', on: !!(nearby?.npc || nearby?.questObject) },
+    { key: 'E', label: nearby?.questObject ? 'בדיקה' : 'פעולה', on: !!(nearby?.npc || nearby?.questObject) },
     { key: 'J', label: avatar.actionLabel, on: true, act: () => {} },
     { key: '↓', label: 'התכופפות', on: true, act: () => {} },
     { key: '↑', label: 'שער', on: !!nearby?.portal },

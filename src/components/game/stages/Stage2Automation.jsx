@@ -8,7 +8,7 @@ import { ASSETS } from '@/game/assetUrls';
 // should be automated.
 const SWITCHES = [0, 1, 2, 3, 4];
 const COLORS = ['#facc15', '#38bdf8', '#f472b6', '#a78bfa', '#34d399'];
-const TRIGGERS = ['בכל יום לימודים בשעה 17:00', 'כשאני מגיע/ה הביתה', 'בכל יום שישי בבוקר'];
+const TRIGGERS = ['בכל יום לימודים בשעה 17:00', 'כשחוזרים הביתה', 'בכל יום שישי בבוקר'];
 const ACTIONS = ['להזכיר לי להכין את התיק למחר', 'להפעיל טיימר של 20 דקות לקריאה', 'להציג את רשימת המטלות השבועית'];
 
 export default function Stage2Automation({ accent, onSolved, onClose }) {
@@ -102,7 +102,7 @@ export default function Stage2Automation({ accent, onSolved, onClose }) {
           <div role="status" aria-live="polite" style={{ textAlign: 'center', minHeight: 28, color: '#fde68a', fontWeight: 900, fontSize: '1.08rem' }}>{sequenceStep < 0 ? 'מוכנים? הסבב מתחיל במספר 1...' : sequenceStep === 0 ? '▶ התחלה — ספרה 1 מתוך 4' : sequenceStep === 3 ? '■ ספרה 4 מתוך 4 — סוף הסבב' : `ספרה ${sequenceStep + 1} מתוך 4`}</div>
           {switchRow}
           <div style={{ textAlign: 'center' }}>
-            <button onClick={() => { setCode(''); setErr(false); setPhase('do'); }} style={{ background: accent, color: '#06121f', border: '2px solid #eaf6ff', borderRadius: 8, padding: '.5rem 1.2rem', fontWeight: 800, cursor: 'pointer' }}>אני מוכן/ה לפתוח את התיבה ←</button>
+            <button onClick={() => { setCode(''); setErr(false); setPhase('do'); }} style={{ background: accent, color: '#06121f', border: '2px solid #eaf6ff', borderRadius: 8, padding: '.5rem 1.2rem', fontWeight: 800, cursor: 'pointer' }}>מוכנים לפתוח את התיבה ←</button>
           </div>
         </>
       )}

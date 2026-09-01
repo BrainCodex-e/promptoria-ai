@@ -445,8 +445,8 @@ export default class RegionScene extends Phaser.Scene {
       this.stage5Phase = 'switches';
       this.stage5Objects[1].art.setAlpha(1); this.stage5Objects[2].art.setAlpha(1);
       this._openStage5Gate(this.stage5Gate1);
-      const order = this.stage5SwitchOrder.map(id => id === 'cyan' ? 'תכלת' : 'זהב').join(' ואז ');
-      gameEvents.emit('stage5Progress', { step: 1, instruction: `לכו למתג ${order} ולחצו E ליד כל מתג.`, message: 'ה־AI הציע סדר. אתם בודקים אם הוא באמת פותח את השער.' });
+      const order = this.stage5SwitchOrder.map(id => id === 'cyan' ? 'מתג התכלת' : 'מתג הזהב').join(' ואחריו ');
+      gameEvents.emit('stage5Progress', { step: 1, instruction: `גשו אל ${order}, ולחצו E ליד כל אחד.`, message: 'ה־AI הציע סדר. אתם בודקים אם הוא באמת פותח את השער.' });
     }
   }
 
@@ -478,8 +478,8 @@ export default class RegionScene extends Phaser.Scene {
         this.stage5SwitchesDone = [];
         this.stage5Objects[1].art.setAlpha(1); this.stage5Objects[2].art.setAlpha(1);
         damagePlayer(this, object.x);
-        const order = this.stage5SwitchOrder.map(id => id === 'cyan' ? 'התכלת' : 'הזהוב').join(' ואז ');
-        gameEvents.emit('stage5Progress', { step: 1, instruction: `נסו שוב: לחצו E ליד המתג ${order}.`, message: 'הסדר לא התאים. טעות היא סימן לעצור, לבדוק ולתקן.' });
+        const order = this.stage5SwitchOrder.map(id => id === 'cyan' ? 'מתג התכלת' : 'מתג הזהב').join(' ואחריו ');
+        gameEvents.emit('stage5Progress', { step: 1, instruction: `נסו שוב: גשו אל ${order}, ולחצו E ליד כל אחד.`, message: 'הסדר לא התאים. טעות היא סימן לעצור, לבדוק ולתקן.' });
         return;
       }
       this.stage5SwitchesDone.push(object.id); object.art.setAlpha(0.5); this._playCue('switch');

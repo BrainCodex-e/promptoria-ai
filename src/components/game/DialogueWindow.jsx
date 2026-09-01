@@ -25,7 +25,7 @@ export default function DialogueWindow({ npcKey, onClose, onStartQuest }) {
               : <b className="warn">השער נעול — אספו את כל שבע אבני החוכמה.</b>)
               : (done ? <><button className="pixel-button" onClick={() => onStartQuest(region.id)}>לשחק שוב</button><span className="done-tag">✓ משימה הושלמה</span></>
                 : <button className="pixel-button" onClick={() => onStartQuest(region.id)}>התחילו משימה</button>)}
-            <button className="text-btn" onClick={onClose}>סגור</button>
+            <button className="text-btn" onClick={onClose}>סגירה</button>
           </div>
         </div>
       </div>

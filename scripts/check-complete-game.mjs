@@ -194,7 +194,7 @@ try {
     assert.equal(await evaluate(`document.activeElement?.tagName === 'SELECT'`), true, `${avatarId}: Stage 2 did not focus its first keyboard control`);
     await clickText('הרצת האוטומציה');
     await clickText('עכשיו נתקן');
-    await clickText('אני מוכן');
+    await clickText('מוכנים לפתוח');
     let codeSolved = false;
     for (let first = 1; first <= 5 && !codeSolved; first++) for (let second = 1; second <= 5 && !codeSolved; second++) for (let last = 1; last <= 5 && !codeSolved; last++) {
       if (second === first || last === first || last === second) continue;

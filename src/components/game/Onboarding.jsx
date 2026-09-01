@@ -13,7 +13,7 @@ export default function Onboarding() {
       <section className="pixel-panel">
         <div className="logo">🏰</div>
         <h1 className="pixel-title">שומרי הבינה</h1>
-        <p className="onboarding-subtitle">הרפתקה בעולם ה-AI</p>
+        <p className="onboarding-subtitle">הרפתקה בעולם ה־AI</p>
         {step === 'intro' ? <>
           <p className="story">מרכז המכונות השתבש. בכל משימה תפתרו בעיה אחרת ותגלו מתי AI עוזר — ומתי כלי פשוט, אוטומציה או מקור אמין עדיפים.</p>
           <div className="learn-grid" aria-label="מה נלמד במשחק">

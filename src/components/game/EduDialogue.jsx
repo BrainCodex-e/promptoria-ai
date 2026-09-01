@@ -32,10 +32,10 @@ export default function EduDialogue({ onClose }) {
     return (
       <Shell onClose={onClose}>
         <p><b>דאטה:</b> "ברוכים הבאים ליער הלחישות. משהו משנה את היער לאחרונה — ונראה שזה קשור לבינה מלאכותית ולמידה. אעזור לכם ללמוד את היסודות, שלב אחר שלב."</p>
-        <p>בכל משימה נלמד רעיון אחד, נתרגל אותו, ואז ניישם אותו ביער. נא לחזור אליי אחרי כל שלב כדי להמשיך.</p>
+        <p>בכל משימה נלמד רעיון אחד, נתרגל אותו, ואז ניישם אותו ביער. חזרו אליי אחרי כל שלב כדי להמשיך.</p>
         <Actions>
           <button className="pixel-button" onClick={() => { game.eduStart(); }}>התחילו את המסע הלימודי</button>
-          <button className="text-btn" onClick={onClose}>אחזור מאוחר יותר</button>
+          <button className="text-btn" onClick={onClose}>נחזור מאוחר יותר</button>
         </Actions>
       </Shell>
     );
@@ -45,8 +45,8 @@ export default function EduDialogue({ onClose }) {
   if (!quest || regionDone) {
     return (
       <Shell onClose={onClose}>
-        <p><b>דאטה:</b> "היער שב לאיזון בזכותך. למדת את יסודות הבינה המלאכותית — מהי AI, דרך למידה מונחית ועד גנרליזציה. הדרך ליער הלחישות 02 פתוחה כעת — צאו מזרחה אל השער."</p>
-        <Actions><button className="pixel-button" onClick={onClose}>סגור</button></Actions>
+        <p><b>דאטה:</b> "היער שב לאיזון בזכותכם. למדתם את יסודות הבינה המלאכותית — מהי AI, דרך למידה מונחית ועד גנרליזציה. הדרך ליער הלחישות 02 פתוחה כעת — צאו מזרחה אל השער."</p>
+        <Actions><button className="pixel-button" onClick={onClose}>סגירה</button></Actions>
       </Shell>
     );
   }
@@ -65,7 +65,7 @@ export default function EduDialogue({ onClose }) {
         <div className="wg-dialog-stage"><b>יעד:</b> {obj.kind === 'elite' ? 'קרב אליט' : st.text} {met ? '✓' : ''}</div>
         {met ? (
           <Actions>
-            <button className="pixel-button" onClick={() => game.eduAdvance()}>מצוין! המשיך</button>
+            <button className="pixel-button" onClick={() => game.eduAdvance()}>מצוין! המשיכו</button>
           </Actions>
         ) : (
           <Actions>
@@ -86,7 +86,7 @@ export default function EduDialogue({ onClose }) {
         <div className="progress-dots">{lines.map((_, i) => <i key={i} className={'dot' + (i < lineIdx ? ' done' : i === lineIdx ? ' on' : '')} />)}</div>
         <Actions>
           <button className="pixel-button" onClick={() => last ? game.eduAdvance() : setLineIdx(lineIdx + 1)}>{last ? 'המשך' : 'הבא'}</button>
-          <button className="text-btn" onClick={onClose}>אחזור מאוחר יותר</button>
+          <button className="text-btn" onClick={onClose}>נחזור מאוחר יותר</button>
         </Actions>
       </Shell>
     );
@@ -135,7 +135,7 @@ export default function EduDialogue({ onClose }) {
             ? <button className="pixel-button" onClick={() => game.eduAdvance()}>המשך</button>
             : selected && !isCorrect
               ? <button className="text-btn" onClick={() => { setSelected(null); setFeedback(null); }}>נסו שוב</button>
-              : <button className="text-btn" onClick={onClose}>אחזור מאוחר יותר</button>}
+              : <button className="text-btn" onClick={onClose}>נחזור מאוחר יותר</button>}
         </Actions>
       </Shell>
     );

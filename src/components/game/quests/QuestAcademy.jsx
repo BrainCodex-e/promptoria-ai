@@ -30,7 +30,7 @@ export default function QuestAcademy({ id, onClose, onComplete }) {
     <QuestShell id={id} onClose={onClose}>
       {phase === 'choose' && (
         <>
-          <p className="instruction">תלמיד/ה צריכה להתכונן למבחן במדעים. מה נכון לבקש מה-AI?</p>
+          <p className="instruction">אתם מתכוננים למבחן במדעים. מה נכון לבקש מה־AI?</p>
           <button className="big-choice bad" onClick={() => setPhase('wrong')}>❌ "תכתוב לי את שיעורי הבית"</button>
           <button className="big-choice good" onClick={() => setPhase('tutor')}>✅ "תהיה המורה הפרטי שלי"</button>
         </>
@@ -38,7 +38,7 @@ export default function QuestAcademy({ id, onClose, onComplete }) {
       {phase === 'wrong' && (
         <div className="feedback hint">
           <b>רגע — זו לא הדרך.</b>
-          <p>הגשת עבודה שה-AI כתב במקומך אינה הוגנת ולא מלמדת אותך דבר. AI הוא כלי עזר, לא תחליף ללמידה שלך.</p>
+          <p>הגשת עבודה שה־AI כתב במקומכם אינה הוגנת ואינה עוזרת לכם ללמוד. AI הוא כלי עזר, לא תחליף ללמידה.</p>
           <button className="pixel-button" onClick={() => setPhase('choose')}>חזרה לבחירה נכונה</button>
         </div>
       )}
@@ -62,7 +62,7 @@ export default function QuestAcademy({ id, onClose, onComplete }) {
                 <button key={o} onClick={() => setQuizAns({ pick: o })} className={quizAns.pick === o ? (o === plan.quiz[0].answer ? 'choice correct' : 'choice wrong') : 'choice'}>{o}</button>
               ))}
             </div>
-            {quizAns.pick && <p className={quizAns.pick === plan.quiz[0].answer ? 'feedback good' : 'feedback hint'}>{quizAns.pick === plan.quiz[0].answer ? '✓ נכון! בקשת תרגול, לא את התשובה במקומך.' : '💡 לא בדיוק. זו בדיוק המטרה — לתרגל וללמוד.'}</p>}
+            {quizAns.pick && <p className={quizAns.pick === plan.quiz[0].answer ? 'feedback good' : 'feedback hint'}>{quizAns.pick === plan.quiz[0].answer ? '✓ נכון! ביקשתם תרגול, לא תשובה במקומכם.' : '💡 לא בדיוק. המטרה היא לתרגל וללמוד.'}</p>}
           </div>
           <button className="pixel-button" disabled={!quizAns.pick} onClick={finish}>סיום המשימה</button>
         </>
