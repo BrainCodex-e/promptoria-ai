@@ -153,6 +153,7 @@ assert.equal(bossAttackConnects('elf', 1140, 1470, 1), true, 'melee classes must
 assert.equal(bossAttackConnects('wizard', 1050, 1470, 1), true, 'mage attacks must hit the boss from a safe range');
 assert.equal(bossAttackConnects('archer', 1000, 1470, 1), true, 'archer attacks must hit the boss from the longest range');
 assert.equal(bossAttackConnects('elf', 1100, 1470, 1), true, 'melee classes must hit from the rightmost source board');
+assert.equal(bossAttackConnects('elf', 1670, 1470), true, 'boss attacks must connect from either side at close range');
 const crouchLayer = { baseScale: { x: 2, y: 2 }, setScale(x, y) { this.scale = [x, y]; return this; } };
 const crouchPlayer = {
   baseScale: { x: 2, y: 2 }, bodyOffsetX: 26, characterLayers: [crouchLayer],

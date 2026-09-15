@@ -239,6 +239,7 @@ try {
     }
     assert.equal(stage3Solved, true, `${avatarId}: Stage 3 follow-up failed`);
     await clickText('סיום המסלול');
+    assert.equal(await evaluate(`document.body.innerText.includes('המשימה הושלמה') && !document.body.innerText.includes('מפענחים את השיטה')`), true, `${avatarId}: Stage 3 puzzle stayed open after completion`);
     await continueStage('stage3');
 
     await enterStage('stage4', 1080);
@@ -299,6 +300,11 @@ try {
     await clickText('מתחילים');
     const bossAnswerPositions = [];
     for (let phase = 0; phase < 3; phase++) {
+      await waitFor(`document.body.innerText.includes('קוראים לפני שנלחמים')`, `${avatarId}: boss reading screen ${phase + 1} missing`);
+      await sceneValue('scene._telegraphBossProjectile(), true');
+      assert.equal(await sceneValue('scene.bossProjectiles.countActive(true)'), 0, `${avatarId}: boss fired while reading phase ${phase + 1}`);
+      await clickText('מתחילים את הסיבוב');
+      await waitFor(`window.__promptoriaGame.scene.getScene('Region').locked === false`, `${avatarId}: boss round ${phase + 1} did not start`);
       bossAnswerPositions.push(await sceneValue('scene.bossPedestals.findIndex(pedestal => pedestal.source.reliable)'));
       const sourceX = await sceneValue('scene.bossPedestals.find(pedestal => pedestal.source.reliable).x');
       await teleport(sourceX);
