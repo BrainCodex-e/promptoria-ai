@@ -109,10 +109,9 @@ export function attackReachFor(avatarId, base = 96) {
   return base + ({ wizard: 90, archer: 140, elf: 35, dwarf: 45 }[avatarId] || 0);
 }
 
-export function bossAttackConnects(avatarId, playerX, bossX, facing) {
-  const visibleEdge = bossX - facing * 130;
-  const distance = (visibleEdge - playerX) * facing;
-  return distance >= -20 && distance <= attackReachFor(avatarId, 240);
+export function bossAttackConnects(avatarId, playerX, bossX) {
+  const distanceFromVisibleEdge = Math.max(0, Math.abs(bossX - playerX) - 130);
+  return distanceFromVisibleEdge <= attackReachFor(avatarId, 240);
 }
 
 export function setPlayerCrouching(player, crouching) {

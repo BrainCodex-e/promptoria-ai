@@ -120,6 +120,16 @@ export default function StageQuest() {
     </div></div>
   );
 
+  if (phase === 'active' && stageId === 'boss' && bossClaim?.awaitingReady) return (
+    <div className="stage-dialog" style={overlay} dir="rtl" role="dialog" aria-modal="true"><div style={card(accent)}>
+      <div style={{ fontSize: '1.55rem', fontWeight: 900, color: accent }}>🔎 סבב {bossHealth.phase}: קוראים לפני שנלחמים</div>
+      <p style={p}>אין ירי בזמן הקריאה. קראו את הטענה ואת שלושת המקורות, החליטו איזה מקור אמין, ורק אז התחילו.</p>
+      <div style={{ margin: '.7rem 0', color: '#fff', fontWeight: 900, fontSize: '1.15rem', textAlign: 'center' }}>{bossClaim.claim}</div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '.55rem', direction: 'ltr' }}>{bossClaim.sources.map((source, index) => <div dir="rtl" key={`${bossHealth.phase}-${index}`} style={{ padding: '.65rem', border: '2px solid #7dd3fc', borderRadius: 7, background: '#06121f', textAlign: 'center' }}><b style={{ color: '#fde68a' }}>אפשרות {index + 1}</b><br />{source.text}</div>)}</div>
+      <div style={{ textAlign: 'center', marginTop: '.9rem' }}><button autoFocus style={btn(accent)} onClick={() => gameEvents.emit('bossRoundReady')}>קראתי — מתחילים את הסיבוב ←</button></div>
+    </div></div>
+  );
+
   if (phase === 'complete') return (
     <div className="stage-dialog" style={overlay} dir="rtl" role="dialog" aria-modal="true">
       <div style={card(accent)}>
@@ -221,7 +231,7 @@ export default function StageQuest() {
     );
     // Stages 2-4 — puzzle open at the console.
     if (puzzleOpen) {
-      const puzzleProps = { accent, onSolved: () => gameEvents.emit('machineComplete', { stageId }), onClose: () => { setPuzzleOpen(false); gameEvents.emit('stageConsoleClose'); } };
+      const puzzleProps = { accent, onSolved: () => { setPuzzleOpen(false); setPhase('complete'); gameEvents.emit('machineComplete', { stageId }); }, onClose: () => { setPuzzleOpen(false); gameEvents.emit('stageConsoleClose'); } };
       const puzzle = stageId === 'stage2' ? <Stage2Automation {...puzzleProps} /> : stageId === 'stage3' ? <Stage3Search {...puzzleProps} fragments={stage3Fragments} /> : <Stage4Reasoning {...puzzleProps} />;
       return (
         <div className="stage-dialog" style={overlay} dir="rtl" role="dialog" aria-modal="true">

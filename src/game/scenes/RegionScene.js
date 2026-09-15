@@ -556,6 +556,8 @@ export default class RegionScene extends Phaser.Scene {
   }
 
   _startBossPhase() {
+    this.locked = true;
+    this.bossReading = true;
     this.bossShielded = true;
     this.bossHitsThisPhase = 0;
     this.bossPhaseGraceUntil = this.time.now + 1200;
@@ -574,6 +576,14 @@ export default class RegionScene extends Phaser.Scene {
     this._emitBossHealth();
   }
 
+  beginBossRound() {
+    if (!this.isBoss || !this.bossReading) return;
+    this.bossReading = false;
+    this.locked = false;
+    this.bossPhaseGraceUntil = this.time.now + 1200;
+    this._emitBossClaim('בחרו את המקור האמין בעזרת E. עכשיו התחילו להתחמק.');
+  }
+
   _emitBossClaim(feedback) {
     gameEvents.emit('bossClaim', {
       phase: this.bossPhase + 1,
@@ -581,6 +591,7 @@ export default class RegionScene extends Phaser.Scene {
       verdict: this.bossClaims[this.bossPhase].verdict,
       sources: this.bossPedestals.map(pedestal => pedestal.source),
       shielded: this.bossShielded,
+      awaitingReady: this.bossReading,
       hits: this.bossHitsThisPhase,
       feedback,
     });
@@ -630,7 +641,7 @@ export default class RegionScene extends Phaser.Scene {
     this.attacking = true; this.attackCooldown = 18;
     playCharacterAttack(this, this.player, this.facing, 13); this._playBlip(280);
     if (this.bossShielded) this._floatText(this.boss.x, GROUND_Y - 260, 'המגן פעיל — בדקו מקור!', '#fde68a');
-    else if (bossAttackConnects(this.player.avatarId, this.player.x, this.boss.x, this.facing)) {
+    else if (bossAttackConnects(this.player.avatarId, this.player.x, this.boss.x)) {
       this.bossHealth--; this.bossHitsThisPhase++; this._emitBossHealth(); this._playBlip(700);
       this._emitBossClaim(`פגיעה ${this.bossHitsThisPhase}/3 — המשיכו לתקוף ב־J או S.`);
       this.tweens.add({ targets: this.boss, alpha: 0.35, duration: 80, yoyo: true });

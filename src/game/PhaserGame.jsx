@@ -45,6 +45,7 @@ export default function PhaserGame({ progress, avatarId, paused, muted, reducedM
       gameEvents.on('machineContinue', () => continueRegionScene(region())),
       gameEvents.on('roomRetry', request => retryRegionScene(region(), request)),
       gameEvents.on('bossStart', () => startBossScene(region())),
+      gameEvents.on('bossRoundReady', () => region().beginBossRound()),
     ];
     return () => offs.forEach(off => off());
   }, []);
