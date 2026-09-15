@@ -4,7 +4,9 @@ import { WG_EDU_QUESTS, currentGameplayObjective, EDU_QUEST_XP } from '@/lib/cur
 import { STAGES } from '@/lib/stages';
 
 const GameContext = createContext(null);
-const KEY = 'promptoria-v2';
+const requestedTestAvatar = new URLSearchParams(location.search).get('testAvatar');
+const testAvatar = ['wizard', 'elf', 'archer', 'dwarf'].includes(requestedTestAvatar) ? requestedTestAvatar : null;
+const KEY = testAvatar ? `promptoria-test-${testAvatar}` : 'promptoria-v2';
 
 const freshEdu = { questIndex: -1, stepIndex: 0, progress: { kills: 0, collected: 0, locations: [], objects: [], elite: false } };
 const defaultState = {
@@ -15,6 +17,10 @@ const defaultState = {
 };
 
 function load() {
+  // Explicit test links open every portal without overwriting the regular save.
+  if (testAvatar) {
+    return { ...defaultState, nickname: 'בדיקת משחק', avatarId: testAvatar, completed: STAGES.map(stage => stage.id) };
+  }
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
     return {
